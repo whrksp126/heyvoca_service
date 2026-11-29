@@ -165,6 +165,38 @@ LAT_WINDOW=15
 LAT_SLOW_SEC=2
 LAT_WARN_PCT=20
 LAT_CLEAR_PCT=5
+# 구간별 기준선: 공개 주소가 느릴 때 "어디가" 느린지 남기기 위한 동시 측정. path.log 7일 보관.
+#   열: 시각 공개주소 DNS 연결 TLS | 공유기손실% 공유기평균ms | 외부인터넷(HTTPS) | nginx직통   (실패=99)
+probe_path() {
+  local now gw pub gwout loss rtt ext direct f="$STATE_DIR/path.log"
+  now=$(date +%s); gw="$(ip route 2>/dev/null | awk '/^default/{print $3; exit}')"
+  pub="$(curl -s -o /dev/null --max-time 8 -w '%{time_total} %{time_namelookup} %{time_connect} %{time_appconnect}' https://heyvoca-back.ghmate.com/health 2>/dev/null)" || pub="99 ${pub#* }"
+  gwout="$(ping -c 5 -i 0.2 -W 1 -q "$gw" 2>/dev/null)"
+  loss="$(printf '%s' "$gwout" | grep -oE '[0-9.]+% packet loss' | cut -d% -f1)"
+  rtt="$(printf '%s' "$gwout" | awk -F/ '/^rtt/{print $5}')"
+  ext="$(curl -s -o /dev/null --max-time 6 -w '%{time_total}' https://www.google.com/generate_204 2>/dev/null)" || ext=99
+  direct="$(curl -sk -o /dev/null --max-time 5 -w '%{time_total}' --resolve heyvoca-back.ghmate.com:443:127.0.0.1 https://heyvoca-back.ghmate.com/health 2>/dev/null)" || direct=99
+  echo "$now $pub ${loss:-100} ${rtt:-99} $ext $direct" >> "$f"
+  # 하루 한 번만 정리(매분 전체 재작성 방지)
+  [ "$(date +%H%M)" = "0410" ] && awk -v c=$(( now - 604800 )) '$1>=c' "$f" > "$f.tmp" 2>/dev/null && mv "$f.tmp" "$f"
+  return 0
+}
+
+# 최근 LAT_WINDOW 분 구간 기록으로 원인 구간을 한 줄로 판정
+diagnose_path() {
+  awk -v c=$(( $(date +%s) - LAT_WINDOW * 60 )) -v s="$LAT_SLOW_SEC" '
+    $1>=c && NF>=9 {n++; if($2>=s)pub++; if($3>=1)dns++; if($6>=20)gw++; if($8>=s)ext++; if($9>=1)srv++}
+    END{ if(!n){print "구간 기록 없음"; exit}
+      printf "구간(%d회): 공개주소 느림 %d · DNS 느림 %d · 공유기 손실 %d · 외부 인터넷 느림 %d · 서버 내부 느림 %d → ", n,pub,dns,gw,ext,srv
+      m=(n>=10)?n*0.15:2
+      if(srv>=m) print "서버 내부(nginx·백엔드) 문제"
+      else if(gw>=m) print "서버와 공유기 사이(랜선·포트·공유기) 문제"
+      else if(ext>=m) print "집 인터넷 회선·통신사 구간 문제(외부 사용자도 영향)"
+      else if(dns>=m) print "DNS 문제"
+      else if(pub>=m) print "공유기 되돌이(hairpin) 구간만 느림 — 외부 사용자는 정상일 수 있음"
+      else print "구간 기록상 뚜렷한 이상 없음" }' "$STATE_DIR/path.log" 2>/dev/null
+}
+
 check_latency() {
   local url="https://heyvoca-back.ghmate.com/health" f="$STATE_DIR/latency.log" alerted="$STATE_DIR/latency.alerted"
   local now i out t colo; now=$(date +%s)
@@ -189,7 +221,7 @@ check_latency() {
     send warning "백엔드 공개 주소 느림 (최근 ${LAT_WINDOW}분 ${pct}%)" "최근 ${LAT_WINDOW}분 표본 ${total}개 중 ${slow}개가 ${LAT_SLOW_SEC}초 이상 걸리거나 실패했어요.
 경로: ${colos}(HKG·KIX 등 = Cloudflare 지점 경유, 직통 = DNS only)
 같은 시각 서버 nginx 직통: ${direct}
-→ nginx 직통이 빠른데 공개 주소만 느리면 서버는 정상이고 경로(Cloudflare·공유기·회선) 문제예요." "latency:back:$(date +%F_%H)"
+$(diagnose_path)" "latency:back:$(date +%F_%H)"
   elif [ "$pct" -le "$LAT_CLEAR_PCT" ] && [ -f "$alerted" ]; then
     send success "백엔드 공개 주소 응답 정상화" "최근 ${LAT_WINDOW}분 지연 비율 ${pct}%. 시작 $(cat "$alerted"), 정상화 $(date '+%F %T')" "latency:back:recovered"
     rm -f "$alerted"
@@ -202,4 +234,5 @@ for c in heyvoca_back_prod heyvoca_mysql_prod heyvoca_redis_prod heyvoca_front_p
   check_mem "$c"
 done
 heal_back
+probe_path
 check_latency

@@ -47,12 +47,9 @@
 //   여럿이면 밭마다 나무 이름판(단어장 이름) + 단어장 목록 카드와 같은 배지(돌봄 N · 완료).
 
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Check } from '@phosphor-icons/react';
-import LabField, { labSpots, gridPt, LAB_TW, LAB_TH } from './LabField';
-import { LAB_CROPS } from './labCrops';
 import FarmField, {
   bookRimColor, layoutFieldItems, fieldCropSpots, bounceCrop,
 } from '../farm/FarmField';
@@ -63,7 +60,6 @@ import { feel } from '../../lib/feel';
 import { anim, WORD_LABEL_FRAMES, WORD_LABEL_CLASS } from '../takeTest/rewards/fx';
 import { getTextSound, stripHtmlTags } from '../../utils/common';
 import { wordLang } from '../../utils/lang';
-import { vibrate } from '../../utils/osFunction';
 
 /*
   타일이 보여 주는 창 — 밭 캔버스(1200×860) 중 세로 180~820 만 잘라 보인다.
@@ -118,42 +114,6 @@ const cellOrder = (c, r) => {
   const mr = (r - 1) / 2;
   const dist = (p) => (p.col - mc) ** 2 + (p.row - mr) ** 2;
   return cells.sort((a, b) => dist(a) - dist(b) || (b.col + b.row) - (a.col + a.row) || a.col - b.col);
-};
-
-/** 실험실 — 지도 위 밭 한 장(밭 중심에 놓인 0 크기 div 안에 그림·작물). 위치는 지도 px × R */
-const LabMapField = React.memo(({ row, item, crop, color, R, left, top, lifted, dim, pop, tint }) => (
-  <div
-    className={`absolute w-0 h-0 pointer-events-none transition-opacity duration-150 ${lifted ? 'z-[18] drop-shadow-[0_14px_10px_rgba(0,0,0,0.38)]' : ''} ${dim ? 'opacity-60' : ''} ${pop ? 'animate-drop-pop' : ''}`}
-    data-field={row.book.id}
-    style={{ left, top }}
-  >
-    <LabField row={row} item={item} crop={crop} color={color} R={R} tint={tint} />
-  </div>
-));
-LabMapField.displayName = 'LabMapField';
-
-/** 실험실 — 칸 집합 검사(서버와 같은 규칙): 격자 안 + 다른 밭·물건 칸과 겹침 없음. 문제 칸 키 Set 을 돌려준다 */
-const labBadCells = (absCells, occupied, gridW, gridH) => {
-  const bad = new Set();
-  absCells.forEach(([x, y]) => {
-    if (x < 0 || y < 0 || x >= gridW || y >= gridH || occupied.has(`${x},${y}`)) bad.add(`${x},${y}`);
-  });
-  return bad;
-};
-/** 한 덩어리(4방향 이어짐) 여부 */
-const labConnected = (absCells) => {
-  if (absCells.length === 0) return false;
-  const set = new Set(absCells.map(([x, y]) => `${x},${y}`));
-  const seen = new Set([`${absCells[0][0]},${absCells[0][1]}`]);
-  const q = [absCells[0]];
-  while (q.length) {
-    const [x, y] = q.pop();
-    [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => {
-      const k = `${x + dx},${y + dy}`;
-      if (set.has(k) && !seen.has(k)) { seen.add(k); q.push([x + dx, y + dy]); }
-    });
-  }
-  return seen.size === set.size;
 };
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -272,14 +232,14 @@ const BADGE_CLASS = {
 };
 
 /** 단어장 이름판 — 홈 밭 팻말과 같은 나무 판(판만, 말뚝 없음) */
-const NameBoard = ({ title, small, color = null }) => (
+const NameBoard = ({ title, small }) => (
   <span
-    style={color ? { backgroundColor: color } : undefined}
     className={`
       relative block max-w-full truncate
-      rounded-[5px] border-[1.4px] ${color ? 'border-black/25 text-layout-white' : 'border-[#96683E] bg-[linear-gradient(180deg,#D8AC74_0%,#BE8F58_100%)] text-[#4A2E17]'}
+      rounded-[5px] border-[1.4px] border-[#96683E]
+      bg-[linear-gradient(180deg,#D8AC74_0%,#BE8F58_100%)]
       shadow-[0_1px_4px_rgba(92,58,30,0.26)]
-      font-[800] tracking-[-0.04em] leading-[1.25]
+      font-[800] text-[#4A2E17] tracking-[-0.04em] leading-[1.25]
       ${small ? 'px-[4px] py-[1px] text-[9px]' : 'px-[6px] py-[2px] text-[11px]'}
     `}
   >
@@ -449,7 +409,7 @@ const readStatusBar = (el) => {
 // 기본 시점·이동 창을 위로 올리는 양(px) — 하단 고정 카드 위 공간에 밭이 더 보이게(헤드라인 뒤로 살짝 들어간다)
 const HOME_LIFT = 40;
 
-const HomeFieldGrid = ({ rows, onSelect, resetSignal = 0, focusBottom, panBottomExtra = 0, lab = null }) => {
+const HomeFieldGrid = ({ rows, onSelect, resetSignal = 0, focusBottom, panBottomExtra = 0 }) => {
   "use memo";
 
   const boxRef = useRef(null);
@@ -467,57 +427,10 @@ const HomeFieldGrid = ({ rows, onSelect, resetSignal = 0, focusBottom, panBottom
     return () => ro.disconnect();
   }, []);
 
-  const single = rows.length === 1 && !lab;
+  const single = rows.length === 1;
 
-  // 실험실: 옮기기 편집(work = 편집 중 위치 Map<bookId,{x,y}>) · 끌기 · 저장
-  const [work, setWork] = useState(null);
-  const [drag, setDrag] = useState(null); // { id, wx, wy, x, y, ok } — 밭 중심 지도 좌표 + 스냅 칸
-  const [saving, setSaving] = useState(false);
-  const [saveErr, setSaveErr] = useState('');
-  const [popId, setPopId] = useState(null);
-  const [selected, setSelected] = useState(null); // 편집 중 선택된 밭 id(손잡이·작물 칩)
-  const [cropWork, setCropWork] = useState(null); // 편집 중 바꾼 작물 Map<id,crop>
-  const dragRef = useRef(null);
-  const pressTimer = useRef(0);
-  const edgeTimer = useRef(0);
-  const labItems = lab?.items;
-  const gridW = lab?.gridW || 40;
-  const gridH = lab?.gridH || 40;
-  const itemOf = (id) => work?.get(id) || labItems?.[id];
-  const cropOf = (id) => cropWork?.get(id) || lab?.crops?.[id] || 'carrot';
-  /** 다른 밭·물건이 차지한 칸 */
-  const occupiedBy = (excludeId, positions) => {
-    const occ = new Set();
-    (lab?.obstacles || []).forEach((o) => {
-      for (let i = 0; i < o.w; i += 1) for (let j = 0; j < o.h; j += 1) occ.add(`${o.x + i},${o.y + j}`);
-    });
-    Object.entries(labItems || {}).forEach(([id, it]) => {
-      if (id === excludeId) return;
-      const pos = positions?.get(id) || it;
-      it.cells.forEach(([dx, dy]) => occ.add(`${pos.x + dx},${pos.y + dy}`));
-    });
-    return occ;
-  };
-
-  // 격자 칸 → 지도 좌표 범위(작물이 위로 솟고 받침이 아래로 나오는 여유 포함)
-  const labBox = useMemo(() => {
-    if (!lab) return null;
-    const half = (gridW + gridH) * (LAB_TW / 4);
-    return { x0: -gridH * (LAB_TW / 2) - LAB_TW, x1: gridW * (LAB_TW / 2) + LAB_TW, y0: -LAB_TW * 3, y1: (gridW + gridH) * (LAB_TH / 2) + LAB_TW, half };
-  }, [!!lab, gridW, gridH]);
-
+  // 격자 칸 배정 — 돌봄이 필요한 밭부터 가운데 칸(그 밖은 원래 순서)
   const placed = useMemo(() => {
-    if (lab) {
-      const firstRow = rows.find((r) => r.care > 0 && labItems?.[String(r.book.id)]) || rows.find((r) => labItems?.[String(r.book.id)]);
-      return rows
-        .filter((row) => labItems?.[String(row.book.id)])
-        .map((row) => {
-          const it = itemOf(String(row.book.id));
-          const c = gridPt(it.x + it.w / 2, it.y + it.h / 2);
-          return { row, item: it, cx: c.x, cy: c.y, depth: it.x + it.y + it.w + it.h, first: row === firstRow };
-        })
-        .sort((a, b) => a.depth - b.depth || a.cx - b.cx);
-    }
     if (single) return [];
     const sorted = [...rows].sort((a, b) => (b.care > 0) - (a.care > 0));
     const { c, r } = gridFor(sorted.length);
@@ -529,7 +442,7 @@ const HomeFieldGrid = ({ rows, onSelect, resetSignal = 0, focusBottom, panBottom
         return { row, cx: (col - rr) * STEP_X, cy: (col + rr) * STEP_Y, depth: col + rr, first: i === 0 };
       })
       .sort((a, b) => a.depth - b.depth || a.cx - b.cx);
-  }, [rows, single, !!lab, labItems, work]);
+  }, [rows, single]);
 
   /*
     배치(캔버스 px) + 배율 범위(화면 px / 캔버스 px).
@@ -537,33 +450,6 @@ const HomeFieldGrid = ({ rows, onSelect, resetSignal = 0, focusBottom, panBottom
   */
   const layout = useMemo(() => {
     if (single || placed.length === 0 || box.w <= 0 || box.h <= 0) return null;
-    if (lab && labBox) {
-      // 격자 전체(40×40)가 지도 범위. 기본 시점 = 밭들이 한눈에 들어오는 배율, 맞춤 = 격자 전체
-      let fx0 = Infinity; let fx1 = -Infinity; let fy0 = Infinity; let fy1 = -Infinity;
-      placed.forEach(({ item }) => {
-        [[item.x, item.y], [item.x + item.w, item.y], [item.x, item.y + item.h], [item.x + item.w, item.y + item.h]].forEach(([gx, gy]) => {
-          const q = gridPt(gx, gy);
-          fx0 = Math.min(fx0, q.x); fx1 = Math.max(fx1, q.x); fy0 = Math.min(fy0, q.y); fy1 = Math.max(fy1, q.y);
-        });
-      });
-      fx0 -= LAB_TW; fx1 += LAB_TW; fy0 -= LAB_TW * 2.6; fy1 += LAB_TW * 0.8; // 작물·받침 여유
-      const fTopL = Math.min(box.h * 0.5, Math.max(158, box.sb + 114));
-      const fBottomL = Number.isFinite(focusBottom) ? Math.min(focusBottom, box.h - 46) : box.h - 46;
-      const focusL = { x0: 12, x1: box.w - 12, y0: fTopL, y1: Math.max(fTopL + 40, fBottomL) };
-      const panL = {
-        x0: focusL.x0, x1: focusL.x1,
-        y0: focusL.y0 - HOME_LIFT, y1: focusL.y1 + Math.max(0, panBottomExtra) - HOME_LIFT,
-      };
-      const fwL = focusL.x1 - focusL.x0;
-      const fhL = focusL.y1 - focusL.y0;
-      const homeSL = Math.min(fwL / (fx1 - fx0), fhL / (fy1 - fy0), 3);
-      const fitGrid = Math.min(fwL / (labBox.x1 - labBox.x0), fhL / (labBox.y1 - labBox.y0));
-      return {
-        x0: labBox.x0, x1: labBox.x1, y0: labBox.y0, y1: labBox.y1, focus: focusL, pan: panL,
-        minS: Math.min(fitGrid, homeSL) * 0.9, maxS: Math.max(homeSL * 5, fitGrid * 4), homeS: homeSL,
-        center: { x: (fx0 + fx1) / 2, y: (fy0 + fy1) / 2 }, homeTileW: FIELD_CANVAS_W * homeSL,
-      };
-    }
     let x0 = Infinity; let x1 = -Infinity; let y0 = Infinity; let y1 = -Infinity;
     placed.forEach(({ cx, cy }) => {
       x0 = Math.min(x0, cx - EXT_LEFT); x1 = Math.max(x1, cx + EXT_LEFT);
@@ -600,7 +486,7 @@ const HomeFieldGrid = ({ rows, onSelect, resetSignal = 0, focusBottom, panBottom
       // 작물 수·이름판 크기는 기본 시점 기준으로 고정한다(다시 그려도 작물이 바뀌지 않게)
       homeTileW: FIELD_CANVAS_W * homeS,
     };
-  }, [placed, single, box.w, box.h, box.sb, focusBottom, panBottomExtra, !!lab, labBox]);
+  }, [placed, single, box.w, box.h, box.sb, focusBottom, panBottomExtra]);
 
   /* ── 보기 상태 { S: 배율, tx·ty: 캔버스 x0·y0 이 놓이는 화면 좌표 } — 리렌더 없이 transform 만 ── */
   const view = useRef({ S: 1, tx: 0, ty: 0 });
@@ -894,14 +780,9 @@ const HomeFieldGrid = ({ rows, onSelect, resetSignal = 0, focusBottom, panBottom
   const mapBudgetSprites = layout ? spriteBudget(layout.homeTileW).maxSprites : 0;
   const cropMap = useMemo(
     () => (mapBudgetSprites
-      ? placed.map((p) => ({
-        p,
-        spots: lab
-          ? labSpots(p.row, p.item, lab.crops?.[String(p.row.book.id)] || 'carrot')
-          : cropSpots(mapFieldProps(p.row, mapBudgetSprites)),
-      }))
+      ? placed.map((p) => ({ p, spots: cropSpots(mapFieldProps(p.row, mapBudgetSprites)) }))
       : []),
-    [placed, mapBudgetSprites, !!lab, lab?.crops],
+    [placed, mapBudgetSprites],
   );
 
   /* 이름판(간판) DOM — 탭 판정은 실제 그려진 사각형으로 한다(배율·이동·labelK 가 모두 반영돼 정확하다) */
@@ -932,8 +813,8 @@ const HomeFieldGrid = ({ rows, onSelect, resetSignal = 0, focusBottom, panBottom
     const wy = (py - ty) / S + L.y0;
     let best = null;
     cropMap.forEach(({ p, spots }) => {
-      const ox = lab ? p.cx : p.cx - DIA_CX;
-      const oy = lab ? p.cy : p.cy - DIA_CY;
+      const ox = p.cx - DIA_CX;
+      const oy = p.cy - DIA_CY;
       const hit = pickCrop(spots, wx - ox, wy - oy, CROP_HIT_MIN / S);
       // 밭끼리도 같은 규칙 — 보이는 바운딩 안(d=0)이 우선, 둘 다면 앞(화면 아래)에 선 것
       if (hit && (!best || hit.d < best.d - 0.05 || (Math.abs(hit.d - best.d) <= 0.05 && hit.spot.by + oy > best.by))) {
@@ -943,104 +824,6 @@ const HomeFieldGrid = ({ rows, onSelect, resetSignal = 0, focusBottom, panBottom
     });
     return best;
   };
-
-  /** 화면 점 → 지도 좌표(밭 중심 기준 캔버스 px) */
-  const toWorld = (pt) => {
-    const { S, tx, ty } = view.current;
-    return { x: (pt.x - tx) / S + lay.current.x0, y: (pt.y - ty) / S + lay.current.y0 };
-  };
-  /** 지도 좌표 → 그 자리 밭(마름모 안, 앞줄 우선) */
-  const toGrid = (w) => ({ gx: (w.x / (LAB_TW / 2) + w.y / (LAB_TH / 2)) / 2, gy: (w.y / (LAB_TH / 2) - w.x / (LAB_TW / 2)) / 2 });
-  const hitField = (w) => {
-    const { gx, gy } = toGrid(w);
-    for (let i = placed.length - 1; i >= 0; i -= 1) {
-      const it = placed[i].item;
-      const cx = Math.floor(gx) - it.x; const cy = Math.floor(gy) - it.y;
-      if (it.cells.some(([dx, dy]) => dx === cx && dy === cy)) return placed[i];
-    }
-    return null;
-  };
-  /** 끄는 중 — 손가락 위치로 밭 위치·스냅 칸·놓을 수 있는지 갱신 */
-  const updateDrag = (d) => {
-    if (d.kind === 'resize') { updateResize(d); return; }
-    const w = toWorld(d.pt);
-    d.wx = w.x - d.ox; d.wy = w.y - d.oy;
-    const { gx, gy } = toGrid({ x: d.wx, y: d.wy });
-    d.x = Math.round(gx - d.w / 2); d.y = Math.round(gy - d.h / 2);
-    const abs = d.cells.map(([dx, dy]) => [d.x + dx, d.y + dy]);
-    d.ok = labBadCells(abs, occupiedBy(d.id, work), gridW, gridH).size === 0;
-    setDrag({ kind: 'move', id: d.id, wx: d.wx, wy: d.wy, x: d.x, y: d.y, cells: d.cells, ok: d.ok });
-  };
-  /** 가장자리 손잡이 끌기 — 총 칸 수 N 을 유지한 채 가로(w) 또는 세로(h)를 바꿔 직사각형(마지막 줄은 남는 칸)으로 */
-  const updateResize = (d) => {
-    const { gx, gy } = toGrid(toWorld(d.pt));
-    const b = d.base;
-    const N = b.N;
-    let nw = b.w; let nh = b.h; let nx = b.x; let ny = b.y;
-    if (d.side === 'l' || d.side === 'r') {
-      nw = clamp(d.side === 'r' ? Math.round(gx) - b.x : b.x + b.w - Math.round(gx), 1, N);
-      nh = Math.ceil(N / nw);
-      if (d.side === 'l') nx = b.x + b.w - nw;
-    } else {
-      nh = clamp(d.side === 'b' ? Math.round(gy) - b.y : b.y + b.h - Math.round(gy), 1, N);
-      nw = Math.ceil(N / nh);
-      if (d.side === 't') ny = b.y + b.h - nh;
-    }
-    const cells = Array.from({ length: N }, (_, i) => [i % nw, Math.floor(i / nw)]);
-    const ok = labBadCells(cells.map(([dx, dy]) => [nx + dx, ny + dy]), occupiedBy(d.id, work), gridW, gridH).size === 0;
-    const sig = `${nx},${ny},${nw},${nh},${ok}`;
-    if (sig === d.sig) return;
-    d.sig = sig;
-    d.ok = ok;
-    setDrag({ kind: 'resize', id: d.id, x: nx, y: ny, cells, ok });
-    if (ok) {
-      const next = new Map(work);
-      next.set(d.id, { x: nx, y: ny, w: nw, h: nh, cells, N });
-      setWork(next);
-    }
-  };
-  const stopEdge = () => { if (edgeTimer.current) { clearInterval(edgeTimer.current); edgeTimer.current = 0; } };
-  const startEdge = () => {
-    stopEdge();
-    edgeTimer.current = setInterval(() => {
-      const d = dragRef.current;
-      const L = lay.current;
-      if (!d || !L) return;
-      const ZONE = 56; const TOP = 120; const SPEED = 9;
-      let dx = 0; let dy = 0;
-      if (d.pt.x < ZONE) dx = SPEED; else if (d.pt.x > box.w - ZONE) dx = -SPEED;
-      if (d.pt.y < TOP) dy = SPEED; else if (d.pt.y > box.h - ZONE * 1.6) dy = -SPEED;
-      if (!dx && !dy) return;
-      const v = view.current;
-      view.current = hardClamp(L, { S: v.S, tx: v.tx + dx, ty: v.ty + dy });
-      schedule();
-      updateDrag(d);
-    }, 16);
-  };
-  const startEdit = (id) => {
-    const m = new Map();
-    Object.entries(labItems || {}).forEach(([k, it]) => m.set(k, it));
-    setSaveErr('');
-    setCropWork(new Map());
-    setSelected(id || null);
-    setWork(m);
-  };
-  const endEdit = () => { setWork(null); setSelected(null); setCropWork(null); setSaveErr(''); };
-  /** 선택된 밭 가장자리 손잡이 4개(격자 좌표) */
-  const handlesOf = (it) => [
-    { side: 'l', g: [it.x, it.y + it.h / 2] },
-    { side: 'r', g: [it.x + it.w, it.y + it.h / 2] },
-    { side: 't', g: [it.x + it.w / 2, it.y] },
-    { side: 'b', g: [it.x + it.w / 2, it.y + it.h] },
-  ];
-  const hitHandle = (w) => {
-    const it = selected && itemOf(selected);
-    if (!it) return null;
-    const S = view.current.S;
-    const r = Math.max(LAB_TW * 0.55, 30 / S);
-    return handlesOf(it).find(({ g }) => { const q = gridPt(g[0], g[1]); return Math.hypot(q.x - w.x, q.y - w.y) <= r; }) || null;
-  };
-  const clearPress = () => { if (pressTimer.current) { clearTimeout(pressTimer.current); pressTimer.current = 0; } };
 
   const localPoint = (e) => {
     const rect = boxRef.current.getBoundingClientRect();
@@ -1082,20 +865,6 @@ const HomeFieldGrid = ({ rows, onSelect, resetSignal = 0, focusBottom, panBottom
   const onPointerDown = (e) => {
     if (!layout || (e.pointerType === 'mouse' && e.button !== 0)) return;
     stopAnim();
-    if (lab && work && selected && lay.current && pointers.current.size === 0) {
-      const pt0 = localPoint(e);
-      const w0 = toWorld(pt0);
-      const hd = hitHandle(w0);
-      if (hd) {
-        pointers.current.set(e.pointerId, pt0);
-        try { boxRef.current.setPointerCapture(e.pointerId); } catch { /* 무시 */ }
-        dragRef.current = { kind: 'resize', id: selected, side: hd.side, pid: e.pointerId, pt: pt0, base: itemOf(selected), sig: '' };
-        beginMove();
-        vibrate({ duration: 5 });
-        startEdge();
-        return;
-      }
-    }
     beginMove();
     if (pointers.current.size === 0) gesture.current = null;
     const pt = localPoint(e);
@@ -1103,44 +872,10 @@ const HomeFieldGrid = ({ rows, onSelect, resetSignal = 0, focusBottom, panBottom
     try { boxRef.current.setPointerCapture(e.pointerId); } catch { /* 무시 */ }
     samples.current = [{ t: performance.now(), x: pt.x, y: pt.y }];
     startGesture();
-    clearPress();
-    if (lab && pointers.current.size === 1 && lay.current) {
-      const hit0 = hitField(toWorld(pt));
-      if (hit0) {
-        pressTimer.current = setTimeout(() => {
-          pressTimer.current = 0;
-          const g = gesture.current;
-          if (!g || !g.tap || pointers.current.size !== 1 || !lay.current) return;
-          const id = String(hit0.row.book.id);
-          vibrate({ duration: 10 });
-          if (!work) { // 꾹 누르기 → 농장 편집 진입
-            g.tap = false;
-            startEdit(id);
-            return;
-          }
-          // 편집 중 밭 안을 꾹 → 옮기기(들어 올림)
-          const cur = pointers.current.get(e.pointerId) || pt;
-          const w = toWorld(cur);
-          const it = itemOf(id);
-          const c = gridPt(it.x + it.w / 2, it.y + it.h / 2);
-          gesture.current = null;
-          setSelected(id);
-          dragRef.current = { kind: 'move', id, pid: e.pointerId, ox: w.x - c.x, oy: w.y - c.y, pt: cur, w: it.w, h: it.h, cells: it.cells };
-          updateDrag(dragRef.current);
-          startEdge();
-        }, work ? 260 : 520);
-      }
-    }
   };
 
   const onPointerMove = (e) => {
     if (!pointers.current.has(e.pointerId)) return;
-    if (dragRef.current && dragRef.current.pid === e.pointerId) {
-      const d = dragRef.current;
-      d.pt = localPoint(e);
-      updateDrag(d);
-      return;
-    }
     const pt = localPoint(e);
     pointers.current.set(e.pointerId, pt);
     const g = gesture.current;
@@ -1176,27 +911,6 @@ const HomeFieldGrid = ({ rows, onSelect, resetSignal = 0, focusBottom, panBottom
 
   const endPointer = (e, cancelled) => {
     if (!pointers.current.has(e.pointerId)) return;
-    clearPress();
-    if (dragRef.current && dragRef.current.pid === e.pointerId) {
-      const d = dragRef.current;
-      dragRef.current = null;
-      stopEdge();
-      pointers.current.delete(e.pointerId);
-      setDrag(null);
-      endMove();
-      if (!cancelled && work && d.kind === 'move' && d.ok) {
-        const next = new Map(work);
-        next.set(d.id, { ...work.get(d.id), x: d.x, y: d.y });
-        setWork(next);
-        setPopId(d.id);
-        vibrate({ duration: 8 });
-        setTimeout(() => setPopId(null), 450);
-      } else if (d.kind === 'resize') {
-        setPopId(d.id);
-        setTimeout(() => setPopId(null), 450);
-      }
-      return;
-    }
     const g = gesture.current;
     const last = pointers.current.get(e.pointerId);
     pointers.current.delete(e.pointerId);
@@ -1207,11 +921,7 @@ const HomeFieldGrid = ({ rows, onSelect, resetSignal = 0, focusBottom, panBottom
         const sign = hitSign(last.x, last.y);
         const crop = sign ? null : hitCrop(last.x, last.y);
         const text = crop ? cropWordText(crop.row.book, crop.spot.id) : null;
-        if (work && lab) {
-          lastEmptyTap.current = null;
-          const hit = hitField(toWorld(last));
-          setSelected(hit ? String(hit.row.book.id) : null);
-        } else if (sign) {
+        if (sign) {
           lastEmptyTap.current = null;
           onSelect(sign.book.id);
         } else if (text) {
@@ -1219,7 +929,7 @@ const HomeFieldGrid = ({ rows, onSelect, resetSignal = 0, focusBottom, panBottom
           const fieldEl = [...(layerRef.current?.querySelectorAll('[data-field]') || [])]
             .find((el) => el.getAttribute('data-field') === String(crop.row.book.id));
           speakCropWord(text);
-          if (!lab) bounceCrop(fieldEl, crop.spot.key);
+          bounceCrop(fieldEl, crop.spot.key);
           showBubble({ id: `${crop.row.book.id}:${crop.spot.id}`, ...text, wx: crop.wx, wy: crop.wy });
         } else {
           // 간판·작물이 아닌 빈 곳을 두 번 탭(마우스는 더블 클릭) → 기본 시점으로 부드럽게.
@@ -1340,115 +1050,34 @@ const HomeFieldGrid = ({ rows, onSelect, resetSignal = 0, focusBottom, panBottom
     >
       {layout && renderR > 0 && (
         <div ref={layerRef} className="absolute left-0 top-0 w-0 h-0 origin-top-left">
-          {lab && work && (
-            <svg
-              aria-hidden
-              className="absolute left-0 top-0 pointer-events-none overflow-visible"
-              width={(layout.x1 - layout.x0) * R}
-              height={(layout.y1 - layout.y0) * R}
-            >
-              <path
-                className="stroke-layout-white"
-                strokeOpacity="0.55"
-                strokeWidth="1"
-                fill="none"
-                d={Array.from({ length: gridW + 1 }, (_, i) => {
-                  const q0 = gridPt(i, 0); const q1 = gridPt(i, gridH);
-                  return `M${(q0.x - layout.x0) * R} ${(q0.y - layout.y0) * R}L${(q1.x - layout.x0) * R} ${(q1.y - layout.y0) * R}`;
-                }).join('') + Array.from({ length: gridH + 1 }, (_, j) => {
-                  const q0 = gridPt(0, j); const q1 = gridPt(gridW, j);
-                  return `M${(q0.x - layout.x0) * R} ${(q0.y - layout.y0) * R}L${(q1.x - layout.x0) * R} ${(q1.y - layout.y0) * R}`;
-                }).join('')}
-              />
-              {selected && itemOf(selected) && handlesOf(itemOf(selected)).map(({ side, g }) => {
-                const q = gridPt(g[0], g[1]);
-                return (
-                  <circle
-                    key={`hd${side}`}
-                    cx={(q.x - layout.x0) * R}
-                    cy={(q.y - layout.y0) * R}
-                    r={13 * R}
-                    strokeWidth={3 * R}
-                    className="fill-layout-white stroke-primary-main-600"
-                  />
-                );
-              })}
-              {drag && drag.cells.map(([dx, dy]) => {
-                const pts = [[0, 0], [1, 0], [1, 1], [0, 1]]
-                  .map(([ax, ay]) => { const q = gridPt(drag.x + dx + ax, drag.y + dy + ay); return `${(q.x - layout.x0) * R},${(q.y - layout.y0) * R}`; })
-                  .join(' ');
-                return (
-                  <polygon
-                    key={`pv${dx},${dy}`}
-                    points={pts}
-                    strokeWidth="1.5"
-                    className={drag.ok ? 'fill-status-success-600 stroke-status-success-600' : 'fill-status-error-600 stroke-status-error-600'}
-                    fillOpacity="0.5"
-                  />
-                );
-              })}
-            </svg>
-          )}
-          {placed.map((p) => {
-            const id = String(p.row.book.id);
-            const dg = drag && drag.kind === 'move' && drag.id === id ? drag : null;
-            const cx = dg ? dg.wx : p.cx;
-            const cy = dg ? dg.wy : p.cy;
-            if (lab) {
-              return (
-                <LabMapField
-                  key={id}
-                  row={p.row}
-                  item={p.item}
-                  crop={cropOf(id)}
-                  color={bookRimColor(p.row.book.color)}
-                  R={R}
-                  lifted={!!dg}
-                  dim={!!drag && drag.kind === 'move' && !dg}
-                  pop={popId === id}
-                  left={(cx - layout.x0) * R}
-                  top={(cy - layout.y0 - (dg ? 24 : 0)) * R}
-                />
-              );
-            }
-            return (
-              <MapField
-                key={id}
-                row={p.row}
-                tileW={FIELD_CANVAS_W * R}
-                budget={budget}
-                left={(cx - DIA_CX - layout.x0) * R}
-                top={(cy - DIA_CY - layout.y0) * R}
-              />
-            );
-          })}
+          {placed.map((p) => (
+            <MapField
+              key={p.row.book.id}
+              row={p.row}
+              tileW={FIELD_CANVAS_W * R}
+              budget={budget}
+              left={(p.cx - DIA_CX - layout.x0) * R}
+              top={(p.cy - DIA_CY - layout.y0) * R}
+            />
+          ))}
           {/* 이름판·배지 — 밭 그림보다 위 한 층(뒤 밭 작물에 가리지 않게), 마름모 위 꼭짓점에 단다 */}
-          {placed.map((p) => {
-            const id = String(p.row.book.id);
-            const dg = lab && drag && drag.kind === 'move' && drag.id === id ? drag : null;
-            const top = lab ? gridPt(-p.item.w / 2, -p.item.h / 2) : { x: 0, y: -DIA_H / 2 };
-            const lx = (dg ? dg.wx : p.cx) + top.x;
-            const ly = (dg ? dg.wy : p.cy) + top.y;
-            return (
-              <div
-                key={`label-${id}`}
-                ref={(el) => { if (el) labelRefs.current.set(p.row.book.id, el); else labelRefs.current.delete(p.row.book.id); }}
-                aria-label={p.row.book.title}
-                className="absolute z-[16] flex items-center gap-[3px] pointer-events-none"
-                style={{
-                  left: (lx - layout.x0) * R,
-                  top: (ly - layout.y0) * R,
-                  maxWidth: DIA_W * 0.6 * layout.homeS,
-                  transform: `translate(-50%, -50%) scale(${labelK})`,
-                }}
-              >
-                <span className="flex min-w-0">
-                  <NameBoard title={p.row.book.title} small={small} color={lab ? bookRimColor(p.row.book.color) : null} />
-                </span>
-                <BookBadge badge={p.row.badge} small={small} />
-              </div>
-            );
-          })}
+          {placed.map((p) => (
+            <div
+              key={`label-${p.row.book.id}`}
+              ref={(el) => { if (el) labelRefs.current.set(p.row.book.id, el); else labelRefs.current.delete(p.row.book.id); }}
+              aria-label={p.row.book.title}
+              className="absolute z-[16] flex items-center gap-[3px] pointer-events-none"
+              style={{
+                left: (p.cx - layout.x0) * R,
+                top: (p.cy - DIA_H / 2 - layout.y0) * R,
+                maxWidth: DIA_W * 0.6 * layout.homeS,
+                transform: `translate(-50%, -50%) scale(${labelK})`,
+              }}
+            >
+              <span className="flex min-w-0"><NameBoard title={p.row.book.title} small={small} /></span>
+              <BookBadge badge={p.row.badge} small={small} />
+            </div>
+          ))}
           {/* 작물 말풍선 — 지도 좌표에 달려 이동·확대를 따라간다(쉬는 화면에선 화면 px 크기 그대로) */}
           {bubbles.map((b) => (
             <CropWordBubble
@@ -1459,62 +1088,6 @@ const HomeFieldGrid = ({ rows, onSelect, resetSignal = 0, focusBottom, panBottom
             />
           ))}
         </div>
-      )}
-      {work && createPortal(
-        <div className="fixed left-0 right-0 z-[60] top-0 pt-[calc(var(--status-bar-height)+8px)] px-[16px] pb-[12px] bg-layout-white/95 dark:bg-layout-black/95 backdrop-blur-[8px] shadow-md flex items-center gap-[12px]">
-          <div className="flex-1 min-w-0">
-            <h2 className="text-[16px] font-[800] tracking-[-0.03em] text-layout-black dark:text-layout-white">농장 편집</h2>
-            <p className={`mt-[2px] text-[12px] font-[600] tracking-[-0.02em] leading-[1.4] ${saveErr ? 'text-status-error-600' : 'text-layout-gray-300'}`}>
-              {saveErr || '탭하면 작물 선택, 꾹 눌러 끌면 이동, 가장자리 손잡이를 끌면 모양이 바뀌어요.'}
-            </p>
-          </div>
-          <button
-            type="button"
-            disabled={saving}
-            className="h-[36px] px-[14px] rounded-full bg-layout-gray-50 dark:bg-layout-gray-dark text-[13px] font-[700] text-layout-black dark:text-layout-white"
-            onClick={endEdit}
-          >
-            취소
-          </button>
-          <button
-            type="button"
-            disabled={saving}
-            className="h-[36px] px-[16px] rounded-full bg-primary-main-600 text-[13px] font-[800] text-layout-white disabled:opacity-60"
-            onClick={async () => {
-              setSaving(true);
-              const changed = [...(cropWork || new Map())].filter(([id, c]) => c !== (lab.crops?.[id] || 'carrot'));
-              await Promise.all(changed.map(([id, c]) => lab.setCrop(id, c)));
-              const ok = await lab.savePositions(work);
-              setSaving(false);
-              if (ok) endEdit(); else setSaveErr('저장하지 못했어요. 배치를 확인하고 다시 눌러 주세요.');
-            }}
-          >
-            완료
-          </button>
-        </div>,
-        document.body,
-      )}
-      {work && selected && itemOf(selected) && createPortal(
-        <div className="fixed left-0 right-0 z-[60] bottom-[calc(60px+var(--safe-area-bottom)+12px)] px-[12px]">
-          <div className="flex gap-[8px] overflow-x-auto rounded-[14px] bg-layout-white/95 dark:bg-layout-gray-dark/95 backdrop-blur-[8px] shadow-lg p-[8px]">
-            {LAB_CROPS.map((c) => {
-              const on = cropOf(selected) === c.id;
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => setCropWork(new Map(cropWork).set(selected, c.id))}
-                  className={`shrink-0 h-[38px] px-[14px] rounded-full text-[13px] font-[700] ${
-                    on ? 'bg-primary-main-600 text-layout-white' : 'bg-layout-gray-50 dark:bg-layout-black text-layout-black dark:text-layout-white'
-                  }`}
-                >
-                  {c.name}
-                </button>
-              );
-            })}
-          </div>
-        </div>,
-        document.body,
       )}
       {/* 가독성 페이드 — 위만 하늘 토큰(헤드라인 뒤). 아래 페이드는 뺐다(이슈 #25 9차) — 지도가 화면 전체
           배경이라 밭이 CTA 아래·카드 뒤로 내려가도 잘리지 않고 글래스 카드 너머로 비쳐야 한다. 포인터는 통과 */}
