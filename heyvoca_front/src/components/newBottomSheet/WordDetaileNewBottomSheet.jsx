@@ -19,7 +19,7 @@ import CropImage, { CROP_ASSETS } from '../farm/CropImage';
 import GrowthPath from '../vocabularySheets/GrowthPath';
 import VerifyMark from '../vocabularySheets/VerifyMark';
 import FuriganaText from '../common/FuriganaText';
-import { wordLang, isJa } from '../../utils/lang';
+import { wordLang, isJa, wordSpeech } from '../../utils/lang';
 import { getReading, shouldShowReading } from '../../utils/jaWord';
 import { vibrate, showToast } from '../../utils/osFunction';
 import { getFarmItemsApi, replantApi, recoverPlantsApi } from '../../api/farm';
@@ -330,7 +330,7 @@ const WordDetaileNewBottomSheet = ({ vocabularyId, id }) => {
               옆에 "심은 씨앗 · 많이 시들었어요"를 덧붙이면 같은 말이 두 번이 된다. */}
         </div>
         <span className="flex items-center justify-center w-[36px] h-[36px] shrink-0 rounded-full bg-layout-gray-50 dark:bg-layout-gray-dark">
-          <SpeakerButton text={word.origin} lang={wordLang(word)} size={19} label="단어 발음 듣기" />
+          <SpeakerButton text={wordSpeech(word)} lang={wordLang(word)} size={19} label="단어 발음 듣기" />
         </span>
       </div>
 

@@ -5,7 +5,7 @@ import { useNewFullSheetActions } from '../../context/NewFullSheetContext';
 import { useNewBottomSheetActions } from '../../context/NewBottomSheetContext';
 import SpeakerButton from '../common/SpeakerButton';
 import FuriganaText from '../common/FuriganaText';
-import { wordLang, isJa } from '../../utils/lang';
+import { wordLang, isJa, wordSpeech } from '../../utils/lang';
 import { getReading, shouldShowReading } from '../../utils/jaWord';
 import { AddBookStoreNewBottomSheet } from '../newBottomSheet/AddBookStoreNewBottomSheet';
 import { AlertNewBottomSheet } from '../newBottomSheet/AlertNewBottomSheet';
@@ -489,7 +489,7 @@ export const PreviewBookStoreNewFullSheet = ({
                   onClick={(e) => e.stopPropagation()}
                   onKeyDown={(e) => e.stopPropagation()}
                 >
-                  <SpeakerButton text={item.origin} lang={wordLang(item)} label="단어 발음 듣기" />
+                  <SpeakerButton text={wordSpeech(item)} lang={wordLang(item)} label="단어 발음 듣기" />
                 </span>
               </div>
             );

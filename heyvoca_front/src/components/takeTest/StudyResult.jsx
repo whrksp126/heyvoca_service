@@ -8,7 +8,7 @@ import { useStats } from '../../context/StatsContext';
 import { haptic, feel, useCountUp, ShineSweep, SPRING } from '../../lib/feel';
 import { warmTts } from '../../api/tts';
 import SpeakerButton from '../common/SpeakerButton';
-import { wordLang, isJa } from '../../utils/lang';
+import { wordLang, isJa, wordSpeech } from '../../utils/lang';
 import { getReading, shouldShowReading } from '../../utils/jaWord';
 import { useTheme } from '../../context/ThemeContext';
 import { useNewBottomSheetActions } from '../../context/NewBottomSheetContext';
@@ -565,7 +565,7 @@ const StudyResult = () => {
   useEffect(() => {
     const items = [];
     (testQuestions || []).forEach((item) => {
-      if (item?.origin) items.push({ text: item.origin, language: wordLang(item) });
+      if (item?.origin) items.push({ text: wordSpeech(item), language: wordLang(item) });
       const m = Array.isArray(item?.meanings) ? item.meanings : [];
       if (m.length) items.push({ text: m.join(', '), language: 'ko' });
     });
@@ -1324,7 +1324,7 @@ const StudyResult = () => {
                                 {getReading(item)}
                               </span>
                             )}
-                            <SpeakerButton text={item.origin} lang={wordLang(item)} size={15} label="단어 발음 듣기" />
+                            <SpeakerButton text={wordSpeech(item)} lang={wordLang(item)} size={15} label="단어 발음 듣기" />
                           </div>
                           <p className="text-[11.5px] font-[400] text-layout-gray-400 dark:text-layout-gray-50 truncate">
                             <MeaningWithPos meanings={meaningsArr} posMap={buildMeaningPosMap(item)} size="sm" />

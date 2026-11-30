@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import WordMeetCard, { buildDictMeaningView } from '../../../components/study/WordMeetCard';
 import { getTextSound, stopCurrentSound, prefetchTtsList } from '../../../utils/common';
-import { wordLang } from '../../../utils/lang';
+import { wordLang, wordSpeech } from '../../../utils/lang';
 import { stripTags } from '../highlightMarker';
 import { feel } from '../../../lib/feel';
 
@@ -49,7 +49,7 @@ export const wordIntroSoundItems = (question, { withExamples = true } = {}) => {
   if (!question) return [];
   const lang = wordLang(question);
   const items = [];
-  if (question.origin) items.push({ text: question.origin, language: lang });
+  if (question.origin) items.push({ text: wordSpeech(question), language: lang });
   introMeaningLines(question).forEach((t) => items.push({ text: t, language: 'ko' }));
   if (withExamples) {
     (question.examples || []).forEach((ex) => {

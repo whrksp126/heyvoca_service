@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import CropImage from '../farm/CropImage';
 import ReadingLine from '../common/ReadingLine';
 import FuriganaText from '../common/FuriganaText';
-import { wordLang, isJa } from '../../utils/lang';
+import { wordLang, isJa, wordSpeech } from '../../utils/lang';
 import { getReading, shouldShowReading } from '../../utils/jaWord';
 import { renderHighlightedText, stripTags } from '../../plugins/questionTypes/highlightMarker';
 import SpeakerArt from '../common/SpeakerArt';
@@ -237,7 +237,7 @@ const WordMeetCard = ({
               <SpeakerButton
                 active={isPlayingLine('word')}
                 reducedMotion={reducedMotion}
-                onClick={() => onSpeakerClick('word', null, word.origin, wordLang(word))}
+                onClick={() => onSpeakerClick('word', null, wordSpeech(word), wordLang(word))}
                 className="mt-[3px]"
               />
             </div>

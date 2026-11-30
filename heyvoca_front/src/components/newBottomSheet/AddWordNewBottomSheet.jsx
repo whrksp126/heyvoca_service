@@ -9,7 +9,7 @@ import { vibrate, showToast } from '../../utils/osFunction';
 import { ConfirmNewBottomSheet } from './ConfirmNewBottomSheet';
 import { useUser } from '../../context/UserContext';
 import FuriganaText from '../common/FuriganaText';
-import { wordLang, isJa, getActiveLearningLang } from '../../utils/lang';
+import { wordLang, isJa, getActiveLearningLang, wordSpeech } from '../../utils/lang';
 import { getReading, shouldShowReading } from '../../utils/jaWord';
 import { getWordPicksApi } from '../../api/search';
 import { pickDefaultWordContent, resolveWordPicks } from '../../utils/wordPicks';
@@ -236,7 +236,7 @@ const AddWordNewBottomSheet = ({
   const handleWordSelect = (item) => {
     const { word } = item;
     const { meanings, examples } = pickDefaultWordContent(item);
-    getTextSound(word, wordLang(item, learningLang));
+    getTextSound(wordSpeech(item, learningLang), wordLang(item, learningLang));
     setWordSearchResults(null);
     const reading = item.reading || '';
     const pickedDictId = dictIdOf(item);

@@ -14,7 +14,7 @@ import { useStudyAdvanceGate } from '../../../hooks/useStudyAdvanceGate';
 import { getMemoryStateKeyByStability } from '../../../components/common/MemoryStateChangeBadge';
 import { useResumeReplayKey } from '../../../hooks/useResumeReplayKey';
 import { useKoreanWordLookup } from '../../../hooks/useKoreanWordLookup';
-import { wordLang, isJa } from '../../../utils/lang';
+import { wordLang, isJa, wordSpeech } from '../../../utils/lang';
 import { getReading, shouldShowReading } from '../../../utils/jaWord';
 import { useShowFurigana } from '../../../context/ExampleSettingsContext';
 import { tokenizeKoreanParts } from '../../../utils/koreanTokenize';
@@ -407,7 +407,7 @@ const FillInTheBlankQuestion = ({ question, onComplete, onCardMatched, farmByWor
     */
     const tapped = stripHtmlTags(options[index ?? resultIndex]);
     if (tapped) {
-      speak(tapped, blankLang, 'word');
+      speak(tapped === question.origin ? wordSpeech(question, blankLang) : tapped, blankLang, 'word');
     }
 
     advanceGate.arm({

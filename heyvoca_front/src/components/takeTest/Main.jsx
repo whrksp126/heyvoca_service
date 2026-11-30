@@ -41,7 +41,7 @@ import { HEALTH_STATES } from '../../utils/crop';
 import { removePendingReplantIds } from '../../utils/replantPending';
 import { useResumeReplayKey } from '../../hooks/useResumeReplayKey';
 import { wordsOverlap } from '../../utils/meaningConcept';
-import { wordLang, isJa } from '../../utils/lang';
+import { wordLang, isJa, wordSpeech } from '../../utils/lang';
 import { getReading, shouldShowReading } from '../../utils/jaWord';
 import ReadingLine from '../common/ReadingLine';
 import ResultMark from '../common/ResultMark';
@@ -1124,7 +1124,7 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
       // (여기서 origin 을 또 읽으면 문장 대신 단어만 들리거나 정답을 미리 읽거나 겹쳐 재생된다),
       // 글자 보고 발음 고르기(scriptSeePick)는 글자를 읽어 주면 문제가 무의미해진다.
       } else if (shouldAutoSpeakOnShow(question.questionType) && question.origin) {
-        speakText(question.origin, wordLang(question));
+        speakText(wordSpeech(question), wordLang(question));
       }
 
       // 다음 1~2문제의 음성을 미리 받아 blob 캐시에 채워둔다 → 전환 시 즉시 재생.
@@ -1134,9 +1134,9 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
         const nq = testQuestions[progressIndex + d];
         if (!nq) break;
         if (nq.questionType === 'wordIntro') prefetchTtsList(wordIntroSoundItems(nq), 4);
-        if (nq.origin) prefetchTextSound(nq.origin, wordLang(nq));
+        if (nq.origin) prefetchTextSound(wordSpeech(nq), wordLang(nq));
         if (Array.isArray(nq.words)) {
-          nq.words.forEach(w => { if (w?.origin) prefetchTextSound(w.origin, wordLang(w, wordLang(nq))); });
+          nq.words.forEach(w => { if (w?.origin) prefetchTextSound(wordSpeech(w, wordLang(nq)), wordLang(w, wordLang(nq))); });
         }
       }
       const stability = question.fsrs?.stability ?? 0;
@@ -1503,7 +1503,7 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
     // 자동 재생하지 않았으므로(위 progressIndex useEffect), 여기서 한 번 들려준다.
     // target='word' — 카드(뜻) 스피커가 아니라 정답 선택지 버튼에 스피커 표시를 띄운다.
     if (question.questionType === 'reverseMultipleChoice') {
-      speakText(question.origin, wordLang(question), 'word');
+      speakText(wordSpeech(question), wordLang(question), 'word');
     }
 
     // 전환은 가장 늦은 조건을 기다린다 — 최소 대기(정답 1초/오답 2.5초), XP 연출 끝 + 0.7초,
@@ -1529,7 +1529,7 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
     }
     // reverseMultipleChoice 채점 후 카드 재탭 — target='word'로 선택지 스피커 표시를 다시 띄운다.
     // 다른 유형은 target을 안 쓰므로 넘겨도 무해하다.
-    await speakText(question.origin, wordLang(question), question.questionType === 'reverseMultipleChoice' ? 'word' : null);
+    await speakText(wordSpeech(question), wordLang(question), question.questionType === 'reverseMultipleChoice' ? 'word' : null);
   }
 
   // 듣기 문제 건너뛰기: 안내 바텀시트 확인 → 5분 활성화 + 진행 중 미답 듣기 문제를 일반 유형으로 즉시 변환

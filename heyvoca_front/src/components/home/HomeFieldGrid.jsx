@@ -59,7 +59,7 @@ import { IconCare } from '../../assets/svg/icon';
 import { feel } from '../../lib/feel';
 import { anim, WORD_LABEL_FRAMES, WORD_LABEL_CLASS } from '../takeTest/rewards/fx';
 import { getTextSound, stripHtmlTags } from '../../utils/common';
-import { wordLang } from '../../utils/lang';
+import { wordLang, wordSpeech } from '../../utils/lang';
 
 /*
   타일이 보여 주는 창 — 밭 캔버스(1200×860) 중 세로 180~820 만 잘라 보인다.
@@ -167,7 +167,7 @@ const cropWordText = (book, id) => {
   const w = (book?.words || []).find((x) => String(x?.vocaIndexId ?? x?.id) === id);
   if (!w || !w.origin) return null;
   // 발음 언어 — 단어 → 단어장 → 현재 학습 언어 순(단어 상세·학습과 같은 wordLang 규칙)
-  return { word: w.origin, lang: wordLang(w, wordLang(book)) };
+  return { word: w.origin, speech: wordSpeech(w, wordLang(book)), lang: wordLang(w, wordLang(book)) };
 };
 
 /**
@@ -176,7 +176,7 @@ const cropWordText = (book, id) => {
  * 별도 경로라 함께 울려도 서로 끊지 않는다.
  */
 const speakCropWord = (text) => {
-  const t = stripHtmlTags(text?.word || '').trim();
+  const t = stripHtmlTags(text?.speech || text?.word || '').trim();
   if (!t) return;
   getTextSound(t, text.lang || 'en').catch?.(() => { /* 재생 실패는 조용히 */ });
 };

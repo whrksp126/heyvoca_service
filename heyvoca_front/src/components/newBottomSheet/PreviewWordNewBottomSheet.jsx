@@ -3,7 +3,7 @@ import React from 'react';
 import CropImage from '../farm/CropImage';
 import SpeakerButton from '../common/SpeakerButton';
 import FuriganaText from '../common/FuriganaText';
-import { wordLang, isJa } from '../../utils/lang';
+import { wordLang, isJa, wordSpeech } from '../../utils/lang';
 import { getReading, shouldShowReading } from '../../utils/jaWord';
 import { stripHtmlTags } from '../../utils/common';
 import { HEALTH_STATES } from '../../utils/crop';
@@ -55,7 +55,7 @@ const PreviewWordNewBottomSheet = ({ word }) => {
           )}
         </div>
         <span className="flex items-center justify-center w-[36px] h-[36px] shrink-0 rounded-full bg-layout-gray-50 dark:bg-layout-gray-dark">
-          <SpeakerButton text={word.origin} lang={lang} size={19} label="단어 발음 듣기" />
+          <SpeakerButton text={wordSpeech(word, lang)} lang={lang} size={19} label="단어 발음 듣기" />
         </span>
       </div>
 

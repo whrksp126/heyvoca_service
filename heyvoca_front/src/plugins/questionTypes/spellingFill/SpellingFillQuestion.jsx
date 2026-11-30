@@ -17,7 +17,7 @@ import { useStudyAdvanceGate } from '../../../hooks/useStudyAdvanceGate';
 import { getMemoryStateKeyByStability } from '../../../components/common/MemoryStateChangeBadge';
 import { useResumeReplayKey } from '../../../hooks/useResumeReplayKey';
 import { useManualAdvancePending } from '../../../hooks/useStudyAdvanceGate';
-import { wordLang, isJa } from '../../../utils/lang';
+import { wordLang, isJa, wordSpeech } from '../../../utils/lang';
 import { getReading } from '../../../utils/jaWord';
 import {
   MAX_HINTS, toHiragana, buildSpellingCells, spellingAnswerOf,
@@ -127,7 +127,7 @@ const SpellingFillQuestion = ({ question, onComplete, onCardMatched, farmByWordI
     }
   };
   const speakMeaning = () => speak(meaningText, 'ko', 'meaning');
-  const speakWord = () => speak(question.origin || answer, lang, 'answer');
+  const speakWord = () => speak(wordSpeech(question) || answer, lang, 'answer');
 
   useEffect(() => {
     speakMeaning();

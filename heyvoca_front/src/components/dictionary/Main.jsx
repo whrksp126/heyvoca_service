@@ -5,7 +5,7 @@ import {
 import { IconCare, IconSearch } from '../../assets/svg/icon';
 import SpeakerButton from '../common/SpeakerButton';
 import FuriganaText from '../common/FuriganaText';
-import { wordLang, isJa, getActiveLearningLang } from '../../utils/lang';
+import { wordLang, isJa, getActiveLearningLang, wordSpeech } from '../../utils/lang';
 import { dictIdOf, findOwnedWord } from '../../utils/ownedWord';
 import { getReading, shouldShowReading } from '../../utils/jaWord';
 import { useVocabulary } from '../../context/VocabularyContext';
@@ -461,7 +461,7 @@ const Main = () => {
 
   const handleSuggestionClick = useCallback((item) => {
     vibrate({ duration: 5 });
-    getTextSound(item.word, wordLang(item, learningLang));
+    getTextSound(wordSpeech(item, learningLang), wordLang(item, learningLang));
     setIsSearchMode(true);
     setSelectedWord(item);
     setSearchQuery(item.word);
@@ -852,7 +852,7 @@ const Main = () => {
               {selectedWord.word}
             </span>
             <SpeakerButton
-              text={selectedWord.word}
+              text={wordSpeech(selectedWord, learningLang)}
               lang={wordLang(selectedWord, learningLang)}
               size={16}
               label="단어 발음 듣기"

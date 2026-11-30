@@ -14,7 +14,7 @@ import { getMemoryStateKeyByStability } from '../../../components/common/MemoryS
 import { useResumeReplayKey } from '../../../hooks/useResumeReplayKey';
 import { useKoreanWordLookup } from '../../../hooks/useKoreanWordLookup';
 import { tokenizeKoreanParts } from '../../../utils/koreanTokenize';
-import { wordLang, isJa } from '../../../utils/lang';
+import { wordLang, isJa, readingSpeech } from '../../../utils/lang';
 import { renderHighlightedText } from '../highlightMarker';
 import { toKana } from 'wanakana';
 import { gradeTypingAnswer } from './typoTolerance';
@@ -402,7 +402,7 @@ const FillInTheBlankTypingQuestion = ({ question, onComplete, onCardMatched, far
     const processedNow = typeof onCardMatched === 'function';
     if (processedNow) onCardMatched(result);
 
-    speak(answerText, blankLang, 'answer');
+    speak(blankLang === 'ja' ? readingSpeech(answerText, answerReading) : answerText, blankLang, 'answer');
 
     // 자동으로 넘어가지 않는다(2026-09-29) — 결과를 보여준 채로 대기하다가 사용자가 "다음"을
     // 눌러야 진행한다. onCardMatched는 이미 채점 즉시 처리했다(로그 전송·재출제 타이밍 동일).
