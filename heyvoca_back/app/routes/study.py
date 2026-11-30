@@ -1284,6 +1284,10 @@ def _fetch_user_stats(user_id: UUID) -> dict:
     }
 
 
+# 한 세션 최대 단어 수 — 프론트 TestSetupNewBottomSheet MAX_TEST_VOCABULARY_COUNT 와 같아야 한다.
+RECOMMEND_MAX_COUNT = 500
+
+
 @study_bp.route('/recommend', methods=['GET'])
 @jwt_required
 def get_recommend():
@@ -1294,7 +1298,7 @@ def get_recommend():
     차이는 입력 필터(book_ids / target_states) 뿐.
 
     쿼리 파라미터:
-      count         : 1~50                                (default: 20)
+      count         : 1~500                               (default: 20)
       book_ids      : 콤마 구분 UUID 또는 'all'             (default: all)
       target_states : 콤마 구분 (unlearned,seed,sprout,leaf,carrot | legacy short,medium,long | all)
                       pool에서 해당 작물 단계(crop stage) 단어만 추출 — 복습 예정일과
@@ -1365,13 +1369,15 @@ def get_recommend():
         count = int(request.args.get('count', 20))
     except (TypeError, ValueError):
         count = 20
-    count = max(1, min(count, 50))
+    count = max(1, min(count, RECOMMEND_MAX_COUNT))
 
     # mode: 2026-09 "새 씨앗 심기 분리" — 지정하지 않으면 기존 동작 그대로(하위 호환).
     #   review : 신규(unplanted) 단어 0개 — 이미 심은 단어만 추천. 대상이 부족해도
     #            새 단어로 채우지 않는다(pool에서 bucket='new'를 미리 제거).
     #   plant  : 아직 안 심은 새 단어만 count개 — 새 씨앗 심기 전용 세션(compose_plant).
     mode = (request.args.get('mode') or '').strip().lower() or None
+    if mode == 'plant':
+        count = min(count, 50)
     if mode not in (None, 'review', 'plant'):
         return jsonify({'code': 400, 'message': 'mode는 review 또는 plant만 지원합니다.'}), 400
 

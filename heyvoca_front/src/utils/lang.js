@@ -44,4 +44,24 @@ export const wordLang = (word, fallback) => {
   return fallback ?? activeLearningLang;
 };
 
+/*
+  단어를 소리 낼 때 쓸 텍스트 — 일본어 한자 단어는 화면에 적힌 읽기(후리가나)로 읽는다.
+  원문(印)을 그대로 합성하면 TTS 가 다른 읽기(いん)를 고를 수 있다. 같은 표기에 읽기가 여럿인
+  표제어가 있어 서버가 원문만으로는 정할 수 없으므로 단어 객체의 읽기를 보낸다.
+  읽기가 가나로만 된 경우에만 바꾼다. 가나 한 글자 は/へ 는 조사(와/에)로 읽히지 않게 가타카나로 보낸다.
+*/
+const KANJI_RE = /[\u3400-\u9fff\uf900-\ufaff々〆ヶ]/;
+const KANA_READING_RE = /^[\u3041-\u3096\u30a1-\u30faー]+$/;
+export const readingSpeech = (text, reading) => {
+  const t = String(text ?? '');
+  const r = String(reading ?? '').trim();
+  if (!KANJI_RE.test(t) || !KANA_READING_RE.test(r)) return t;
+  return { は: 'ハ', へ: 'ヘ' }[r] ?? r;
+};
+export const wordSpeech = (word, fallbackLang) => {
+  const text = word?.origin ?? word?.word ?? '';
+  if (wordLang(word, fallbackLang) !== 'ja') return text;
+  return readingSpeech(text, word.reading || word.pronunciation);
+};
+
 export const isJa = (lang) => lang === 'ja';

@@ -6,7 +6,7 @@ import { MIN_TEST_VOCABULARY_COUNT, getTextSound } from '../../utils/common';
 import MemorizationStatus from "../common/MemorizationStatus";
 import FuriganaText from "../common/FuriganaText";
 import ReadingLine from "../common/ReadingLine";
-import { wordLang, isJa } from "../../utils/lang";
+import { wordLang, isJa, wordSpeech } from "../../utils/lang";
 import { getReading, shouldShowReading } from "../../utils/jaWord";
 import { vibrate } from '../../utils/osFunction';
 
@@ -70,7 +70,7 @@ export const ProblemDataNewBottomSheet = ({ onCancel, options, resultIndex }) =>
                   "
                 >
                   <motion.span
-                    onClick={() => getTextSound(correctOption.origin, wordLang(correctOption))}
+                    onClick={() => getTextSound(wordSpeech(correctOption), wordLang(correctOption))}
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                     transition={{
@@ -199,7 +199,7 @@ export const ProblemDataNewBottomSheet = ({ onCancel, options, resultIndex }) =>
                       "
                     >
                       <motion.span
-                        onClick={() => getTextSound(option.origin, wordLang(option))}
+                        onClick={() => getTextSound(wordSpeech(option), wordLang(option))}
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                         transition={{

@@ -1,5 +1,5 @@
 import { backendUrl, fetchDataAsync, prefetchTtsList, stripHtmlTags } from '../utils/common';
-import { SUPPORTED_TTS_LANGS, wordLang, isJa } from '../utils/lang';
+import { SUPPORTED_TTS_LANGS, wordLang, isJa, wordSpeech } from '../utils/lang';
 
 // fillInTheBlank 빈칸 문장의 강조 마커(<strong class="target-word">…</strong>) — 빈칸 자체는
 // 채점 전 텍스트로 드러나면 안 되므로, 단어 수집 시 이 구간을 통째로 제거하고 나머지만 쓴다.
@@ -87,10 +87,10 @@ export const collectTestTexts = (questions) => {
       if (answer) out.push({ text: answer, language: wordLang(q) });
       continue;
     }
-    if (q?.origin) out.push({ text: q.origin, language: wordLang(q) });
+    if (q?.origin) out.push({ text: wordSpeech(q), language: wordLang(q) });
     if (Array.isArray(q?.words)) {
       for (const w of q.words) {
-        if (w?.origin) out.push({ text: w.origin, language: wordLang(w, wordLang(q)) });
+        if (w?.origin) out.push({ text: wordSpeech(w, wordLang(q)), language: wordLang(w, wordLang(q)) });
       }
     }
   }
@@ -145,7 +145,7 @@ export const collectTestFullTexts = (questions) => {
   const pushWord = (w, fallbackLang) => {
     if (!w) return;
     const lang = wordLang(w, fallbackLang);
-    if (w.origin) out.push({ text: w.origin, language: lang });
+    if (w.origin) out.push({ text: wordSpeech(w, lang), language: lang });
     for (const m of (w.meanings || [])) {
       if (typeof m === 'string' && m) out.push({ text: m, language: 'ko' });
     }
@@ -212,7 +212,7 @@ export const collectStudyTexts = (words) => {
   if (!Array.isArray(words)) return out;
   for (const w of words) {
     const lang = wordLang(w);
-    if (w?.origin) out.push({ text: w.origin, language: lang });
+    if (w?.origin) out.push({ text: wordSpeech(w, lang), language: lang });
     for (const m of (w?.meanings || [])) {
       if (m) out.push({ text: m, language: 'ko' });
     }

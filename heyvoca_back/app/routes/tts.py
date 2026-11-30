@@ -201,7 +201,7 @@ def _wait_for_prewarm(object_key):
 
 
 import re as _re
-_KANA_ONLY_RE = _re.compile(r'[\u3041-\u3096\u30A1-\u30FAー]{1,3}')
+_KANA_ONLY_RE = _re.compile(r'[\u3041-\u3096\u30A1-\u30FAー]{1,20}')
 _ALPHABET_SPEAK = {
     'ay', 'bee', 'see', 'dee', 'ee', 'ef', 'eff', 'gee', 'jee', 'aitch', 'eye', 'jay', 'kay', 'el', 'em',
     'en', 'oh', 'pee', 'cue', 'ar', 'ess', 'tee', 'you', 'vee', 'double-u', 'ex', 'why', 'zee',
@@ -223,7 +223,7 @@ def _exists_in_dict(norm_text, language, user_id=None):
     표제어·읽기·사전 예문 원문 정확 일치 + (로그인 시) 사용자 ja 단어/예문 원문 일치.
     """
     if language == 'ja':
-        # 글자 밭(가나 학습) — 가나만으로 된 3자 이하(한 글자·요음·장음 보정)는 사전과 무관하게 허용
+        # 글자 밭(가나 학습) — 가나 한 글자·요음, 그리고 한자 단어의 읽기(후리가나, 사용자 추가 단어 포함)는 사전과 무관하게 허용
         if _KANA_ONLY_RE.fullmatch(norm_text or ''):
             return True
         return _exists_in_dict_ja(norm_text, user_id)

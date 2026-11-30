@@ -64,6 +64,9 @@ const SENTENCE_FAMILIES = [
 // 듣기 변형이 있는 묶음 — 이 중 하나라도 골라야 듣기 토글이 보인다(문장 조립 + 듣기 = 듣고 받아쓰기).
 const LISTENABLE_FAMILIES = ['multipleChoice', 'cardMatch', 'sentenceArrange'];
 
+// 한 번에 낼 수 있는 최대 단어 수 — 서버(routes/study.py RECOMMEND_MAX_COUNT)와 같아야 한다.
+const MAX_TEST_VOCABULARY_COUNT = 500;
+
 export const TestSetupNewBottomSheet = ({ onCancel, onSet, maxVocabularyCount, vocabularySheetId, testType }) => {
   // 문제 유형 선택은 [유형 묶음 × 방향 × 듣기] 세 축으로 받고, 실제 questionType id 배열은
   // 플러그인 메타데이터(family/direction/listening)로 파생한다(아래 questionTypes).
@@ -152,7 +155,7 @@ export const TestSetupNewBottomSheet = ({ onCancel, onSet, maxVocabularyCount, v
     return matchingIds.size;
   }, [allWords, memoryState]);
 
-  const maxCount = Math.min(currentMemoryStateCount, maxVocabularyCount);
+  const maxCount = Math.min(currentMemoryStateCount, maxVocabularyCount, MAX_TEST_VOCABULARY_COUNT);
 
   const [count, setCount] = useState(() => {
     // 초기 렌더링 시에는 기본값 사용
@@ -162,7 +165,7 @@ export const TestSetupNewBottomSheet = ({ onCancel, onSet, maxVocabularyCount, v
 
   // memoryState가 변경될 때 count도 업데이트
   useEffect(() => {
-    const max = Math.min(currentMemoryStateCount, maxVocabularyCount);
+    const max = Math.min(currentMemoryStateCount, maxVocabularyCount, MAX_TEST_VOCABULARY_COUNT);
     const newCount = max > 12 ? 12 : (max < MIN_TEST_VOCABULARY_COUNT ? MIN_TEST_VOCABULARY_COUNT : max);
     setCount(newCount);
   }, [memoryState, currentMemoryStateCount, maxVocabularyCount]);
@@ -234,7 +237,7 @@ export const TestSetupNewBottomSheet = ({ onCancel, onSet, maxVocabularyCount, v
 
   // React Compiler가 자동으로 useCallback 처리
   const setCountFun = (value) => {
-    const max = Math.min(currentMemoryStateCount, maxVocabularyCount);
+    const max = Math.min(currentMemoryStateCount, maxVocabularyCount, MAX_TEST_VOCABULARY_COUNT);
     if (value < MIN_TEST_VOCABULARY_COUNT) {
       inputRefs.current['count'].value = MIN_TEST_VOCABULARY_COUNT;
       setCount(MIN_TEST_VOCABULARY_COUNT);
@@ -259,7 +262,7 @@ export const TestSetupNewBottomSheet = ({ onCancel, onSet, maxVocabularyCount, v
 
     // 첫 클릭은 즉시 실행
     setCount(prevCount => {
-      const max = Math.min(currentMemoryStateCount, maxVocabularyCount);
+      const max = Math.min(currentMemoryStateCount, maxVocabularyCount, MAX_TEST_VOCABULARY_COUNT);
       const newValue = prevCount + incrementValue;
 
       if (newValue < MIN_TEST_VOCABULARY_COUNT) {
@@ -279,7 +282,7 @@ export const TestSetupNewBottomSheet = ({ onCancel, onSet, maxVocabularyCount, v
     longPressTimeoutRef.current = setTimeout(() => {
       longPressIntervalRef.current = setInterval(() => {
         setCount(prevCount => {
-          const max = Math.min(currentMemoryStateCount, maxVocabularyCount);
+          const max = Math.min(currentMemoryStateCount, maxVocabularyCount, MAX_TEST_VOCABULARY_COUNT);
           const newValue = prevCount + incrementValue;
 
           if (newValue < MIN_TEST_VOCABULARY_COUNT) {
@@ -366,9 +369,9 @@ export const TestSetupNewBottomSheet = ({ onCancel, onSet, maxVocabularyCount, v
     const chips = [10, 20]
       .filter(n => n < maxCount)
       .map(n => ({ value: n, label: String(n) }));
-    chips.push({ value: maxCount, label: `전체 ${maxCount}` });
+    chips.push({ value: maxCount, label: `${maxCount < currentMemoryStateCount ? '최대' : '전체'} ${maxCount}` });
     return chips;
-  }, [maxCount]);
+  }, [maxCount, currentMemoryStateCount]);
 
   const stepperBtnClass = (disabled) => `
     flex items-center justify-center

@@ -16,7 +16,7 @@ import { useStudyAdvanceGate } from '../../../hooks/useStudyAdvanceGate';
 import { getAdvanceDelay } from '../../../utils/studyTiming';
 import StudyTimingTag from '../../../components/farm/StudyTimingTag';
 import { useResumeReplayKey } from '../../../hooks/useResumeReplayKey';
-import { wordLang } from '../../../utils/lang';
+import { wordLang, wordSpeech } from '../../../utils/lang';
 import FitTierText from '../../../components/common/FitTierText';
 import MeaningWithPos from '../../../components/common/MeaningWithPos';
 import { buildMeaningPosMap } from '../../../utils/meaningPos';
@@ -230,7 +230,7 @@ const CardMatchListeningQuestion = ({ question, testType, onComplete, onCardMatc
     // 글자 전용 재생기(scriptSpokenText)를 쓴다.
     const speakP = question.script
       ? speakScriptItem(question.script, word.item)
-      : getTextSound(word.origin, wordLang(word, wordLang(question)));
+      : getTextSound(wordSpeech(word, wordLang(question)), wordLang(word, wordLang(question)));
     speakP.finally(() => {
       setSpeakingWordId(prev => prev === wordId ? null : prev);
       if (gen === speakGenRef.current) advanceGate.ttsEnd();

@@ -6,7 +6,7 @@ import StudyHeader from './StudyHeader';
 import WordMeetCard from './WordMeetCard';
 import { StudySettingsNewBottomSheet } from '../newBottomSheet/StudySettingsNewBottomSheet';
 import { ConfirmNewBottomSheet } from '../newBottomSheet/ConfirmNewBottomSheet';
-import { wordLang } from '../../utils/lang';
+import { wordLang, wordSpeech } from '../../utils/lang';
 import { getTextSound, stopCurrentSound, prefetchTtsList, peekTtsUrl, ttsVoiceFor } from '../../utils/common';
 import { canUseNative, requestNative } from '../../utils/nativeBridge';
 import postMessageManager from '../../utils/postMessageManager';
@@ -95,7 +95,7 @@ const buildSlideClips = (word, playbackOrder) => {
     // count = 한 항목을 몇 사이클 반복할지. 한 사이클은 해당 항목의 모든 라인 1회 순회.
     for (let cycle = 0; cycle < item.count; cycle++) {
       if (item.id === 'word') {
-        push('word', null, word.origin || '', lang);
+        push('word', null, wordSpeech(word, lang), lang);
       } else if (item.id === 'meanings') {
         meaningsList.forEach((m, i) => push('meanings', i, meaningParts(m).text, 'ko'));
       } else if (item.id === 'exampleSentences' || item.id === 'exampleMeanings') {

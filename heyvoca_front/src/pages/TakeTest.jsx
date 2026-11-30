@@ -676,38 +676,33 @@ const TakeTest = () => {
     return out;
   };
 
-  // 문장 뜻 맞추기(sentenceTranslate)도 실전 문장 구간 문제다(QA 5차, 2026-10-25) — 서버가 일반 item 의
-  // suggested 유형을 바꿔 세션당 1~2개 끼워 주는데(composer._ensure_translate_quota), 그대로 두면 단어 문제
-  // 사이(초반 포함)에 섞였다. 그 문제를 일반 구간에서 빼 구간 맨 앞에 둔다. 그 단어의 유일한 일반 문제라
-  // isSentenceExtra 가 아니다 — /study/log 는 평소처럼 단어당 1회(tier·FSRS·XP 정상 반영), 구간 총량이
-  // 늘지 않게 그 수만큼 문장 만들기를 줄인다(최소 1).
+  // 실전 구간은 "일반 문제로 이미 배운 단어" 중 몇 개를 다시 내는 자리다(2026-11-30). 서버가 일반 item 의 유일한
+  // 문제를 문장 뜻 맞추기(sentenceTranslate)·조립형으로 배정하면, 예전에는 그 문제를 구간으로 옮기기만 해서 그
+  // 단어가 일반 학습 없이 실전에 처음 나왔다. 이제 일반 구간에 사지선다를 채우고 실전 문제는 추가 문제
+  // (isSentenceExtra — 통과·학습 기록은 일반 구간에서)로 낸다. 실전 총량은 그대로다.
   const composeSentencePhase = (questions, allWords, selectedWords) => {
     const isTranslate = (q) => q.questionType === 'sentenceTranslate';
-    const translate = questions.filter(isTranslate);
-    const others = questions.filter((q) => !isTranslate(q));
-    const arrangeCap = (cap) => Math.max(1, cap - translate.length);
-    const extra = buildSentenceArrangeQuestions(selectedWords);
-    if (extra.length > 0) {
-      const base = others.filter((q) => !isArrangeQuestionType(q.questionType));
-      // 뜻 맞추기로 이미 나온 단어의 문장 만들기는 뒤로 미룬다(같은 단어 연속 회피). 뜻 맞추기가 먼저라
-      // 그 단어는 거기서 기록되고, 뒤 문장 만들기는 loggedVocaIdsRef 로 다시 기록되지 않는다.
-      const translateIds = new Set(translate.map((q) => String(q.vocaIndexId ?? q.id)));
-      const isTranslateWord = (q) => translateIds.has(String(q.vocaIndexId ?? q.id));
-      const arranged = [...shuffleArray(extra.filter((q) => !isTranslateWord(q))), ...shuffleArray(extra.filter(isTranslateWord))];
-      return [...base, ...markPhaseStart([...translate, ...arranged.slice(0, arrangeCap(4))], 'sentence')];
-    }
-    const arrange = others.filter((q) => isArrangeQuestionType(q.questionType));
-    if (arrange.length === 0) return [...others, ...markPhaseStart(translate, 'sentence')];
-    const rest = others.filter((q) => !isArrangeQuestionType(q.questionType));
-    const picked = shuffleArray(arrange);
-    const keepCount = arrangeCap(SENTENCE_PHASE_COUNT);
-    const keep = picked.slice(0, keepCount);
-    const overflow = picked.slice(keepCount).map((q) => {
+    const isSentence = (q) => isTranslate(q) || isArrangeQuestionType(q.questionType);
+    const toGeneral = (q) => {
       const word = { ...q };
       ['arrange', 'questionType', 'isCorrect', 'userResultIndex', 'options', 'resultIndex'].forEach((k) => { delete word[k]; });
-      return buildPlantMcq(word, allWords, 'multipleChoice');
-    });
-    return [...shuffleArray([...rest, ...overflow]), ...markPhaseStart([...translate, ...keep], 'sentence')];
+      return buildPlantMcq(word, allWords, isListeningSkipActive() ? mapSkippedQuestionType('multipleChoice') : 'multipleChoice');
+    };
+    const asExtra = (q) => ({ ...q, isSentenceExtra: true });
+    const general = questions.map((q) => (isSentence(q) ? toGeneral(q) : q));
+    const translate = questions.filter(isTranslate).map(asExtra);
+    const arrangeCap = (cap) => Math.max(1, cap - translate.length);
+    const extra = buildSentenceArrangeQuestions(selectedWords);
+    const arrange = extra.length > 0
+      ? extra
+      : questions.filter((q) => isArrangeQuestionType(q.questionType)).map(asExtra);
+    // 뜻 맞추기로 이미 나온 단어의 문장 만들기는 뒤로 미룬다(같은 단어 연속 회피).
+    const translateIds = new Set(translate.map((q) => String(q.vocaIndexId ?? q.id)));
+    const isTranslateWord = (q) => translateIds.has(String(q.vocaIndexId ?? q.id));
+    const arranged = [...shuffleArray(arrange.filter((q) => !isTranslateWord(q))), ...shuffleArray(arrange.filter(isTranslateWord))];
+    const cap = arrangeCap(extra.length > 0 ? 4 : SENTENCE_PHASE_COUNT);
+    const phase = [...translate, ...arranged.slice(0, cap)];
+    return phase.length > 0 ? [...general, ...markPhaseStart(phase, 'sentence')] : general;
   };
 
   // ─── setupTestQuestions ─────────────────────────────────────────────────────
@@ -864,13 +859,15 @@ const TakeTest = () => {
   //  - 서버 배치 생성(prewarm)으로 없는 음성만 만들고, 클라이언트 blob prefetch로 즉시 재생 준비.
   //  - 최대 대기(PREPARE_MAX_WAIT_MS) 초과 시 준비가 덜 됐어도 진입(무한 대기 방지).
   //  - 진입 게이트 이후, 의미·예문 등 나머지 음성은 백그라운드로 계속 캐싱(결과·단어상세 TTS 대비).
+  // 문제 수가 많은 테스트(최대 500)에서 음성을 한꺼번에 받지 않게 앞쪽만 데운다(뒤는 문제마다 미리받기).
+  const WARM_MAX_QUESTIONS = 50;
   const prepareThenReveal = async (questions) => {
     // 게이트(대기) 대상: 앞쪽 몇 문제의 자동재생 단어만 — 진입을 빠르게 하고 첫 재생을 안정화.
     const gateTexts = collectTestTexts(questions.slice(0, GATE_PRIORITY_QUESTIONS));
     if (gateTexts.length === 0) {
       // 준비할 자동재생 음성이 없으면 곧바로 진입.
       setIsTestQuestionsSetting(false);
-      warmTts(collectTestFullTexts(questions)); // 나머지는 백그라운드
+      warmTts(collectTestFullTexts(questions.slice(0, WARM_MAX_QUESTIONS))); // 나머지는 백그라운드
       return;
     }
 
@@ -891,7 +888,7 @@ const TakeTest = () => {
     setIsPreparingTts(false);
 
     // 진입 이후: 의미·예문까지 포함한 전체 음성을 백그라운드로 계속 데운다(결과/단어상세 대비).
-    warmTts(collectTestFullTexts(questions));
+    warmTts(collectTestFullTexts(questions.slice(0, WARM_MAX_QUESTIONS)));
     // 복습 예정일 예측(TTS와 별개) — 준비와 무관하게 백그라운드로 진행.
     warmSession(questions);
   };
