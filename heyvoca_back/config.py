@@ -80,8 +80,7 @@ class Config:
     TTS_PRESIGN_TTL = int(os.getenv('TTS_PRESIGN_TTL', 21600))  # presigned GET URL 만료(초, 6h) — URL 캐싱으로 브라우저 재사용
     TTS_MAX_CHARS = int(os.getenv('TTS_MAX_CHARS', 500))        # 생성 허용 텍스트 길이 상한
     TTS_GENERATE_REQUIRE_DICT = os.getenv('TTS_GENERATE_REQUIRE_DICT', 'true').lower() == 'true'
-    TTS_RATE_LIMIT = os.getenv('TTS_RATE_LIMIT', '30 per minute')  # 생성(miss) 경로 rate limit
-    TTS_DAILY_GEN_CAP = int(os.getenv('TTS_DAILY_GEN_CAP', 1000))  # user별 일일 생성 상한(0=무제한)
+    TTS_RATE_LIMIT = os.getenv('TTS_RATE_LIMIT', '600 per minute')  # 생성(miss) 경로 rate limit
 
     # 사전 자동 갱신 토글
     APP_ENV = os.getenv('APP_ENV', 'local')  # local/dev/prod

@@ -225,7 +225,7 @@ MINIO_DICT_RO_SECRET=...
 MINIO_DICT_RW_KEY=...        # TTS put/presigned + 사전 publish (모든 환경 필요)
 MINIO_DICT_RW_SECRET=...
 # TTS — 전 언어 Edge TTS(무료, API 키 불필요). 기본 음성: en-US-AriaNeural / ko-KR-SunHiNeural / ja-JP-NanamiNeural
-# 선택: EDGE_TTS_VOICE_EN/KO/JA(음성 교체), TTS_PROVIDER_EN/KO/JA·TTS_PROVIDER(제공자 강제), TTS_GENERATE_REQUIRE_DICT, TTS_RATE_LIMIT(기본 30 per minute)
+# 선택: EDGE_TTS_VOICE_EN/KO/JA(음성 교체), TTS_PROVIDER_EN/KO/JA·TTS_PROVIDER(제공자 강제), TTS_GENERATE_REQUIRE_DICT, TTS_RATE_LIMIT(기본 600 per minute)
 # ElevenLabs(ELEVENLABS_API_KEY, TTS_VOICE_EN, TTS_MODEL)는 2026-06 호출 중단 — 롤백할 때만 필요
 ```
 

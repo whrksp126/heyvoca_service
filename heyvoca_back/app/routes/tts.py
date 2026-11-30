@@ -147,11 +147,11 @@ def _get_alignment(object_key):
 
 
 def _gen_rate_limit():
-    return current_app.config.get('TTS_RATE_LIMIT', '30 per minute')
+    return current_app.config.get('TTS_RATE_LIMIT', '600 per minute')
 
 
 def _gen_rate_limit_ok(user_id):
-    """실제 합성이 일어나는 요청만 TTS_RATE_LIMIT(기본 30/분)으로 제한한다.
+    """실제 합성이 일어나는 요청만 TTS_RATE_LIMIT(기본 600/분)으로 제한한다.
 
     예전엔 데코레이터 exempt_when(Redis 존재 플래그)로 판정해, 플래그가 없는 캐시 히트
     (MinIO에는 있음)나 프리워밍 대기 후 히트까지 카운트돼 캐시 재생이 429로 막혔다.
@@ -536,13 +536,13 @@ def tts_resolve():
             and not _exists_in_dict(norm, language, user_id)):
         return jsonify({"error": "사전에 없는 텍스트입니다."}), 404
 
-    # 일일 생성 상한 — 게스트(화이트리스트 허용)는 로그인 사용자와 분리해 IP 기준으로 카운트.
+    # 일일 생성 수는 집계만 한다(차단 금지). 예전 하루 1000건 상한은 오래 학습한 사용자의
+    # 아직 캐시되지 않은 음성을 다음날 09시(KST)까지 무음으로 만들었다(2026-11-30 일본어 사용자).
+    # 무작위 대량 생성은 로그인·사전 실재 검증·분당 한도로 막는다.
     gen_count_key = user_id or f'guest:{request.remote_addr or "unknown"}'
-    daily_cap = int(current_app.config.get('TTS_DAILY_GEN_CAP', 1000))
-    if daily_cap and _daily_gen_count(gen_count_key) > daily_cap:
-        return jsonify({"error": "오늘 음성 생성 한도를 초과했습니다."}), 429
+    _daily_gen_count(gen_count_key)
 
-    # 분당 생성 한도(합성 요청만 카운트).
+    # 분당 생성 한도(합성 요청만 카운트) — 스크립트 폭주 방어용. 사람이 학습하며 닿을 수 없는 값이어야 한다.
     if not _gen_rate_limit_ok(user_id):
         return jsonify(_RATE_LIMITED_BODY), 429
 
@@ -759,6 +759,8 @@ def _start_prewarm_drain(user_id):
 
 
 @tts_bp.route('/prewarm', methods=['POST'])
+# 긴 테스트(최대 500문제)는 4개씩 청크로 수백 번 호출한다 — 전역 기본 한도(60/분) 면제.
+@limiter.exempt
 @jwt_required
 def tts_prewarm():
     """학습/테스트 시작 전 호출. 선택된 단어 목록 중 **캐시에 없는 것만** 백그라운드 합성 큐에
@@ -772,7 +774,7 @@ def tts_prewarm():
                  "data": {"requested","cached","queued","inflight","skipped"} }
       - queued   : 이번 요청으로 새로 큐에 넣은 수
       - inflight : 다른 요청이 이미 생성 중이라 병합(스킵)된 수
-      - skipped  : 사전 미등재/요청당 상한/일일 상한으로 제외된 수
+      - skipped  : 사전 미등재/요청당 상한으로 제외된 수
     """
     user_id = g.user_id
     body = request.get_json(silent=True) or {}
@@ -782,7 +784,6 @@ def tts_prewarm():
 
     max_chars    = current_app.config.get('TTS_MAX_CHARS', 500)
     require_dict = current_app.config.get('TTS_GENERATE_REQUIRE_DICT', True)
-    daily_cap    = int(current_app.config.get('TTS_DAILY_GEN_CAP', 1000))
     # 요청당 큐 투입 상한. 초과분은 온디맨드(/resolve)로 처리.
     gen_budget   = int(current_app.config.get('TTS_PREWARM_MAX_GEN', 80))
 
@@ -839,7 +840,7 @@ def tts_prewarm():
             cached += 1
             continue
 
-        # 캐시 없음 → 큐 후보. 요청당/일일 상한, 사전 실재 검증은 resolve와 동일 정책.
+        # 캐시 없음 → 큐 후보. 요청당 상한, 사전 실재 검증은 resolve와 동일 정책.
         if len(jobs) >= gen_budget:
             skipped += 1
             continue
@@ -850,10 +851,7 @@ def tts_prewarm():
         if not cache.add(_pending_key(object_key), '1', timeout=_PREWARM_PENDING_TTL):
             inflight += 1
             continue
-        if daily_cap and _daily_gen_count(user_id) > daily_cap:
-            cache.delete(_pending_key(object_key))
-            skipped += 1
-            break  # 일일 한도 초과 → 중단
+        _daily_gen_count(user_id)  # 집계 전용(상한 없음)
 
         jobs.append({'text': text, 'language': language, 'voice': voice, 'key': object_key})
 
