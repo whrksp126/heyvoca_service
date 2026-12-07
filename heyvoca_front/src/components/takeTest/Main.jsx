@@ -9,7 +9,7 @@ import { wordIntroSoundItems } from '../../plugins/questionTypes/wordIntro/WordI
 import { useNewBottomSheetActions } from '../../context/NewBottomSheetContext';
 import { ProblemDataNewBottomSheet } from '../newBottomSheet/ProblemDataNewBottomSheet';
 import SkipListeningNewBottomSheet from '../newBottomSheet/SkipListeningNewBottomSheet';
-import { isListeningType, isListeningSkipActive, activateListeningSkip } from '../../utils/listeningSkip';
+import { isListeningType, isListeningSkipActive, activateListeningSkip, mapSkippedQuestionType } from '../../utils/listeningSkip';
 import LiftAboveBar from '../common/LiftAboveBar';
 import MemorizationStatus from "../common/MemorizationStatus";
 import MemoryStateChangeBadge, {
@@ -583,6 +583,9 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
     }
 
     delete retryQuestion.phaseStart; // 구간 표식은 구간 첫 문제에만 — 복사본에 따라오지 않게
+    // 듣기 일시 중단 중엔 재출제도 일반 유형으로 — handleSkipListening 은 그 순간 큐에 있던 문제만 바꾸므로
+    // 그 뒤에 붙는 재출제가 듣기 유형 사본이면 다시 듣기 문제가 나왔다(작업 #31).
+    if (isListeningSkipActive()) retryQuestion.questionType = mapSkippedQuestionType(retryQuestion.questionType);
 
     // 큐 삽입 위치 — 글자 학습(script)은 그 글자 블록 안(남은 단계 뒤, 다음 글자로 넘어가기
     // 전)에 다시 나오게 한다(isMultiStepMode && !isPlantMode). buildScriptLearnQuestions가 한
@@ -642,7 +645,11 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
 
     const pool = collectSessionWordPool(testQuestions);
     const word = mapRecommendItemToWord(res.data);
-    const retryQuestion = buildQuestionForType(word, res.data.suggested_question_type, pool);
+    // 듣기 일시 중단 중이면 서버가 듣기 유형을 배정해도 일반 유형으로(작업 #31)
+    const suggestedType = isListeningSkipActive()
+      ? mapSkippedQuestionType(res.data.suggested_question_type)
+      : res.data.suggested_question_type;
+    const retryQuestion = buildQuestionForType(word, suggestedType, pool);
     retryQuestion.isRetry = true;
     delete retryQuestion.phaseStart;
     retryQuestion.isCorrect = null;

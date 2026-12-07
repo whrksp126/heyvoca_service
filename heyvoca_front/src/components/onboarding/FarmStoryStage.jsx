@@ -4,8 +4,8 @@
 // 화면 전환(좌우 슬라이드)이 없다. 호출부(pages/Onboarding.jsx)는 scene 만 바꾸고 문구를 크로스페이드한다.
 //
 // (이슈 #25 9차 QA) 예전엔 가운데 당근 하나가 자라고 시든 뒤 사라지고, 그다음에 체험 단어 8개가 따로
-// 돋았다. 이제는 처음부터 **체험 단어 8칸**이 무대다 — 같은 밭이 그대로 이어진다.
-//   grow    8칸에 차례로 구멍 → 씨앗 낙하 → 흙 덮기(takeTest/planting/PlantingScene 과 같은 연출).
+// 돋았다. 이제는 처음부터 **체험 단어 칸**(작업 #31 부터 3칸)이 무대다 — 같은 밭이 그대로 이어진다.
+//   grow    칸마다 차례로 구멍 → 씨앗 낙하 → 흙 덮기(takeTest/planting/PlantingScene 과 같은 연출).
 //           그중 일부가 새싹으로, 그중 일부가 이파리로, 그중 일부가 당근까지 자란다(칸마다 시차).
 //           어디까지 자랄지는 체험 밭 가상 작물의 시작 상태(utils/onboardingPlacement initVirtualFarm)다.
 //   wilt    날짜 칩(3일 뒤 → 7일 뒤 …)과 함께 그중 일부가 마름 → 시듦으로 점점 시든다.
@@ -29,7 +29,7 @@ import { useReducedMotion } from 'framer-motion';
 import { cropAssetByVariant, CROP_BASELINE } from '../farm/CropImage';
 import fieldBase from '../../assets/images/farm/field-base.png';
 import { anim, burst, ring, jelly, clearFx, BACK_OUT, WORD_LABEL_FRAMES, WORD_LABEL_CLASS } from '../takeTest/rewards/fx';
-import { FIELD_W, FIELD_H, CROP_BOX } from '../takeTest/rewards/growth';
+import { FIELD_W, FIELD_H, CROP_BOX, fieldSlots } from '../takeTest/rewards/growth';
 import SoilMound, { MOUND_GROUND_X, MOUND_GROUND_Y, MOUND_H } from '../takeTest/planting/SoilMound';
 import SoilHole, { HOLE_W, HOLE_H } from '../takeTest/planting/SoilHole';
 import { healthToVariant } from '../../utils/crop';
@@ -55,11 +55,12 @@ const WILT_SWAP_MS = 360;
 const DUST_COLORS = ['#4A3B2C', '#5E4A35', '#3B3340', '#6B5A48'];
 const TICK = { cue: 'tap', opts: { sound: false } }; // 소리 없이 진동만
 
-// 체험 밭 8칸 — 가운데를 비운 3×3 (growth.js SLOTS_BY_COUNT[8] 과 같은 배치)
-const SLOTS = [[0, 0], [1, 0], [0, 1], [2, 0], [0, 2], [2, 1], [1, 2], [2, 2]];
-const slotXY = (n) => {
-  const [i, j] = SLOTS[n % SLOTS.length];
-  return { x: FIELD_W / 2 + (i - j) * 44, y: 150 + (i + j - 2) * 19 };
+// 체험 밭 칸 — 단어 수에 맞는 자리(growth.js fieldSlots — 결과 화면 밭 성장 슬라이드와 같은 배치).
+// 작업 #31 에서 체험 밭이 8단어 → 3단어로 줄어 고정 8칸 배치를 단어 수 기준으로 바꿨다.
+const slotXY = (n, count) => {
+  const slots = fieldSlots(Math.max(1, count));
+  const { x, y } = slots[n % slots.length];
+  return { x, y };
 };
 const STAGES = ['PLANTED_SEED', 'SPROUT', 'LEAF', 'CARROT'];
 const STAGE_CROPS = ['seed', 'sprout', 'leaf', 'carrot'];
@@ -163,7 +164,7 @@ const FarmStoryStage = ({ scene, runKey = 0, instant = false, words = [], onScen
   const onTapCrop = (i) => (e) => {
     if (!doneRef.current || (cells[i]?.ph ?? 0) < PH.UP) return; // 연출 중이면 밭 탭(건너뛰기)으로 넘긴다
     e.stopPropagation();
-    const { x, y } = slotXY(i);
+    const { x, y } = slotXY(i, plans.length);
     feel('tap');
     jelly(cropRefs.current[i], 1);
     showWord(i, 1300);
@@ -196,7 +197,7 @@ const FarmStoryStage = ({ scene, runKey = 0, instant = false, words = [], onScen
   // 진화 — 후광과 밝기가 차오른 정점에서 그림을 바꾼다
   const evolveCell = (i, idx, fx) => {
     if (fx) feel(fx.cue, fx.opts);
-    const { x, y } = slotXY(i);
+    const { x, y } = slotXY(i, plans.length);
     const big = plans[i]?.path[idx]?.[0] === 'carrot';
     track(anim(glowRefs.current[i], [
       { transform: 'scale(.55)', opacity: 0 },
@@ -219,7 +220,7 @@ const FarmStoryStage = ({ scene, runKey = 0, instant = false, words = [], onScen
   // 퇴화 — 진화의 반대: 가라앉는 색·어두운 그늘·처짐과 떨림·떨어지는 부스러기. 가장 어두운 순간 그림을 바꾼다
   const wiltCell = (i, idx, fx) => {
     if (fx) feel(fx.cue, fx.opts);
-    const { x, y } = slotXY(i);
+    const { x, y } = slotXY(i, plans.length);
     track(anim(imgWrapRefs.current[i], [
       { filter: 'saturate(1) brightness(1)' },
       { filter: 'saturate(.35) brightness(.62)', offset: 0.42 },
@@ -261,7 +262,7 @@ const FarmStoryStage = ({ scene, runKey = 0, instant = false, words = [], onScen
     // ① 심기 — PlantingScene 과 같은 구멍 → 낙하 → 흙 덮기, 칸마다 시차
     plans.forEach((_, i) => {
       const t0 = PLANT_T.start + i * PLANT_T.gap;
-      const { x, y } = slotXY(i);
+      const { x, y } = slotXY(i, plans.length);
       at(t0, () => {
         setCell(i, { ph: PH.DUG });
         track(anim(holeRefs.current[i], [{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 180, easing: BACK_OUT }));
@@ -395,7 +396,7 @@ const FarmStoryStage = ({ scene, runKey = 0, instant = false, words = [], onScen
         <img src={fieldBase} alt='' draggable={false} className='absolute inset-0 h-full w-full select-none' />
 
         {words.map((w, i) => {
-          const { x, y } = slotXY(i);
+          const { x, y } = slotXY(i, plans.length);
           const plan = plans[i];
           const cell = cells[i] || { ph: PH.NONE, idx: -1 };
           const up = cell.ph === PH.UP && cell.idx >= 0;

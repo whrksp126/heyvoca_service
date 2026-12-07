@@ -5,14 +5,21 @@
   **답할 때마다 다음 문제를 한 개씩** 만든다. 미리 다 만들지 않는 이유는 다음 문제의 난이도가
   방금 답으로 갱신된 수준(θ)에 달려 있어서다.
 
-    1부 체험  — **단어 유형만**(PART1_PLAN: 뜻 고르기 1·듣고 고르기 1·듣고 카드 맞추기 4단어·단어 쓰기 2 = 8단어,
-               쉬운 것부터). 단어는 세션을 만들 때 미리 뽑은 체험 밭 8단어(drawFieldWords) 안에서 고른다.
-    2부 실전  — 1부 단어 중 예문 있는 단어를 무작위로 골라 **예문 유형**(문장 조립·해석 조립, 한 번씩, 가능하면
-               서로 다른 단어)으로 다시. 낼 예문이 없으면 그 문제는 건너뛴다(2026-11-19 회의 QA).
+    작업 #31(2026-12-07, 이탈률 대응) — 체험을 대폭 줄였다: **사지선다 → 카드 맞추기 → 스펠링 작성 → 예문 완성**
+    네 문제를 한 번씩만. 단어는 카드 맞추기가 성립하는 최소 세트(3단어 — 2단어는 첫 짝을 맞히면 마지막 짝이
+    저절로 정해져 문제가 안 된다)인 체험 밭 3단어뿐이다.
+    1부 체험  — **단어 유형만**(PART1_PLAN: 뜻 고르기 1 · 카드 맞추기 3단어(체험 밭 전부) · 단어 쓰기 1).
+               단어는 세션을 만들 때 미리 뽑은 체험 밭 3단어(drawFieldWords) 안에서 고른다.
+               뜻 고르기·단어 쓰기는 서로 다른 단어, 카드 맞추기는 밭 3단어 전부(농장 돌보기도 한 단어를 여러 유형으로 묻는다).
+               듣기 유형은 내지 않는다(듣기 일시 중단 버그 신고 — 혹시 남은 구세션 듣기 문제는 TakeTest 가 매핑한다).
+    2부 실전  — 1부 단어 중 예문 있는 단어 하나를 **예문 유형**(문장 조립 = 농장 돌보기 '실전 문장' 구간과 같은 유형,
+               못 내면 해석 조립)으로 한 번. 낼 예문이 없으면 그 문제는 건너뛴다(2026-11-19 회의 QA).
                예문 유형은 2부에서만 나온다(이슈 #25 3차 QA — 1부 '체험'에 문장 문제가 섞이면 2부
                '실전 문장' 안내와 어긋났다).
     3부 복습  — 틀린 단어를 **틀린 그 문제 그대로**(같은 유형·같은 문항 데이터) 맞힐 때까지 다시(단어당 최대 MAX_RETRY 번 —
                8차부터 10, 일반 학습과 같다). 이슈 #25 6차 QA: 예전엔 쉬운 뜻 고르기로 바꿔 내서 2부 예문 오답이 사지선다로 나왔다.
+               단, 카드 맞추기 오답은 농장 돌보기(Main.jsx processCardWord)와 같이 **틀린 단어만 하나씩 사지선다**로
+               다시 낸다(작업 #31 — 예전엔 다른 단어까지 든 카드 묶음이 통째로 다시 나왔다).
 
   【수준 θ】 백엔드 app/services/skill_level.py 와 같은 모형·척도다.
     P(정답) = σ((θ − b) / 10),  b = 문제 바탕 점수(예문 유형은 예문 score, 그 외는 단어 등급
@@ -70,31 +77,33 @@ const isClimbing = (s) => !s.leftClimb;
 const clampBand = (b) => Math.max(1, Math.min(MAX_BAND, b));
 
 // ── 출제 계획 ──────────────────────────────────────────────────────────
-// 2026-11-19 회의 QA — 1부 단어 유형 5문항(뜻 고르기 1·듣고 고르기 1·듣고 카드 맞추기 4단어·단어 쓰기 2 = 8단어) +
-// 2부 실전 2문항(문장 조립·해석 조립) = 7문제, 그 뒤 틀린 문제 복습(3부). 순서는 쉬운 것 → 실전.
-// 1부 단어 8개는 세션을 만들 때 미리 뽑아 둔 '체험 밭' 단어(FIELD_BANDS)이고, 계단 규칙은 그 8개 안에서
-// 어느 단어를 어느 유형으로 낼지(순서)만 정한다 — 그래야 학습 전에 밭에 심어 둔 단어가 곧 나올 단어다.
+// 작업 #31(2026-12-07) — 1부 단어 유형 3문항(뜻 고르기 1 · 카드 맞추기 3단어 · 단어 쓰기 1) +
+// 2부 실전 1문항(문장 조립) = 4문제, 그 뒤 틀린 문제 복습(3부). 순서는 사지선다 → 카드 → 스펠링 → 예문.
+// (예전: 2026-11-19 회의 QA 의 8단어 7문제 — 이탈률 때문에 줄였다.)
+// 1부 단어 3개는 세션을 만들 때 미리 뽑아 둔 '체험 밭' 단어(FIELD_BANDS)이고, 계단 규칙은 그 3개 안에서
+// 뜻 고르기·단어 쓰기에 어느 단어를 낼지만 정한다 — 그래야 학습 전에 밭에 심어 둔 단어가 곧 나올 단어다.
 // 예문 유형(EXAMPLE_TYPES)을 1부에 넣지 말 것 — 2부(실전 문장)에서만 낸다.
 export const PART1_PLAN = [
   'multipleChoice',
-  'multipleChoiceListening',
-  'cardMatchListening',
-  'spellingFill',
+  'cardMatch',
   'spellingFill',
 ];
-export const CARD_MATCH_SIZE = 4;
+export const CARD_MATCH_SIZE = 3;
 const CARD_TYPES = new Set(['cardMatch', 'cardMatchListening']);
 const isCardType = (t) => CARD_TYPES.has(t);
 const unitsOf = (t) => (isCardType(t) ? CARD_MATCH_SIZE : 1);
 // 2부 실전 문장 — 예문 유형만(nextPart2), 유형마다 한 번. 낼 예문이 없으면 2부를 그만큼 짧게 끝낸다
 // (단어 유형으로 채우면 '실전 문장' 안내와 어긋난다).
-const PART2_PLAN = ['sentenceArrange', 'sentenceTranslate'];
+const PART2_PLAN = ['sentenceArrange'];
+// 계획한 유형을 낼 단어가 없을 때만 쓰는 대체 예문 유형(역시 농장 돌보기 실전 구간 유형)
+const PART2_FALLBACK = ['sentenceTranslate'];
 export const PART2_COUNT = PART2_PLAN.length;
 // 이슈 #25 8차 QA — 복습에서 또 틀리면 **맞힐 때까지** 다시 낸다(농장 돌보기 TakeTest 와 같은 규칙·같은
 // 상한 10 — components/takeTest/Main.jsx enqueueRetry). 4차에선 1번만 내고 끝나 '틀린 채로 끝난다'는 QA 가 나왔다.
 // 틀린 단어는 줄 맨 뒤로 돌아가므로(nextPart3) 여러 개면 번갈아 나온다. 상한은 무한 루프 방지용 안전장치일 뿐이다.
 export const MAX_RETRY = 10;
-// 체험 밭 단어 8개의 등급 구성 — 쉬운 단어부터 C1 까지 한 번씩은 닿게(θ 추정이 위아래 어느 쪽으로도 막히지 않게).
+// 체험 밭 단어의 등급 구성 — 작업 #31 에서 3단어로 줄였다(카드 맞추기 최소 세트). 쉬운 단어부터 B1 까지.
+// 아래 시뮬 표는 예전 8단어 구성 기준이다(문항이 줄어 θ 오차는 더 커진다 — 첫 학습 체험 우선).
 /*
   node 시뮬(가상 사용자 θ 별 400회, dev placement-pool 3벌, 정답 확률대로 응답 — 2026-11-10):
     θ   문항(복습 포함)  정답률  θ 추정 평균  |오차|   가상 진화(최소~최대)
@@ -105,7 +114,7 @@ export const MAX_RETRY = 10;
     90       8.1          97%       78.6      11.4     3.0 (3~3)
   (예전 15문항 계단식: |오차| 3.7~7.2. 문항이 절반이라 오차는 조금 커졌다. [1,1,2,2,3,3,4,5] 는 초보 정답률 28%.)
 */
-export const FIELD_BANDS = [1, 1, 1, 2, 2, 3, 4, 5];
+export const FIELD_BANDS = [1, 2, 3];
 export const FIELD_SIZE = FIELD_BANDS.length;
 
 const EXAMPLE_TYPES = new Set(['fillInTheBlank', 'sentenceTranslate', 'sentenceArrangePartial', 'sentenceArrange']);
@@ -539,6 +548,7 @@ export function createSession(bands, { theta = START_THETA, rng = Math.random } 
   const fieldIds = drawFieldWords(pool, rng);
   return {
     v: 2,
+    plan: PLAN_VERSION,
     pool,
     fieldIds,
     farm: initVirtualFarm(pool, fieldIds),
@@ -646,6 +656,23 @@ const nextPart1 = (s, rng) => {
     let type = PART1_PLAN[s.step];
     s.step += 1;
     const count = unitsOf(type);
+    // 카드 맞추기 — 체험 밭 단어 전부(뜻 고르기에서 본 단어도 포함). used 에 넣지 않는다:
+    // used 는 '단일 문제로 이미 물은 단어'라 단어 쓰기가 뜻 고르기와 다른 단어를 고르는 데 쓴다.
+    if (isCardType(type)) {
+      const field = (s.fieldIds || []).map((id) => byId(s, id)).filter(Boolean);
+      const set = [];
+      for (const p of field) {
+        if (set.length >= count) break;
+        if (set.some((x) => wordsOverlap(x, p))) continue;
+        set.push(p);
+      }
+      if (set.length >= 2) {
+        s.units = (s.units ?? 0) + set.length;
+        s.pending = { kind: 'p1', type, ids: set.map((w) => w.voca_id) };
+        return buildQuestion(type, set, s.pool, rng);
+      }
+      type = 'multipleChoice'; // 세트를 못 이루면(비정상 풀) 뜻 고르기로
+    }
     // 뒤에 단어 쓰기가 남아 있으면 철자 문제를 못 내는 단어(띄어쓰기 단어)를 다른 유형에 먼저 쓴다 —
     // 앞 유형이 철자용 단어를 다 써 버리면 단어 쓰기가 뜻 고르기로 바뀐다. (체험 밭은 보통 전부 철자 가능)
     const spellLeft = PART1_PLAN.slice(s.step).includes('spellingFill');
@@ -668,7 +695,7 @@ const nextPart1 = (s, rng) => {
   return null;
 };
 
-// 2부 실전 — 1부 단어 중 예문 있는 단어를 **무작위로** 골라 예문 유형(PART2_PLAN 순서: 문장 조립 → 해석 조립)으로
+// 2부 실전 — 1부 단어 중 예문 있는 단어를 **무작위로** 골라 예문 유형(PART2_PLAN: 문장 조립, 못 내면 PART2_FALLBACK 해석 조립)으로
 // 다시 묻는다(2026-11-19 회의 QA). 두 문제는 가능하면 서로 다른 단어 — 그 유형을 낼 수 있는 새 단어가 없으면
 // 이미 2부에서 쓴 단어라도 쓴다. 계획한 유형을 낼 단어가 아예 없으면 다른 예문 유형으로, 그것도 없으면 2부를 끝낸다.
 const nextPart2 = (s, rng) => {
@@ -679,12 +706,15 @@ const nextPart2 = (s, rng) => {
   // 유형은 한 번씩 — 계획한 유형부터, 그 유형을 낼 단어가 없으면 아직 안 낸 다른 예문 유형으로.
   const doneTypes = new Set(s.part2Types || []);
   const planned = PART2_PLAN[s.part2Done % PART2_PLAN.length];
-  const order = [planned, ...PART2_PLAN.filter((t) => t !== planned)].filter((t) => !doneTypes.has(t));
+  const order = [planned, ...PART2_PLAN.filter((t) => t !== planned), ...PART2_FALLBACK].filter((t) => !doneTypes.has(t));
+  const single = new Set(s.used || []); // 뜻 고르기·단어 쓰기로 이미 따로 물은 단어 — 되도록 다른 단어로
   let pick = null;
   for (const t of order) {
     const usable = words.filter((p) => canUseType(p, t));
     const fresh = usable.filter((p) => !asked.has(p.voca_id));
-    const cands = fresh.length ? fresh : usable;
+    const pool2 = fresh.length ? fresh : usable;
+    const unseen = pool2.filter((p) => !single.has(p.voca_id));
+    const cands = unseen.length ? unseen : pool2;
     if (cands.length) {
       pick = { p: cands[Math.floor(rng() * cands.length)], t };
       break;
@@ -750,6 +780,8 @@ const nextPart3 = (s, rng) => {
 
 // 복습 항목 { key, ids(아직 못 맞힌 단어), q(틀린 그 문제의 출제 직후 사본) } — key 는 원래 문제의 일련번호('q'+seq).
 const cellKey = (key, id) => `${key}|${id}`;
+// 복습 항목 key — 카드 맞추기는 틀린 단어마다 따로(사지선다 한 문제씩), 그 외는 문제 하나에 하나.
+const rvKeyOf = (pend, key, id) => (isCardType(pend.type) ? `${key}:${id}` : key);
 const syncWrong = (s) => { s.wrong = [...new Set((s.rv || []).flatMap((it) => it.ids))]; };
 // 구버전 세션(단어 단위 wrong/wrongQ/unfilled)을 항목 단위로 옮긴다 — 학습 도중 앱이 갱신돼도 이어지게.
 function reviewOf(s) {
@@ -806,12 +838,19 @@ export function advance(s, answered, rng = Math.random) {
         if (correct && !s.pv) s.filled = (s.filled ?? 0) + 1;
         updateTheta(s, itemB(p, pend.type), correct);
         s.log.push({ voca_id: id, question_type: pend.type, correct });
-        if (pend.kind === 'p1') s.firstById[id] = { type: pend.type, correct };
+        // 카드 맞추기는 뜻 고르기에서 이미 본 단어를 다시 묻는다 — 결과 목록은 첫 만남(첫 문제) 기준
+        if (pend.kind === 'p1' && !s.firstById[id]) s.firstById[id] = { type: pend.type, correct };
         if (!correct) wrongIds.push(id);
       });
       // 틀린 문제는 유형과 상관없이 그대로 복습 항목이 된다(다른 문제에서 같은 단어를 맞혀도 지우지 않는다)
-      if (wrongIds.length) {
-        s.rv.push({ key: pend.key ?? `q${s.curSeq ?? s.seq ?? 0}`, ids: wrongIds, q: s.pendingQ ?? null });
+      const qKey = pend.key ?? `q${s.curSeq ?? s.seq ?? 0}`;
+      if (wrongIds.length && isCardType(pend.type)) {
+        // 카드 맞추기 오답 — 농장 돌보기처럼 틀린 단어만 하나씩 사지선다로(묶음 통째로 다시 내지 않는다)
+        wrongIds.forEach((id) => {
+          s.rv.push({ key: rvKeyOf(pend, qKey, id), ids: [id], q: buildQuestion('multipleChoice', [byId(s, id)], s.pool, rng) });
+        });
+      } else if (wrongIds.length) {
+        s.rv.push({ key: qKey, ids: wrongIds, q: s.pendingQ ?? null });
       }
     }
     syncWrong(s);
@@ -908,7 +947,7 @@ function applyFill(s, pend, results) {
   results.forEach(([id, correct]) => {
     if (!byId(s, id)) return;
     if (correct) filled += 1;
-    else unfilled[cellKey(key, id)] = 1; // 이 문제를 3부에서 맞히는 순간 채워진다
+    else unfilled[cellKey(rvKeyOf(pend, key, id), id)] = 1; // 이 문제(카드는 그 단어 사지선다)를 3부에서 맞히는 순간 채워진다
   });
   return { filled, unfilled };
 }
@@ -945,7 +984,7 @@ export function passedIds(s) {
 
 // ── 체험 밭 단어 ─────────────────────────────────────────────────────────
 /*
-  학습 전에 밭에 심어 보여 줄 8단어 = 1부에서 실제로 낼 8단어. 적응형이라 다음 단어를 미리 알 수 없으므로
+  학습 전에 밭에 심어 보여 줄 3단어 = 1부에서 실제로 낼 3단어(작업 #31, 예전 8단어). 적응형이라 다음 단어를 미리 알 수 없으므로
   등급 구성(FIELD_BANDS)을 고정해 미리 뽑고, 1부 계단 규칙은 이 안에서 순서만 고른다.
   모든 유형을 한 번씩 낼 수 있게 — 띄어쓰기 없는 단어(단어 쓰기)·2부 예문 유형 셋을 다 낼 수 있는 예문을
   가진 단어를 먼저, 서로 뜻이 겹치지 않게(카드 맞추기) 고른다. 모자라면 조건을 하나씩 풀어 채운다.
@@ -1108,8 +1147,15 @@ export const STORE_KEY = 'heyvoca_guest_onb_session_v1';
 export function saveSession(s) {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(s)); } catch { /* 저장 실패 무시 */ }
 }
+// 출제 계획 판 — 계획(PART1_PLAN·체험 밭 크기)이 바뀌면 올린다. 예전 계획으로 만든 세션은 step 순번이
+// 새 계획과 어긋나므로 버린다(TakeTest 는 세션이 없으면 온보딩 소개로 돌아가 새로 만든다).
+export const PLAN_VERSION = 2;
 export function loadSession() {
-  try { return JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch { return null; }
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+    if (s && !s.done && s.plan !== PLAN_VERSION) return null;
+    return s;
+  } catch { return null; }
 }
 export function clearSession() {
   try { localStorage.removeItem(STORE_KEY); } catch { /* 무시 */ }

@@ -79,10 +79,18 @@ const TakeTest = () => {
   }, []);
   const placementRef = useRef(isPlacement ? (placementSession ?? loadPlacementSession()) : null);
   // 다음 문제 공급자 — 방금 끝난 문제의 결과로 θ 를 갱신하고 다음 문제를 만든다(Main.jsx questionSupplier).
+  // 듣기 일시 중단(utils/listeningSkip) 중이면 공급자가 낸 듣기 문제도 일반 유형으로 — 공급자 세션은 문제를 답할 때마다
+  // 하나씩 만들어 붙이므로, Main.jsx handleSkipListening 이 큐에 있던 문제만 바꿔서는 다음 문제·복습 문제가 계속 듣기로
+  // 나왔다(작업 #31 신고). 지금 계획엔 듣기 유형이 없지만 구세션·복습 사본을 위해 남긴다.
+  const skipListeningOf = (q) => {
+    if (!q || !isListeningSkipActive()) return q;
+    const t = mapSkippedQuestionType(q.questionType);
+    return t === q.questionType ? q : { ...q, questionType: t };
+  };
   const placementSupplier = (answered) => {
     const s = placementRef.current;
     if (!s) return null;
-    const q = advancePlacement(s, answered);
+    const q = skipListeningOf(advancePlacement(s, answered));
     savePlacementSession(s);
     if (q) warmTts(collectTestTexts([q]));
     return q;
@@ -930,7 +938,7 @@ const TakeTest = () => {
     if (isPlacement) {
       // 세션이 없으면(저장소 비움 등) 온보딩 소개 화면으로 돌아가 다시 시작한다.
       const s = placementRef.current;
-      const first = s ? currentPlacementQuestion(s) : null;
+      const first = s ? skipListeningOf(currentPlacementQuestion(s)) : null;
       if (!first) {
         navigate('/onboarding', { state: { step: 'intro' }, replace: true });
         return;
