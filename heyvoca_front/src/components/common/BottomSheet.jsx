@@ -39,6 +39,7 @@ const BottomSheet = ({
             className="
               left-0 right-0 bottom-0 z-[1001] 
               fixed 
+              mx-auto max-w-[var(--app-max-w)]
               max-h-[90vh]
               rounded-t-2xl 
               bg-layout-white 

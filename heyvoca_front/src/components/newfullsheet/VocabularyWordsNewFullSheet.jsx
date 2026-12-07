@@ -330,7 +330,6 @@ const VocabularyWordsNewFullSheet = ({ id, manageOnly = false }) => {
     return (
       <div className="
         flex flex-col h-full
-        sm:max-w-[500px] sm:h-[90vh] sm:rounded-[20px] sm:overflow-hidden
         bg-layout-white dark:bg-layout-black
         px-[16px] pt-[64px]
       ">

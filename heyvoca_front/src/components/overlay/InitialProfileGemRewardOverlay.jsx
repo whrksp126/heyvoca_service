@@ -20,7 +20,7 @@ const InitialProfileGemRewardOverlay = ({ gemCount, onConfirm }) => {
             <div className="
                 relative
                 flex flex-col items-center justify-between
-                w-full max-w-[400px] aspect-[9/16]
+                w-full max-w-[400px] max-h-full aspect-[9/16]
                 p-[20px]
                 pointer-events-auto
             ">

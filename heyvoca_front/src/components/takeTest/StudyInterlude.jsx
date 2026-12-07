@@ -135,7 +135,7 @@ const InterludeShell = ({ tone, title, sub, hero = false, icon = null, bands = n
   return createPortal(
     <motion.div
       role="presentation"
-      className={`fixed inset-0 z-[80] flex flex-col items-center justify-center px-[24px] ${bands ? 'overflow-hidden' : ''} ${t.bg}`}
+      className={`fixed inset-0 mx-auto max-w-[var(--app-max-w)] z-[80] flex flex-col items-center justify-center px-[24px] ${bands ? 'overflow-hidden' : ''} ${t.bg}`}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1, transition: { duration: 0.15 } }}
       exit={{ opacity: 0, transition: { duration: 0.15 } }}

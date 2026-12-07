@@ -69,6 +69,7 @@ export const NewFullSheetProvider = () => {
             fixed z-50 
             flex items-center justify-center 
             inset-0
+            mx-auto max-w-[var(--app-max-w)] overflow-hidden
           "
         // initial={phase === 'enter' ? { opacity: 0 } : {}}
         // animate={{ opacity: phase === 'exit' ? 0 : 1 }}

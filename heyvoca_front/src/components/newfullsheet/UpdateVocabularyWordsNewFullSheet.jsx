@@ -37,7 +37,6 @@ const UpdateVocabularyWordsNewFullSheet = ({ id }) => {
     return (
       <div className="
         flex items-center justify-center h-full
-        sm:max-w-[500px] sm:h-[90vh] sm:rounded-[20px] sm:overflow-hidden
         bg-layout-white dark:bg-layout-black
       ">
         <p>로딩 중...</p>

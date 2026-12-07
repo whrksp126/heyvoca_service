@@ -20,7 +20,7 @@ const LIST_SLIDE_TOP_PAD = 40;   // 컨테이너 위 패딩(28) 위에 더 얹�
   noGlow: 오로라만 뺀다(연속 학습).
 */
 const LegacyAuroraStage = ({ isListSlide = false, noGlow = false, children }) => (
-  <div className='relative flex-1 overflow-y-auto scrollbar-hide px-[20px] py-[28px]'>
+  <div className='relative flex-1 overflow-y-auto overflow-x-hidden scrollbar-hide px-[20px] py-[28px]'>
     <div className={`relative w-full ${isListSlide ? '' : 'min-h-full flex flex-col justify-center'}`}>
       {/*
         글로우 기준 블록 — **콘텐츠 높이에 딱 맞는다.**

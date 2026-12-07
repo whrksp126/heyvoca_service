@@ -30,6 +30,7 @@ import { cropAssetByVariant, CROP_BASELINE } from '../farm/CropImage';
 import fieldBase from '../../assets/images/farm/field-base.png';
 import { anim, burst, ring, jelly, clearFx, BACK_OUT, WORD_LABEL_FRAMES, WORD_LABEL_CLASS } from '../takeTest/rewards/fx';
 import { FIELD_W, FIELD_H, CROP_BOX, fieldSlots } from '../takeTest/rewards/growth';
+import useFitScale from '../takeTest/rewards/useFitScale';
 import SoilMound, { MOUND_GROUND_X, MOUND_GROUND_Y, MOUND_H } from '../takeTest/planting/SoilMound';
 import SoilHole, { HOLE_W, HOLE_H } from '../takeTest/planting/SoilHole';
 import { healthToVariant } from '../../utils/crop';
@@ -111,6 +112,8 @@ const FarmStoryStage = ({ scene, runKey = 0, instant = false, words = [], onScen
   const doneRef = useRef(false);
   const sceneRef = useRef(scene);
   const fieldRef = useRef(null);
+  const fitRef = useRef(null);
+  const fit = useFitScale(fitRef, FIELD_W);
   const cropRefs = useRef([]);
   const imgWrapRefs = useRef([]);
   const holeRefs = useRef([]);
@@ -369,9 +372,11 @@ const FarmStoryStage = ({ scene, runKey = 0, instant = false, words = [], onScen
   };
 
   return (
+    // 밭은 340px 고정 좌표 — 좁은 화면(폴더블 접힘 280px 등)에선 감싼 폭에 맞춰 통째로 줄인다
+    <div ref={fitRef} className='flex w-full shrink-0 justify-center' style={{ height: FIELD_H * fit }}>
     <div
-      className='relative mx-auto shrink-0 max-[380px]:-my-[12px] max-[380px]:scale-90'
-      style={{ width: FIELD_W, height: FIELD_H }}
+      className='relative shrink-0 origin-top'
+      style={{ width: FIELD_W, height: FIELD_H, transform: fit < 1 ? `scale(${fit})` : undefined }}
     >
       {/* 날짜 칩 — 시듦 장면에서만. 밭 위 가운데 */}
       <div
@@ -484,6 +489,7 @@ const FarmStoryStage = ({ scene, runKey = 0, instant = false, words = [], onScen
           );
         })}
       </div>
+    </div>
     </div>
   );
 };

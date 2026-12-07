@@ -19,6 +19,7 @@ import React, { createContext, useContext, useEffect, useRef, useState } from 'r
 import { createPortal } from 'react-dom';
 import gemImg from '../assets/images/farm/icon-gem.png';
 import { feel } from '../lib/feel';
+import { getAppColumnRect } from '../utils/appColumn';
 
 const FlyingAnimationContext = createContext();
 
@@ -55,7 +56,10 @@ export const useFlyingAnimation = () => {
 
 const getPosition = (point) => {
   if (!point) return null;
-  const w = window.innerWidth;
+  // 넓은 화면(폴더블 펼침)에서는 앱이 가운데 열 안에 그려지므로 위치 프리셋도 열 기준으로 잡는다.
+  const column = getAppColumnRect();
+  const x0 = column.left;
+  const w = column.width;
   const h = window.innerHeight;
 
   if (point.type === 'element') {
@@ -69,13 +73,13 @@ const getPosition = (point) => {
   if (point.type === 'position' && typeof point.value === 'string') {
     const margin = 60;
     const positions = {
-      'center-bottom': { x: w / 2, y: h - margin },
-      'center-top': { x: w / 2, y: margin },
-      'center-center': { x: w / 2, y: h / 2 },
-      'left-bottom': { x: margin, y: h - margin },
-      'right-bottom': { x: w - margin, y: h - margin },
-      'left-top': { x: margin, y: margin },
-      'right-top': { x: w - margin, y: margin },
+      'center-bottom': { x: x0 + w / 2, y: h - margin },
+      'center-top': { x: x0 + w / 2, y: margin },
+      'center-center': { x: x0 + w / 2, y: h / 2 },
+      'left-bottom': { x: x0 + margin, y: h - margin },
+      'right-bottom': { x: x0 + w - margin, y: h - margin },
+      'left-top': { x: x0 + margin, y: margin },
+      'right-top': { x: x0 + w - margin, y: margin },
     };
     return positions[point.value] || positions['center-bottom'];
   }

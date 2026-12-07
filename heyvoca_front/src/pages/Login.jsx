@@ -177,13 +177,13 @@ const Login = () => {
   if (processing) return <AuthSplash />;
 
   return (
-    <div className="bg-primary-main-100 dark:bg-layout-gray-dark w-full h-screen absolute top-0 left-0 flex flex-col items-center">
+    <div className="bg-primary-main-100 dark:bg-layout-gray-dark w-full h-screen absolute top-0 inset-x-0 mx-auto max-w-[var(--app-max-w)] flex flex-col items-center">
       <div style={{ paddingTop: 'var(--status-bar-height)' }}></div>
       <div
         id="lottie-container"
         className="w-[240px] absolute top-[150px] left-1/2 transform -translate-x-1/2"
       ></div>
-      <div className="absolute bottom-[90px] w-[320px] left-1/2 transform -translate-x-1/2 flex flex-col items-center gap-[12px]">
+      <div className="absolute bottom-[90px] w-[min(320px,calc(100%-32px))] left-1/2 transform -translate-x-1/2 flex flex-col items-center gap-[12px]">
         <button
           className="flex items-center justify-center w-full h-[56px] bg-layout-white border border-layout-gray-200 rounded-[12px] px-5 text-black text-[17px] font-[600] gap-[10px] shadow-sm"
           onClick={clickGoogleOauth}

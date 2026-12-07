@@ -1224,7 +1224,7 @@ const StudyResult = () => {
               showRing 에 묶여 남아 있어서, 멈추기를 누르면 여백이 줄며 목록이 튀었다(이슈 #17). */}
           <div
             data-testid="result-scroll"
-            className={`relative isolate z-0 flex flex-col flex-1 overflow-y-auto scrollbar-hide ${
+            className={`relative isolate z-0 flex flex-col flex-1 overflow-y-auto overflow-x-hidden scrollbar-hide ${
               showFooterNotice && showCareLeft ? 'pb-[170px]' : (showFooterNotice || showCareLeft) ? 'pb-[140px]' : 'pb-[110px]'
             }`}
           >

@@ -24,6 +24,7 @@ import { anim, burst, ring, jelly, pulse, clearFx, BACK_OUT, FX_GOLDS, WORD_LABE
 import { planField, GROWTH_KINDS, GROWTH_KIND_META, FIELD_W, FIELD_H, CROP_BOX } from './growth';
 import RewardGlow from './RewardGlow';
 import FarmGrowRow from './FarmGrowRow';
+import useFitScale from './useFitScale';
 import SoilMound, { MOUND_GROUND_X, MOUND_GROUND_Y, MOUND_H } from '../planting/SoilMound';
 
 // 밭 위 그림 — 흙 없는 심긴 판. 씨앗만 낱알(심긴 판의 씨앗은 32px 점이라 밭에서 안 보인다)
@@ -53,6 +54,8 @@ const FarmGrowthSlide = ({ entries, reducedMotion, onReady, skipRef }) => {
   const [sheetMounted, setSheetMounted] = useState(false);
 
   const fieldRef = useRef(null);
+  const fitRef = useRef(null);
+  const fit = useFitScale(fitRef, FIELD_W);
   const numRef = useRef(null);
   const cropRefs = useRef([]);
   const labelRefs = useRef([]);
@@ -211,7 +214,9 @@ const FarmGrowthSlide = ({ entries, reducedMotion, onReady, skipRef }) => {
             </p>
           </div>
 
-          <div className='relative shrink-0 max-[350px]:-my-[12px] max-[350px]:scale-90' style={{ width: FIELD_W, height: FIELD_H }}>
+          {/* 밭은 340px 고정 좌표 — 좁은 화면(폴더블 접힘 280px 등)에선 감싼 폭에 맞춰 통째로 줄인다 */}
+          <div ref={fitRef} className='flex w-full shrink-0 justify-center' style={{ height: FIELD_H * fit }}>
+          <div className='relative shrink-0 origin-top' style={{ width: FIELD_W, height: FIELD_H, transform: fit < 1 ? `scale(${fit})` : undefined }}>
             <RewardGlow on={finale} gold />
             <div ref={fieldRef} className={`absolute inset-0 ${fieldIn ? 'opacity-100' : 'opacity-0'}`}>
               <img src={fieldBase} alt='' draggable={false} className='absolute inset-0 h-full w-full select-none' />
@@ -287,6 +292,7 @@ const FarmGrowthSlide = ({ entries, reducedMotion, onReady, skipRef }) => {
               })}
             </div>
           </div>
+          </div>
 
           {/* 종류별 칩 — 자리는 처음부터 잡아 두고(밭이 밀리지 않게) 첫 작물이 자랄 때 튀어나온다 */}
           <div className='flex flex-wrap justify-center gap-[6px]'>
@@ -335,7 +341,7 @@ const FarmGrowthSlide = ({ entries, reducedMotion, onReady, skipRef }) => {
         aria-hidden={!sheetOpen}
         aria-label={`${onlyRescue ? '되살린' : '자란'} 단어 ${total}개`}
         onClick={(e) => e.stopPropagation()}
-        className={`fixed inset-x-0 bottom-0 z-[1001] flex h-[70dvh] flex-col rounded-t-[22px] bg-layout-white shadow-[0_-8px_30px_rgba(0,0,0,.16)] transition-transform duration-300 ease-[cubic-bezier(.2,.9,.3,1)] motion-reduce:transition-none dark:bg-layout-gray-dark ${sheetOpen ? 'translate-y-0' : 'translate-y-[104%]'}`}
+        className={`fixed inset-x-0 bottom-0 mx-auto max-w-[var(--app-max-w)] z-[1001] flex h-[70dvh] flex-col rounded-t-[22px] bg-layout-white shadow-[0_-8px_30px_rgba(0,0,0,.16)] transition-transform duration-300 ease-[cubic-bezier(.2,.9,.3,1)] motion-reduce:transition-none dark:bg-layout-gray-dark ${sheetOpen ? 'translate-y-0' : 'translate-y-[104%]'}`}
       >
         <button type='button' aria-label='목록 닫기' onClick={closeSheet} className='mx-auto flex h-[26px] w-[80px] shrink-0 items-center justify-center'>
           <span className='h-[4px] w-[38px] rounded-full bg-layout-gray-100 dark:bg-layout-gray-500' />

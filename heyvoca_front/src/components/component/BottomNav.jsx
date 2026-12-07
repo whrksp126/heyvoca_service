@@ -45,7 +45,7 @@ const BottomNav = () => {
   return (
     <footer
       data-bottom-nav
-      className="fixed bottom-0 w-full border-t border-[#EEEEEE] bg-layout-white/95 dark:bg-layout-black/95 dark:border-border-dark backdrop-blur-md"
+      className="fixed bottom-0 inset-x-0 mx-auto w-full max-w-[var(--app-max-w)] border-t border-[#EEEEEE] bg-layout-white/95 dark:bg-layout-black/95 dark:border-border-dark backdrop-blur-md"
     >
       <ul className="flex justify-around items-center h-[60px] max-w-md mx-auto">
         {NAV_ITEMS.map((item) => {

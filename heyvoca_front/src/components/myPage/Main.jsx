@@ -39,8 +39,8 @@ const WAREHOUSE = [
 /** 섹션 머리 — 시안 .sechead (h4 15/800 · sub 11.5/500 · more 11.5/700 · own pill) */
 const SectionHead = ({ title, sub, own, ownZero, moreLabel, onMore }) => (
   <div className="flex items-baseline gap-[8px] mb-[7px]">
-    <h4 className="text-[15px] font-[800] tracking-[-0.03em] text-layout-black dark:text-layout-white">{title}</h4>
-    <span className="flex-1 text-[11.5px] font-[500] tracking-[-0.02em] text-layout-gray-300">{sub}</span>
+    <h4 className="shrink-0 text-[15px] font-[800] tracking-[-0.03em] text-layout-black dark:text-layout-white">{title}</h4>
+    <span className="flex-1 min-w-0 text-[11.5px] font-[500] tracking-[-0.02em] text-layout-gray-300">{sub}</span>
     {own !== undefined && (
       <span
         className={`shrink-0 px-[8px] py-[3px] rounded-full text-[11.5px] font-[700] tracking-[-0.02em] ${

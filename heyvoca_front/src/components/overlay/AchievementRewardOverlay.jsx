@@ -22,7 +22,7 @@ const AchievementRewardOverlay = ({ goal }) => {
   if (!goal) return null;
 
   return (
-    <div className="fixed inset-0 bg-layout-white dark:bg-layout-black text-layout-black dark:text-layout-white">
+    <div className="fixed inset-0 mx-auto max-w-[var(--app-max-w)] bg-layout-white dark:bg-layout-black text-layout-black dark:text-layout-white">
       <RewardShell
         slideKey="achievement"
         title="업적 달성"

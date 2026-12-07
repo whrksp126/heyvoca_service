@@ -62,13 +62,13 @@ const Main = () => {
       */}
       <div className="flex-1 min-h-0 relative">
         <div
-          className={activeTab === 'books' ? 'h-full' : 'fixed inset-0 z-[-1] invisible pointer-events-none'}
+          className={activeTab === 'books' ? 'h-full' : 'fixed inset-0 mx-auto max-w-[var(--app-max-w)] z-[-1] invisible pointer-events-none'}
           aria-hidden={activeTab === 'books' ? undefined : true}
         >
           <VocaBooksTab />
         </div>
         <div
-          className={activeTab === 'script' ? 'h-full' : 'fixed inset-0 z-[-1] invisible pointer-events-none'}
+          className={activeTab === 'script' ? 'h-full' : 'fixed inset-0 mx-auto max-w-[var(--app-max-w)] z-[-1] invisible pointer-events-none'}
           aria-hidden={activeTab === 'script' ? undefined : true}
         >
           <ScriptFieldBody />

@@ -330,7 +330,7 @@ const FillInTheBlankTypingQuestion = ({ question, onComplete, onCardMatched, far
 
   // 값이 바뀔 때마다(IME 조합 중 포함) 미러 span의 실제 렌더 폭을 읽어 입력 칸 폭에 반영.
   // 좌우 패딩 약 12px을 더한다 — 최소 폭은 아래 pill(min-w-[84px])이, 최대 폭은
-  // input의 max-w-[50vw]가 각각 그대로 보장한다.
+  // input의 max-w-[calc(var(--app-w)*50/100)](앱 열 폭의 절반)이 각각 그대로 보장한다.
   useLayoutEffect(() => {
     if (measureRef.current) {
       setInputWidth(measureRef.current.offsetWidth + 12);
@@ -635,7 +635,7 @@ const FillInTheBlankTypingQuestion = ({ question, onComplete, onCardMatched, far
                         className="
                           bg-transparent outline-none text-center
                           text-layout-black dark:text-layout-white
-                          max-w-[50vw]
+                          max-w-[calc(var(--app-w)*50/100)]
                         "
                       />
                     </>

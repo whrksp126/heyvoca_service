@@ -17,6 +17,7 @@ import SpeakerArt from './SpeakerArt';
 import { useUser } from '../../context/UserContext';
 import { requestDictWordApi, getDictWordRequestStatusApi } from '../../api/report';
 import { getNativeEnv } from '../../utils/nativeBridge';
+import { getAppColumnRect } from '../../utils/appColumn';
 
 /*
   단어 사전 말풍선 — 예문 속 영어 단어를 탭하면 그 단어 아래(또는 위)에 뜬다(듀오링고 방식).
@@ -143,7 +144,8 @@ const WordInfoBubble = ({
   });
 
   const width = measuredWidth ?? ESTIMATED_WIDTH_PX;
-  const viewportW = typeof window !== 'undefined' ? window.innerWidth : 0;
+  // 가로는 화면 전체가 아니라 앱 열(넓은 화면에서 가운데 최대 600px) 안으로 clamp 한다.
+  const column = getAppColumnRect();
   const viewportH = typeof window !== 'undefined' ? window.innerHeight : 0;
   const wordCenterX = (anchor?.left ?? 0) + (anchor?.width ?? 0) / 2;
   const wordTop = anchor?.top ?? 0;
@@ -156,8 +158,9 @@ const WordInfoBubble = ({
   const placeBelow = spaceBelow >= BUBBLE_ROOM_PX || spaceBelow >= spaceAbove;
 
   // 2. 가로 clamp — 화면이 말풍선보다 좁으면 왼쪽 여백 기준으로 붙인다
-  const maxLeft = Math.max(EDGE_MARGIN_PX, viewportW - EDGE_MARGIN_PX - width);
-  const left = clamp(wordCenterX - width / 2, EDGE_MARGIN_PX, maxLeft);
+  const minLeft = column.left + EDGE_MARGIN_PX;
+  const maxLeft = Math.max(minLeft, column.right - EDGE_MARGIN_PX - width);
+  const left = clamp(wordCenterX - width / 2, minLeft, maxLeft);
 
   // 3. 꼬리는 항상 단어 중앙 — 말풍선 안쪽(모서리 radius 밖)으로만 clamp
   const tailX = clamp(wordCenterX - left, EDGE_MARGIN_PX + TAIL_SIZE_PX / 2, Math.max(EDGE_MARGIN_PX + TAIL_SIZE_PX / 2, width - EDGE_MARGIN_PX - TAIL_SIZE_PX / 2));

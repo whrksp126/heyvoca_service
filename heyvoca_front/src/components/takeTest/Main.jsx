@@ -2369,7 +2369,7 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
                   ) : (
                     <h2 className="
                       relative z-[1]
-                      max-w-[90%]
+                      max-w-[90%] break-words
                       text-[28px] font-[700] text-layout-black dark:text-layout-white text-center
                     ">
 

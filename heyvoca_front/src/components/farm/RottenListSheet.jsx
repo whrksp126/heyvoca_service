@@ -484,7 +484,7 @@ const RottenListSheet = ({ onChanged, onOpenShop }) => {
                 `}
               >
                 <img src={t.img} alt="" className="w-[34px] h-[34px] object-contain" />
-                <span className="text-[13px] font-[800] text-layout-black dark:text-layout-white whitespace-nowrap">
+                <span className="max-w-full text-center break-keep text-[13px] font-[800] text-layout-black dark:text-layout-white">
                   {t.name}
                 </span>
                 <span className="text-[11px] font-[700] text-layout-gray-400 dark:text-layout-gray-200">

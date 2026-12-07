@@ -89,6 +89,7 @@ const BottomSheetItem = ({ newBottomSheet, isActive, phase, onDragEnd, onAnimati
     className: `
       left-0 right-0 bottom-0 z-[1001]
       fixed
+      mx-auto max-w-[var(--app-max-w)]
       max-h-[90vh]
       flex flex-col
       rounded-t-2xl

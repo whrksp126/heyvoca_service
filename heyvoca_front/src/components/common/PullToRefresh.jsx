@@ -246,7 +246,7 @@ const PullToRefreshFlash = ({ onDone }) => {
     return createPortal(
       <motion.div
         aria-hidden="true"
-        className="fixed inset-0 z-[29] pointer-events-none bg-primary-main-100 dark:bg-primary-main-dark"
+        className="fixed inset-0 mx-auto max-w-[var(--app-max-w)] z-[29] pointer-events-none bg-primary-main-100 dark:bg-primary-main-dark"
         style={{ willChange: 'opacity' }}
         initial={{ opacity: 0 }}
         animate={{ opacity: [0, 0.55, 0] }}

@@ -17,7 +17,7 @@ import { motion } from 'framer-motion';
       예전의 "빈 면 + 2px 테두리"는 다크에서 검은 바탕 위 검은 버튼이 되어 거의 안 보였다.
   두 버튼은 높이·라운드·글자 규격이 같고 색만 다르다.
 */
-export const CTA_BASE = 'h-[52px] rounded-[12px] text-[16px] font-[700] tracking-[-0.03em]';
+export const CTA_BASE = 'min-w-0 h-[52px] rounded-[12px] text-[16px] font-[700] tracking-[-0.03em]';
 export const CTA_PRIMARY_FACE = `
   bg-[linear-gradient(180deg,#FF88DC_0%,#FF70D4_100%)] text-layout-white
   shadow-[inset_0_1px_0_rgba(255,255,255,.34),0_6px_16px_rgba(255,112,212,.28)]
@@ -44,7 +44,7 @@ export const ResultCta = ({ label, onClick, secondary = false, className = '' })
   결국 아무것도 안 깔린 채 목록이 버튼 뒤로 비쳤다.
 */
 export const ResultCtaBar = ({ children, className = '' }) => (
-  <div className={`flex items-center gap-[12px] px-[24px] pt-[18px] pb-[26px] bg-layout-white dark:bg-layout-black ${className}`}>
+  <div className={`flex items-center gap-[12px] max-[340px]:gap-[8px] px-[24px] max-[340px]:px-[16px] pt-[18px] pb-[26px] bg-layout-white dark:bg-layout-black ${className}`}>
     {children}
   </div>
 );

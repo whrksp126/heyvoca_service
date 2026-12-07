@@ -28,7 +28,7 @@ const ProgressSplash = ({ progress = 0, message = '' }) => {
           (QA에서 오른쪽 아래로 쏠려 보이던 원인). 그래서 bob 애니메이션은 안쪽 motion.div에서만
           건다 — reduceMotion 이면 아예 걸지 않는다(transition만 지우면 초기 프레임이 남아
           "멈춰 있다"가 아니라 어색하게 보임). */}
-      <div className="w-[190px] max-w-[45vw] aspect-square absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
+      <div className="w-[190px] max-w-[calc(var(--app-w)*45/100)] aspect-square absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
         <motion.div
           className="relative w-full h-full"
           animate={reduceMotion ? undefined : { y: [0, -6, 0] }}

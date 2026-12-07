@@ -1199,7 +1199,7 @@ const Main = () => {
             transition={{ duration: 0.2 }}
             onClick={() => scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
             className="
-              fixed bottom-[calc(var(--current-bottom-nav-height)+20px)] right-[16px] z-10
+              fixed bottom-[calc(var(--current-bottom-nav-height)+20px)] right-[max(16px,calc((100vw_-_var(--app-max-w))/2_+_16px))] z-10
               transition-[bottom] duration-200
               w-[40px] h-[40px]
               flex items-center justify-center

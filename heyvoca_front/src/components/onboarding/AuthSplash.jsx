@@ -23,7 +23,7 @@ const AuthSplash = () => {
   }, []);
 
   return (
-    <div className="bg-primary-main-100 dark:bg-layout-gray-dark w-full h-screen fixed inset-0 z-[100]">
+    <div className="bg-primary-main-100 dark:bg-layout-gray-dark w-full h-screen fixed inset-0 mx-auto max-w-[var(--app-max-w)] z-[100]">
       <div
         ref={ref}
         className="w-[240px] absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"

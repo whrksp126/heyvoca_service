@@ -30,6 +30,14 @@
   --current-header-height: 55px;
   --current-bottom-nav-height: 60px;
 
+  /* 앱 열 — 폴더블 펼침 화면(~700~900px)처럼 넓은 화면에서는 앱 전체를 가운데 최대 600px
+     열 안에 그린다. position:fixed 요소(하단 탭·시트·토스트·FAB 등)는 화면 전체가 아니라
+     이 열에 맞춘다: left:0; right:0; margin-inline:auto; max-width:var(--app-max-w)
+     (Tailwind: inset-x-0 mx-auto max-w-[var(--app-max-w)]). vw 크기는 --app-w 기준으로
+     계산한다: Nvw → calc(var(--app-w) * N / 100). JS 쪽 값은 utils/appColumn.js. */
+  --app-max-w: 600px;
+  --app-w: min(100vw, var(--app-max-w));
+
   /* Figma Colors */
   --primary-main-600: #FF70D4;
   --primary-main-500: #FF88DC;
@@ -181,6 +189,17 @@ body {
   /* 전체 스크롤을 막고 내부 요소에서만 스크롤하게 설정 */
 }
 
+/* 넓은 화면에서 앱 열 바깥 여백 색 — 앱 배경(Layout 의 bg-layout-white/black)과 같은 색으로
+   채워 열 경계가 튀지 않게 한다. ThemeContext 가 <html> 에 dark 클래스를 붙인다. */
+html,
+body {
+  background-color: var(--layout-white);
+}
+html.dark,
+html.dark body {
+  background-color: var(--layout-black);
+}
+
 #root {
   position: fixed;
   /* 화면을 고정시켜 시스템이 밀어 올리지 못하게 함 */
@@ -188,6 +207,11 @@ body {
   left: 0;
   right: 0;
   bottom: 0;
+  /* 앱 열 고정 — 좁은 화면에서는 화면 전체, 넓은 화면에서는 가운데 최대 600px */
+  width: auto;
+  max-width: var(--app-max-w);
+  margin-left: auto;
+  margin-right: auto;
   display: flex;
   flex-direction: column;
   overflow: hidden;

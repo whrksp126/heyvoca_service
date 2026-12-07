@@ -24,7 +24,7 @@ export const BookCard = ({ item, onClick, className = '', priceLabel }) => {
     style={{ backgroundColor: resolveVocaBookBackground(item.color.background, isDark) }}
     className={`
       flex flex-col gap-[15px] justify-between
-      p-[20px]
+      min-w-0 p-[14px] min-[360px]:p-[20px]
       rounded-[12px]
       cursor-pointer
       shadow-sm
@@ -45,7 +45,7 @@ export const BookCard = ({ item, onClick, className = '', priceLabel }) => {
           {item.category}
         </div>
       )}
-      <h2 className="font-[700] text-[16px] text-layout-black dark:text-layout-white">{item.name}</h2>
+      <h2 className="font-[700] text-[16px] break-words text-layout-black dark:text-layout-white">{item.name}</h2>
     </div>
     <div className="flex items-end justify-between">
       <span className="flex items-center gap-[2px] text-[14px] font-[600] text-layout-black dark:text-layout-white">
@@ -164,13 +164,13 @@ const BookSection = () => {
       </div>
 
       {/* 카드 그리드 */}
-      <ul className="grid grid-cols-2 gap-[15px] px-[16px]">
+      <ul className="grid grid-cols-2 min-[480px]:grid-cols-3 gap-[12px] min-[360px]:gap-[15px] px-[16px]">
         {selectedCategory === ALL_CATEGORY && (
           <motion.li
             key="empty-book"
             className="
               flex flex-col gap-[15px] justify-between
-              p-[20px]
+              min-w-0 p-[14px] min-[360px]:p-[20px]
               rounded-[12px]
               cursor-pointer
               shadow-sm

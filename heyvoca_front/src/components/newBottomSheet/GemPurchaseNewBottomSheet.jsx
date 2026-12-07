@@ -68,7 +68,7 @@ export const GemPurchaseNewBottomSheet = ({ notice }) => {
               onClick={() => handleGemClick(g.product_id)}
               className="relative flex flex-col items-center justify-center gap-[10px]"
             >
-              <img src={gemPackArt(g)} alt="" className="w-[80px] h-[80px]" />
+              <img src={gemPackArt(g)} alt="" className="w-full max-w-[80px] aspect-square h-auto object-contain" />
               {g.bonus > 0 && (
                 <div className="absolute top-[5px] right-[5px] flex items-center justify-center w-[25px] h-[25px] rounded-[500px] bg-primary-main-600">
                   <span className="text-[10px] font-[600] text-layout-white dark:text-layout-black">+{g.bonus}</span>

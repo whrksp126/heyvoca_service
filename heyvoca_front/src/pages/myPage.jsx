@@ -56,7 +56,7 @@ const MyPage = () => {
         Header.jsx 배경(bg-layout-white / dark:bg-layout-black)은 페이지 배경과 같은 토큰이라
         본문이 뒤로 비쳐 보이지 않는다.
       */}
-      <div className="fixed top-0 left-0 right-0 z-20 w-full bg-layout-white dark:bg-layout-black">
+      <div className="fixed top-0 inset-x-0 mx-auto z-20 w-full max-w-[var(--app-max-w)] bg-layout-white dark:bg-layout-black">
         <div style={{ paddingTop: 'var(--status-bar-height)' }}></div>
         <Header />
       </div>

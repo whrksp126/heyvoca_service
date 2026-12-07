@@ -4,7 +4,7 @@
 // 글자 수(한글·가나·한자는 가중치)로 4단계 중 하나를 고르고, 실제로 그려 보니 줄 수가 넘치면
 // 한 단계씩 더 줄인다(useFitTier). 단계는 4개로 고정 — 화면마다 크기가 제각각이 되지 않게
 // 모든 유형이 아래 SCALES 의 같은 표를 쓴다. 예: pay = 가장 크게, gas station = 한 단계 작게.
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { groupMeaningsByPos } from './meaningPos';
 
 // 한글·가나·한자·전각 — 영문 소문자 약 1.8자 폭
@@ -91,6 +91,27 @@ export const useFitTier = (text, scale, { maxLines = 2 } = {}) => {
     if (!el || idx >= LAST) return;
     if (overflows(el, maxLines)) setState((s) => (s.key === key ? { key, extra: s.extra + 1 } : s));
   });
+
+  // 창 크기 변경(폴더블 접기/펴기) — 자리 폭이 바뀌면 단계를 다시 고른다.
+  // 넓어지면 줄였던 단계를 되돌리고(extra 0), 좁아지면 다시 그려 위 측정이 더 줄이게 한다.
+  // 글자 요소 자체가 아니라 부모(자리) 폭을 본다 — inline-block 글자는 단계에 따라 제 폭이
+  // 바뀌어 스스로를 다시 트리거하기 때문이다.
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const host = ref.current?.parentElement;
+    if (!host || typeof ResizeObserver === 'undefined') return undefined;
+    let lastW = host.clientWidth;
+    const ro = new ResizeObserver(() => {
+      const w = host.clientWidth;
+      if (w === lastW) return;
+      const grew = w > lastW;
+      lastW = w;
+      if (grew) setState((s) => (s.extra === 0 ? s : { key: s.key, extra: 0 }));
+      setTick((t) => t + 1);
+    });
+    ro.observe(host);
+    return () => ro.disconnect();
+  }, [key]);
 
   return [ref, SCALES[scale].classes[idx]];
 };
