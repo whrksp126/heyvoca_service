@@ -51,8 +51,14 @@ def ko_tiles(meaning: Optional[str]) -> List[str]:
     return [w for w in _WS_RE.sub(' ', s).strip().split(' ') if w]
 
 
+_LATIN_WORD_RE = re.compile(r'[a-z]{3,}')   # 소문자 라틴 단어(3글자 이상) — 미번역 잔재·메타언어 예문
+_LATIN_RE = re.compile(r'[A-Za-z]')
+
+
 def meaning_usable(ex: dict) -> bool:
     if not ex or not plain_text(ex.get('origin')):
+        return False
+    if _LATIN_WORD_RE.search(plain_text(ex.get('meaning'))):
         return False
     n = len(ko_tiles(ex.get('meaning')))
     return MIN_TILES <= n <= MAX_TILES_PREFILL
@@ -218,12 +224,14 @@ def pick_distractors(answer: List[str], pool: Sequence[tuple], score: Optional[i
                      k: int, rng=None) -> List[str]:
     """pool: [(score|None, 번역문), ...] — 비슷한 수준을 먼저, 모자라면 나머지에서."""
     rng = rng or random
+    answer_has_latin = any(_LATIN_RE.search(a) for a in answer)
     near, far = [], []
     for s, text in pool:
         (near if (score is None or s is None or abs(s - score) <= _LEVEL_BAND) else far).append(text)
     out: List[str] = []
     for group in (near, far):
-        cands = [w for t in group for w in ko_tiles(t)]
+        cands = [w for t in group for w in ko_tiles(t)
+                 if answer_has_latin or not _LATIN_RE.search(w)]   # 정답에 영문이 없으면 영문 조각은 오답으로도 안 쓴다
         rng.shuffle(cands)
         for w in cands:
             if len(out) >= k:

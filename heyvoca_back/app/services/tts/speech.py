@@ -4,18 +4,23 @@ Edge TTS 는 "~할 수 있는" 의 "~" 를 그냥 건너뛰어 "할 수 있는" 
 "무엇 무엇을 할 수 있는" 처럼 바꿔서 합성한다.
 
 - 자리표시어가 없는 텍스트는 손대지 않고 그대로 돌려준다 — 캐시 키(sha256)가 바뀌면 이미
-  만들어 둔 음성이 전부 다시 생성되기 때문이다.
+  만들어 둔 음성이 전부 다시 생성되기 때문이다. 예외는 일본어 한자 텍스트: Edge TTS 가 한자를
+  화면 후리가나와 다르게 읽으므로(金→きん, 君→くん) 사전 읽기로 바꾼다(아래 ja 절 참조).
+  단어는 표제어 읽기, 사전 예문은 reading_tokens 로 한자를 가나로 바꾼다. DB/앱 컨텍스트가
+  없거나 오류면 입력 그대로(합성이 깨지면 안 됨).
 - 1순위: 미리 만든 읽기표(app/data/tts_readings.json, {"ko": {원문: 읽기}, "en": ..., "ja": ...}).
   원문은 normalize_text 결과 기준. 문맥(누구/무엇/어떠어떠한)은 표가 더 정확하다.
 - 2순위: 언어별 규칙 변환(사용자가 직접 쓴 뜻 등 표에 없는 문구).
 
-결과에는 자리표시어가 남지 않으므로 to_speech_text 를 두 번 적용해도 결과가 같다(멱등).
+결과에는 자리표시어가 남지 않고, 일본어 단어 읽기는 한자 없는 가나이며, 예문 변환 결과는 더 이상
+사전 예문과 일치하지 않으므로 to_speech_text 를 두 번 적용해도 결과가 같다(멱등).
 service.object_key_for 가 이 성질에 기대어 모든 진입점의 키를 같은 함수로 맞춘다.
 """
 import json
 import logging
 import os
 import re
+from typing import Optional
 
 from .normalize import normalize_text
 
@@ -207,6 +212,167 @@ def _ja(text: str) -> str:
     return _TILDE_RE.sub('なになに', text)
 
 
+_JA_KANJI_RE = re.compile('[\u3400-\u9fff\uf900-\ufaff々〆ヶ]')
+_JA_KANA_RE = re.compile('^[\u3041-\u3096\u30a1-\u30faー]+$')
+_JA_TAG_RE = re.compile(r'<[^>]+>')
+_JA_TARGET_RE = re.compile(r'<strong[^>]*class="target-word"[^>]*>(.*?)</strong\s*>', re.I | re.S)
+_JA_HA_HE = {'は': 'ハ', 'へ': 'ヘ'}
+_JA_JLPT_ORDER = {'N5': 0, 'N4': 1, 'N3': 2, 'N2': 3, 'N1': 4}
+_JA_MAP_TTL = 6 * 3600          # 표제어 맵 프로세스 메모리 캐시 수명
+_JA_RESULT_TTL = 7 * 24 * 3600  # 변환 결과(바뀐 텍스트/변경 없음) Redis 캐시 수명
+_JA_UNCHANGED = '='             # Redis 에 '변경 없음' 을 적는 표식(실제 결과와 겹치지 않는다)
+
+_ja_map = None                  # {'at': 시각, 'read': {표제어: 읽기}, 'multi': {읽기 여럿 표제어}}
+
+
+def _ja_speech_reading(reading: str) -> str:
+    return _JA_HA_HE.get(reading, reading)
+
+
+def _ja_load_map():
+    """활성 일본어 표제어 중 한자를 포함한 것의 읽기 맵. 읽기가 여럿이면 쉬운 순으로 1등을 쓰되
+    완전 동률이면 정하지 않는다(multi 에만 넣는다). 예문은 올리지 않는다."""
+    import time
+    global _ja_map
+    cur = _ja_map
+    if cur is not None and time.time() - cur['at'] < _JA_MAP_TTL:
+        return cur
+    from app import db
+    from app.models.models import Voca, VocaJa
+    from app.utils.dict_lang import use_dict_lang
+    with use_dict_lang('ja'):
+        rows = db.session.query(
+            Voca.word, VocaJa.reading, VocaJa.jlpt, VocaJa.common, VocaJa.freq_rank
+        ).join(VocaJa, VocaJa.voca_id == Voca.id).filter(
+            (Voca.is_active.is_(None)) | (Voca.is_active == True)  # noqa: E712
+        ).all()
+    groups = {}
+    for word, reading, jlpt, common, freq in rows:
+        if not word or not _JA_KANJI_RE.search(word):
+            continue
+        reading = (reading or '').strip()
+        if not _JA_KANA_RE.match(reading):
+            continue
+        key = (_JA_JLPT_ORDER.get(jlpt, 5), 0 if common else 1, freq if freq is not None else 10 ** 9)
+        groups.setdefault(word, {}).setdefault(reading, key)
+    read, multi = {}, set()
+    for word, by_reading in groups.items():
+        if len(by_reading) == 1:
+            read[word] = next(iter(by_reading))
+            continue
+        multi.add(word)
+        ranked = sorted(by_reading.items(), key=lambda kv: kv[1])
+        if ranked[0][1] != ranked[1][1]:
+            read[word] = ranked[0][0]
+    _ja_map = {'at': time.time(), 'read': read, 'multi': multi}
+    return _ja_map
+
+
+def _ja_plain_spans(exam_en: str):
+    """exam_en → (태그·공백 뗀 평문, [(시작, 끝)] target-word 구간)."""
+    spans, pos = [], 0
+    last = 0
+    for m in _JA_TARGET_RE.finditer(exam_en or ''):
+        before = _JA_TAG_RE.sub('', (exam_en or '')[last:m.start()]).replace(' ', '')
+        pos += len(before)
+        inner = _JA_TAG_RE.sub('', m.group(1)).replace(' ', '')
+        spans.append((pos, pos + len(inner)))
+        pos += len(inner)
+        last = m.end()
+    return _JA_TAG_RE.sub('', exam_en or '').replace(' ', ''), spans
+
+
+def _ja_sentence_from_tokens(tokens, plain: str, spans, multi) -> Optional[str]:
+    """reading_tokens → 합성 텍스트. 표면 연결이 평문과 다르면 None(데이터 불일치)."""
+    if not isinstance(tokens, list):
+        return None
+    out, pos = [], 0
+    for tok in tokens:
+        if not isinstance(tok, (list, tuple)) or not tok:
+            return None
+        surface = str(tok[0])
+        reading = str(tok[1]).strip() if len(tok) > 1 and tok[1] else ''
+        okuri = str(tok[2]) if len(tok) > 2 and tok[2] else ''
+        start, end = pos, pos + len(surface.replace(' ', ''))
+        pos = end
+        repl = None
+        if reading and _JA_KANJI_RE.search(surface):
+            stem = surface[:-len(okuri)] if okuri and surface.endswith(okuri) else surface
+            kana = reading + okuri
+            if _JA_KANA_RE.match(kana):
+                one_kanji = not okuri and len(stem) == 1 and bool(_JA_KANJI_RE.match(stem))
+                ambiguous = surface in multi or stem in multi
+                in_target = any(s < end and start < e for s, e in spans)
+                if one_kanji or ambiguous or in_target:
+                    repl = _ja_speech_reading(kana)
+        out.append(repl if repl is not None else surface)
+    if ''.join(str(t[0]).replace(' ', '') for t in tokens) != plain:
+        return None
+    return ''.join(out)
+
+
+def _ja_lookup_sentence(norm_text: str, multi) -> Optional[str]:
+    """사전 예문과 공백 무시 일치하면 reading_tokens 로 만든 텍스트, 아니면 None."""
+    import json as _json
+    from sqlalchemy import func
+    from app import db
+    from app.models.models import VocaExample, VocaExampleJa
+    from app.utils.dict_lang import use_dict_lang
+    target = norm_text.replace(' ', '')
+    with use_dict_lang('ja'):
+        stripped = func.replace(func.regexp_replace(VocaExample.exam_en, '<[^>]+>', ''), ' ', '')
+        rows = db.session.query(
+            VocaExample.exam_en, VocaExampleJa.reading_tokens
+        ).join(VocaExampleJa, VocaExampleJa.example_id == VocaExample.id).filter(
+            stripped == target
+        ).limit(5).all()
+    for exam_en, tokens in rows:
+        if isinstance(tokens, str):
+            try:
+                tokens = _json.loads(tokens)
+            except Exception:
+                continue
+        plain, spans = _ja_plain_spans(exam_en)
+        built = _ja_sentence_from_tokens(tokens, plain, spans, multi)
+        if built:
+            return built
+    return None
+
+
+def _ja_dict_reading(norm_text: str) -> str:
+    """한자가 든 일본어 텍스트를 사전 읽기로. 바꿀 게 없거나 DB/컨텍스트 오류면 입력 그대로."""
+    if not norm_text or not _JA_KANJI_RE.search(norm_text):
+        return norm_text
+    try:
+        from flask import has_app_context
+        if not has_app_context():
+            return norm_text
+        import hashlib
+        from app import cache
+        ck = 'tts:jaspeech:v2:' + hashlib.sha1(norm_text.encode('utf-8')).hexdigest()
+        try:
+            cached = cache.get(ck)
+        except Exception:
+            cached = None
+        if cached is not None:
+            return norm_text if cached == _JA_UNCHANGED else cached
+
+        maps = _ja_load_map()
+        result = None
+        if norm_text in maps['read']:
+            result = _ja_speech_reading(maps['read'][norm_text])
+        elif norm_text not in maps['multi']:
+            result = _ja_lookup_sentence(norm_text, maps['multi'])
+        try:
+            cache.set(ck, result if result else _JA_UNCHANGED, timeout=_JA_RESULT_TTL)
+        except Exception:
+            pass
+        return result or norm_text
+    except Exception:
+        logging.getLogger(__name__).warning('TTS 일본어 읽기 변환 실패(원문 사용)', exc_info=True)
+        return norm_text
+
+
 _RULES = {
     'ko': (_ko_has, _ko),
     'en': (_en_has, _en),
@@ -222,7 +388,7 @@ def has_placeholder(norm_text: str, language: str) -> bool:
 def to_speech_text(norm_text: str, language: str) -> str:
     """정규화된 텍스트 → 합성할 읽기. 자리표시어가 없으면 입력을 그대로 돌려준다."""
     if not has_placeholder(norm_text, language):
-        return norm_text
+        return _ja_dict_reading(norm_text) if language == 'ja' else norm_text
     table = _READINGS.get(language) or {}
     reading = table.get(norm_text)
     if not reading:

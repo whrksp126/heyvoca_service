@@ -73,7 +73,9 @@ def auth_headers():
 
 @pytest.fixture(autouse=True)
 def _no_db_dict_lang():
-    with patch('app.utils.dict_lang.apply_user_dict_lang'):
+    # 일본어 사전 읽기 변환(speech._ja_dict_reading)은 DB·앱 컨텍스트에 의존 — 키 계산을 컨텍스트와 무관하게 고정한다.
+    with patch('app.utils.dict_lang.apply_user_dict_lang'), \
+            patch('app.services.tts.speech._ja_dict_reading', side_effect=lambda t: t):
         yield
 
 

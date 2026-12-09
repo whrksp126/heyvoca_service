@@ -236,7 +236,10 @@ def _exists_in_dict(norm_text, language, user_id=None):
     try:
         cached = cache.get(ck)
         if cached is not None:
-            return cached == '1'
+            # 부정 결과는 전역 값이라, 로그인 사용자는 본인 단어(사전에 없는 직접 추가 단어)로 한 번 더 본다.
+            if cached == '1':
+                return True
+            return language == 'en' and bool(user_id) and _exists_in_user_en(norm_text, user_id)
     except Exception:
         cached = None
     if language == 'en':
@@ -253,7 +256,21 @@ def _exists_in_dict(norm_text, language, user_id=None):
         cache.set(ck, '1' if found else '0', timeout=_DICTOK_TTL)
     except Exception:
         pass
+    if not found and language == 'en' and user_id:
+        return _exists_in_user_en(norm_text, user_id)   # 사용자별 결과 — 전역 캐시에 넣지 않는다
     return found
+
+
+def _exists_in_user_en(norm_text, user_id):
+    """사용자 본인 영어 단어(UserVoca.word, 대소문자 무시) 일치 여부 — 사전에 없는 직접 추가 단어(영국식 철자 등)."""
+    try:
+        uid = user_id if isinstance(user_id, UUID) else UUID(str(user_id))
+    except (ValueError, TypeError, AttributeError):
+        return False
+    return UserVoca.query.with_entities(UserVoca.id).filter(
+        UserVoca.user_id == uid, UserVoca.dict_lang == 'en',
+        func.lower(UserVoca.word) == norm_text.lower(),
+    ).first() is not None
 
 
 def _squash(text):
