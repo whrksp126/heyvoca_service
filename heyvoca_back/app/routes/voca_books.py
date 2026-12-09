@@ -676,6 +676,9 @@ def create_voca_book():
         charge_book = db.session.query(Bookstore).filter(Bookstore.id == bookstore_id).first()
         if charge_book is None:
             return jsonify({'code': 404, 'message': '서점 단어장을 찾을 수 없습니다.'}), 404
+        # 숨긴(hide='Y') 서점 단어장은 새로 구매할 수 없다(보석 차감 전에 막는다). 이미 산 단어장은 영향 없음.
+        if charge_book.hide == 'Y':
+            return jsonify({'code': 404, 'message': '판매가 종료된 단어장입니다.'}), 404
 
     try:
         # 사용자 단위 잠금(`db_lock.begin_user_tx`) — 아래 '기존 UserVoca 조회 → 없으면 INSERT'가

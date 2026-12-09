@@ -331,7 +331,7 @@ def search_bookstore_word():
         LEFT JOIN {S}.voca_meaning_map vmm ON v.id = vmm.voca_id
         LEFT JOIN {S}.voca_meaning vm ON vmm.meaning_id = vm.id
         WHERE {where}
-          AND bs.hide = 0
+          AND bs.hide <> 'Y'
         GROUP BY bs.id, v.id
         LIMIT 10
     """)
@@ -456,6 +456,7 @@ def search_bookstore_all():
         FROM {S}.bookstore bs
         JOIN {S}.admin_voca_book avb ON bs.admin_voca_book_id = avb.id
         LEFT JOIN {S}.bookstore_category bc ON bc.category = bs.category
+        WHERE bs.hide <> 'Y'
         GROUP BY bs.id, bc.sort_order
         ORDER BY category_sort_order ASC, bs.id ASC
     """)
