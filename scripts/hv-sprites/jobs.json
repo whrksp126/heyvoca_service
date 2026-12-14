@@ -2,20 +2,206 @@
   "style": "Cute mobile game illustration, flat pastel colors with one slightly darker shade tone and tiny white highlight dots, THICK uniform dark plum-brown outline (#6B3F55, never black) with rounded line ends, pink blush cheeks, soft pink-leaning warm palette. Chibi 2-head-tall proportions. Transparent background, no text, no ground shadow, no background elements. Not pixel art, no gradients except tiny soft shading.",
   "sheets": {
     "hey_ref": {
-      "cols": 3, "rows": 2,
-      "keys": ["base", "cheer", "watering", "wave", "peek", "pout"],
+      "cols": 3,
+      "rows": 2,
+      "keys": [
+        "base",
+        "cheer",
+        "watering",
+        "wave",
+        "peek",
+        "pout"
+      ],
       "refs": [
         "../../heyvoca_front/src/assets/images/farm/mascot-solo.png",
         "../../heyvoca_front/src/assets/images/farm/mascot-watering.png",
-        "refs/G007.png", "refs/G009.png", "refs/G012.png", "refs/G013.png"
+        "refs/G007.png",
+        "refs/G009.png",
+        "refs/G012.png",
+        "refs/G013.png"
       ],
       "prompt": "Character reference sheet of the same cute white-and-pink bunny mascot 'Hey' wearing a small straw hat with a tiny green sprout growing on top of his head (between the ears/hat). Redraw him in the new art style described above, consistent character in all 6 poses. A 3 columns x 2 rows grid, each pose centered in its own cell with wide empty margin, nothing touching the cell edges. Poses left-to-right, top row then bottom row: 1) standing front view neutral happy smile, 2) cheering with both arms raised up and eyes closed happy ^^, 3) holding a small watering can, 4) waving one hand hello, 5) peeking out from the side edge with a surprised wide-eyed face (only half the body visible, peeking in from the left), 6) hugging a big carrot with a sulky disappointed pouting face (mildly sad, not crying)."
     },
     "icons_ui": {
-      "cols": 4, "rows": 2,
-      "keys": ["gem", "flame", "carrot", "sprout", "drop", "stamp", "search", "settings"],
-      "refs": ["@hey_ref"],
+      "cols": 4,
+      "rows": 2,
+      "keys": [
+        "gem",
+        "flame",
+        "carrot",
+        "sprout",
+        "drop",
+        "stamp",
+        "search",
+        "settings"
+      ],
+      "refs": [
+        "@hey_ref"
+      ],
       "prompt": "A sheet of 8 separate game UI icons in the exact same art style, outline and colors as the reference mascot sheet, as full-color illustrated icons. 4 columns x 2 rows grid, each icon single, centered in its own cell with very wide empty margin, nothing touching cell edges. Left-to-right, top row then bottom row: 1) a pink-purple faceted gem, 2) a warm orange-yellow flame (streak fire) with a cute tiny face-less simple shape, 3) an orange carrot with green leaves, 4) a small green sprout with two leaves, 5) a light blue water drop with a small highlight, 6) a red circular rubber grading stamp mark with a check-like star in the middle (red ink stamp look, round, slightly serrated edge), 7) a magnifying glass search icon, 8) a settings gear cog."
+    },
+    "hey_v2_candidates": {
+      "cols": 2,
+      "rows": 2,
+      "dir": "hey_v2_candidates",
+      "keys": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "style": "style2",
+      "refs": [
+        "../../heyvoca_front/src/assets/images/farm/mascot-solo.png",
+        "../../heyvoca_front/src/assets/images/farm/mascot-watering.png"
+      ],
+      "prompt": "Four DIFFERENT redesign candidates of the existing bunny mascot 'Hey' in a 2 columns x 2 rows grid, one per cell, each centered with wide empty margin, nothing touching cell edges. Keep the identity from the reference: long ears with pink insides, big brown eyes, orange overalls (suspender pants), green scarf. Redraw in the sticker style described. Top-left: chunky 2.5-head-tall full body with a big head, plump. Top-right: only a huge face and shoulders (big-face mascot bust, upper body only, face dominates). Bottom-left: extremely long ears and a playful mischievous expression, full body. Bottom-right: baby-like with very puffy round cheeks, tiny body.",
+      "boxes": {
+        "a": [
+          270,
+          0,
+          310,
+          515
+        ],
+        "b": [
+          860,
+          0,
+          430,
+          520
+        ],
+        "c": [
+          150,
+          525,
+          600,
+          495
+        ],
+        "d": [
+          870,
+          540,
+          360,
+          484
+        ]
+      }
+    },
+    "icons_home": {
+      "cols": 4,
+      "rows": 2,
+      "dir": "icons",
+      "keys": [
+        "shop",
+        "dict",
+        "settings",
+        "streak",
+        "mission",
+        "level",
+        "review",
+        "seed"
+      ],
+      "style": "style2",
+      "refs": [
+        "../../heyvoca_front/src/assets/images/farm/icon-golden-carrot.png",
+        "../../heyvoca_front/src/assets/images/farm/icon-gem.png"
+      ],
+      "prompt": "A sheet of 8 separate custom game UI icons, 4 columns x 2 rows, each icon single, centered in its own cell with very wide empty margin. Left-to-right, top row then bottom row: 1) shop: a small market stall with a pink and white striped awning, a carrot on the display counter; 2) dict: a thick book with a magnifying glass; 3) settings: a plump cream-colored gear with a pink center; 4) streak: a big carrot flower/leaves blooming from a flower pot (consecutive-study symbol); 5) mission: a single calendar page with a carrot-shaped clip; 6) level: a graded exam paper with a red round rubber stamp mark; 7) review: two sparkling water drops; 8) seed: a seed packet envelope.",
+      "boxes": {
+        "shop": [
+          10,
+          25,
+          395,
+          485
+        ],
+        "dict": [
+          405,
+          55,
+          378,
+          455
+        ],
+        "settings": [
+          785,
+          80,
+          365,
+          385
+        ],
+        "streak": [
+          1156,
+          20,
+          374,
+          490
+        ],
+        "mission": [
+          20,
+          515,
+          370,
+          490
+        ],
+        "level": [
+          390,
+          515,
+          385,
+          495
+        ],
+        "review": [
+          780,
+          560,
+          340,
+          455
+        ],
+        "seed": [
+          1134,
+          570,
+          386,
+          445
+        ]
+      }
+    },
+    "deco_home": {
+      "cols": 2,
+      "rows": 2,
+      "dir": "deco",
+      "keys": [
+        "profile_frame",
+        "garland",
+        "wreath",
+        "logo_plate"
+      ],
+      "style": "style2",
+      "refs": [
+        "@icons_home"
+      ],
+      "prompt": "Four decoration pieces in the same style as the reference icon sheet, 2 columns x 2 rows, each in its own cell with wide margin. Top-left: profile_frame, a square rounded picture-frame border only, the center fully transparent (empty hole), cream and pink glossy beveled border. Top-right: garland, a wide horizontal garland string with small carrots, leaves and pink pennant flags hanging from the rope. Bottom-left: wreath, a carrot-leaf wreath with a pink ribbon bow. Bottom-right: logo_plate, an empty name plate, a white rounded board with a thick outline, no text at all.",
+      "max": {
+        "garland": 700,
+        "logo_plate": 700,
+        "profile_frame": 360,
+        "wreath": 360
+      },
+      "boxes": {
+        "profile_frame": [
+          85,
+          5,
+          415,
+          455
+        ],
+        "garland": [
+          575,
+          90,
+          925,
+          340
+        ],
+        "wreath": [
+          30,
+          465,
+          525,
+          545
+        ],
+        "logo_plate": [
+          590,
+          465,
+          870,
+          490
+        ]
+      }
     }
-  }
+  },
+  "style2": "Mobile casual puzzle-game UI sticker illustration, THICK dark plum-brown outline (#6B3F55, never black), soft gradient shading with a glossy top-face highlight, plump chunky 3D-looking volumetric shapes, warm pastel palette (pink, carrot orange, leaf green, cream), clearly NOT a flat simple line icon. Transparent background, no text, no letters, no ground shadow, no background elements."
 }

@@ -15,6 +15,25 @@
     "drop": "icons/drop@2x.webp",
     "stamp": "icons/stamp@2x.webp",
     "search": "icons/search@2x.webp",
-    "settings": "icons/settings@2x.webp"
+    "settings": "icons/settings@2x.webp",
+    "shop": "icons/shop@2x.webp",
+    "dict": "icons/dict@2x.webp",
+    "streak": "icons/streak@2x.webp",
+    "mission": "icons/mission@2x.webp",
+    "level": "icons/level@2x.webp",
+    "review": "icons/review@2x.webp",
+    "seed": "icons/seed@2x.webp"
+  },
+  "hey_v2_candidates": {
+    "a": "hey_v2_candidates/a@2x.webp",
+    "b": "hey_v2_candidates/b@2x.webp",
+    "c": "hey_v2_candidates/c@2x.webp",
+    "d": "hey_v2_candidates/d@2x.webp"
+  },
+  "deco": {
+    "profile_frame": "deco/profile_frame@2x.webp",
+    "garland": "deco/garland@2x.webp",
+    "wreath": "deco/wreath@2x.webp",
+    "logo_plate": "deco/logo_plate@2x.webp"
   }
 }

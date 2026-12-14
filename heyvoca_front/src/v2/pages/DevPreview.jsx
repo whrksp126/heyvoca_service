@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Diamond, GearSix, MusicNotes, SpeakerHigh, Vibrate, Carrot, Tray, BookOpen, Trophy, Timer, Gift, MagnifyingGlass } from '@phosphor-icons/react'
 import {
@@ -7,6 +7,7 @@ import {
 } from '../components'
 import { feel, sfx, vibe, bgm, unlockAudio, useFeelSettings, setSetting, useCountUp, FlyToTarget, bounceArrive } from '../lib/feel'
 import HomeMock from './HomeMock'
+import { useOverlay } from '../overlay'
 
 const SWATCHES = [
   ['바탕', '--hv-bg', 'bg-[var(--hv-bg)]'],
@@ -51,6 +52,8 @@ const Cap = ({ children }) => <p className="mb-1.5 mt-3 text-[12px] text-hv-ink-
 
 export default function DevPreview() {
   const [params] = useSearchParams()
+  const navigate = useNavigate()
+  const ov = useOverlay()
   const [modal, setModal] = useState(null)
   const [tab, setTab] = useState('words')
   const [tog, setTog] = useState(true)
@@ -214,6 +217,23 @@ export default function DevPreview() {
         <Modal open={modal === 'fade'} onClose={() => setModal(null)} motion="fade" title="새 이벤트" footer={<Button block onClick={() => setModal(null)}>받기</Button>}>
           scale 0.85 → 1 + 페이드 (150ms)
         </Modal>
+      </Section>
+
+      <Section title="오버레이 시스템 (스택 · 뒤로가기로 닫힘)">
+        <Row>
+          <Button size="sm" onClick={() => ov.openModal(<p>모달 위에 모달이 쌓여요.</p>, { title: '스택 모달' })}>모달</Button>
+          <Button size="sm" variant="secondary" onClick={() => ov.openSheet(({ close }) => (
+            <div><p>손잡이를 잡고 아래로 끌면 닫혀요.</p><div className="mt-4 flex gap-2"><Button size="sm" onClick={() => ov.openModal('시트 위 모달', { title: '위에 모달' })}>모달 열기</Button><Button size="sm" variant="secondary" onClick={close}>닫기</Button></div></div>
+          ), { title: '바텀시트' })}>바텀시트</Button>
+          <Button size="sm" onClick={() => ov.openFullSheet(<p className="pt-2">오른쪽에서 밀려 들어오는 풀시트예요.</p>, { title: '풀시트' })}>풀시트(오른쪽)</Button>
+          <Button size="sm" variant="secondary" onClick={() => ov.openFullSheet(<p className="pt-2">아래에서 올라오는 풀시트예요.</p>, { title: '풀시트', from: 'bottom' })}>풀시트(아래)</Button>
+          <Button size="sm" onClick={() => ov.toast('토스트예요')}>토스트</Button>
+        </Row>
+        <Cap>개발 플래그: 로그인 후 /v2 로 보냄 (현재 {localStorage.getItem('hv2') === '1' ? '켜짐' : '꺼짐'})</Cap>
+        <Row>
+          <Button size="sm" variant="secondary" onClick={() => { localStorage.removeItem('hv2'); navigate('/home') }}>v2 진입 끄기</Button>
+          <Button size="sm" onClick={() => navigate('/v2')}>/v2 홈으로</Button>
+        </Row>
       </Section>
 
       <Section title="소리 · 진동 · BGM">

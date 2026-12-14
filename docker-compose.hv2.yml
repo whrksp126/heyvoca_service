@@ -8,6 +8,8 @@ services:
     image: whrksp126/heyvoca_back:local
     env_file:
       - ../../heyvoca_back/.env.local
+    environment:
+      DISABLE_SCHEDULER: "1"
     ports:
       - "5200:5000"
     volumes:

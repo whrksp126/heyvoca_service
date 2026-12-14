@@ -9,8 +9,8 @@
 
 .hv-root {
   /* 바탕·면 */
-  --hv-bg: #FFEAF3;
-  --hv-stamp: #FAD9EA;
+  --hv-bg: #FCF4F6;
+  --hv-stamp: #F6E8ED;
   --hv-sheet: #FFF5FA;
   --hv-card: #FFF9FC;
   --hv-card-2: #FFFCFE;
@@ -52,7 +52,7 @@
   color: var(--hv-ink);
   background-color: var(--hv-bg);
   background-image: url('../assets/pattern/stamp-tile.svg');
-  background-size: 160px 160px;
+  background-size: 240px 240px;
   -webkit-tap-highlight-color: transparent;
 }
 .hv-root button { font-family: inherit; }

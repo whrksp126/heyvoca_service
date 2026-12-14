@@ -295,9 +295,12 @@ def create_app():
   app.register_blueprint(report_bp)
   app.register_blueprint(admin_bp)
   app.register_blueprint(admin_voca_books_bp)
+  from app.routes.v2 import v2_bp
+  app.register_blueprint(v2_bp)
 
   # FCM 스케줄러 시작
-  from app.routes.fcm import create_scheduler
-  create_scheduler(app)
+  if os.environ.get('DISABLE_SCHEDULER') != '1':
+    from app.routes.fcm import create_scheduler
+    create_scheduler(app)
 
   return app

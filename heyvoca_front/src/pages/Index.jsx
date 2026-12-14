@@ -232,7 +232,8 @@ const Index = () => {
         // 엣지 케이스: onboarding_ver는 '1'인데 username이 비어있는 경우(예: migrate 직후 로컬
         // 캐시가 아직 최신화되지 않은 상태) — 온보딩을 다시 태우면 중복 경험이 되므로
         // 온보딩 완료로 간주하고 홈으로 보낸다. 닉네임은 마이페이지(계정)에서 나중에 설정 가능.
-        navigate('/home');
+        // (개발 플래그 localStorage.hv2==='1' 이면 새 앱 v2 로 — 플래그가 없으면 기존 동작 그대로)
+        navigate(localStorage.getItem('hv2') === '1' ? '/v2' : '/home');
       } else {
         navigate('/onboarding');
       }

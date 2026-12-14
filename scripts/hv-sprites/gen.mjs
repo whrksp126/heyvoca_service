@@ -11,7 +11,7 @@ const job = jobs.sheets[id]; if (!job) throw new Error('job 없음: ' + id); if 
 const file = path.join(OUT, `_sheet_${id}.png`);
 if (!force && fs.existsSync(file)) { console.log('skip', id); process.exit(0); }
 const fd = new FormData();
-fd.append('model', MODEL); fd.append('prompt', `${jobs.style} ${job.prompt}`); fd.append('size', '1536x1024');
+fd.append('model', MODEL); fd.append('prompt', `${jobs[job.style || 'style']} ${job.prompt}`); fd.append('size', '1536x1024');
 fd.append('background', 'transparent'); fd.append('quality', process.env.IMG_QUALITY || 'medium');
 for (const r of job.refs) {
   const p = r.startsWith('@') ? path.join(OUT, `_sheet_${r.slice(1)}.png`) : path.join(here, r);
