@@ -40,7 +40,10 @@ const k = Math.min(1, MAX / Math.max(...cells.map(c => Math.max(c.w, c.h)))); //
 for (const c of cells) {
   const kk = job.max ? Math.min(1, job.max[c.key] / Math.max(c.w, c.h)) : k;
   const rel = `${dirName}/${c.key}@2x.webp`;
-  await sharp(c.data).resize(Math.max(1, Math.round(c.w * kk)), Math.max(1, Math.round(c.h * kk))).webp({ quality: 90, alphaQuality: 100 }).toFile(path.join(HV, rel));
+  let out = sharp(c.data).resize(Math.max(1, Math.round(c.w * kk)), Math.max(1, Math.round(c.h * kk)));
+  if (job.squareLeft?.includes(c.key) && c.h > c.w) out = sharp(await out.png().toBuffer()).extend({ right: Math.round(c.h * kk) - Math.round(c.w * kk), background: { r: 0, g: 0, b: 0, alpha: 0 } }); // 왼쪽 잘린 면을 캔버스 왼쪽에 붙인다
+  if (job.padTop?.[c.key]) out = sharp(await out.png().toBuffer()).extend({ top: job.padTop[c.key], background: { r: 0, g: 0, b: 0, alpha: 0 } }); // Hero.jsx 로고 글자가 명판 가운데 오도록
+  await out.webp({ quality: 90, alphaQuality: 100 }).toFile(path.join(HV, rel));
   manifest[dirName][c.key] = rel; console.log(rel, Math.round(c.w * kk) + 'x' + Math.round(c.h * kk));
 }
 fs.writeFileSync(mf, JSON.stringify(manifest, null, 2) + '\n');

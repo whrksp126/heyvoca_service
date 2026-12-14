@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Button, HvArt } from '../../components'
 import { useOverlay } from '../../overlay'
@@ -28,6 +29,12 @@ export default function HomeScreen({ home, me, openSettingsOnMount = false }) {
   const h = home || MOCK_HOME
   const today = h.today
   const cheerText = pickCheer(h.cheer, h.cheer_params)
+
+  const navigate = useNavigate()
+  const study = (mode) => () => navigate(`/v2/study?mode=${mode}`, { state: { fromHome: true } })
+  const reviewLeft = Math.max(today.review_due - today.review_done, 0)
+  const newLeft = Math.max(today.new_target - today.new_done, 0)
+  const missionMode = reviewLeft === 0 && newLeft > 0 ? 'plant' : 'review'
 
   const openSettings = () => ov.openSheet(<SettingsSheet />, { title: '설정' })
   const soon = (msg) => () => ov.toast(msg)
@@ -67,7 +74,7 @@ export default function HomeScreen({ home, me, openSettingsOnMount = false }) {
       />
 
       <div className="mt-4 grid grid-cols-[1.12fr_1fr] grid-rows-[auto_auto] gap-3">
-        <motion.div {...pop(0)} className="row-span-2"><MissionCard today={today} onStart={soon('학습은 P4')} /></motion.div>
+        <motion.div {...pop(0)} className="row-span-2"><MissionCard today={today} onStart={study(missionMode)} /></motion.div>
         <motion.div {...pop(1)}><StreakCard streak={h.streak} onClick={soon('연속 학습은 곧 열려요')} /></motion.div>
         <motion.div {...pop(2)}><LevelCard level={h.level} onClick={soon('리포트는 P5')} /></motion.div>
       </div>
@@ -77,7 +84,7 @@ export default function HomeScreen({ home, me, openSettingsOnMount = false }) {
         <PeekHey onTap={onPeek} />
       </div>
 
-      <BottomCtas today={today} onReview={soon('학습은 P4')} onNew={soon('학습은 P4')} />
+      <BottomCtas today={today} onReview={study('review')} onNew={study('plant')} />
     </div>
   )
 }

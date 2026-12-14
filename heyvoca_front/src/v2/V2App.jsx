@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, useSearchParams } from 'react-router-dom'
 import './styles/tokens.css'
 import DevPreview from './pages/DevPreview'
 import Home from './pages/Home'
+import Study from './pages/study/StudyScreen'
 import { OverlayProvider } from './overlay'
 
 /** v2 앱 루트 — 기존 Provider/Context 와 무관한 별도 트리. 라우트 /v2/* (하단 탭 없음) */
@@ -19,6 +20,7 @@ export default function V2App() {
       <OverlayProvider>
         <Routes>
           <Route path="/v2" element={<Home />} />
+          <Route path="/v2/study" element={<Study />} />
           <Route path="/v2/dev" element={<DevPreview />} />
           <Route path="/v2/*" element={<Navigate to="/v2" replace />} />
         </Routes>

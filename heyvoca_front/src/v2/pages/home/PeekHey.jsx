@@ -19,9 +19,9 @@ export default function PeekHey({ onTap }) {
       aria-label="숨어 있는 헤이"
       onClick={onTap}
       key={shake}
-      animate={shake ? { rotate: [0, -7, 6, -4, 0] } : undefined}
+      animate={shake ? { rotate: [0, -7, 0, -4, 0] } : undefined}
       transition={{ duration: 0.6 }}
-      className="absolute -left-1 top-[56%] origin-bottom-left touch-manipulation select-none"
+      className="absolute -left-5 top-[56%] origin-bottom-left touch-manipulation select-none"
     >
       <HvArt group="hey_b" name="peek" className="h-[60px] w-[60px] !bg-transparent" />
     </motion.button>

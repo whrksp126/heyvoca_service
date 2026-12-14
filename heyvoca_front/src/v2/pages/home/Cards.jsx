@@ -1,11 +1,13 @@
 import { Button, Card, HvArt, ProgressBar } from '../../components'
 import { TITLE_OUTLINE, BIG_OUTLINE } from './text'
 
+const stop = (e) => e.stopPropagation()
+
 /** 오늘 미션(좌 큰 카드) — 상단 가랜드+화환, 큰 수치, 진한 알약(남은 수), 흰 알약 [시작] */
 export function MissionCard({ today, onStart }) {
   const left = Math.max(today.review_due - today.review_done, 0) + Math.max(today.new_target - today.new_done, 0)
   return (
-    <Card tone="pink" className="relative flex h-full flex-col p-3.5 pt-6">
+    <Card tone="pink" onClick={onStart} className="relative flex h-full flex-col p-3.5 pt-6">
       <HvArt group="deco" name="garland" className="pointer-events-none absolute -top-3 left-1 h-9 w-[78%] !bg-transparent" />
       <HvArt group="deco" name="wreath" className="pointer-events-none absolute -right-3 -top-6 h-16 w-16 !bg-transparent" />
       <div className="flex items-center gap-1.5">
@@ -27,7 +29,8 @@ export function MissionCard({ today, onStart }) {
         <HvArt group="icons" name="clock" className="h-5 w-5 !rounded" />
         {today.cleared ? '클리어!' : `남은 ${left}개`}
       </div>
-      <div className="mt-auto pt-3">
+      {/* 안쪽 버튼은 버튼만 눌린다(카드로 이벤트를 올리지 않는다) */}
+      <div className="mt-auto pt-3" onPointerDown={stop} onPointerUp={stop} onClick={stop}>
         <Button size="sm" variant="secondary" block onClick={onStart} className="!bg-white !text-hv-ink">시작</Button>
       </div>
     </Card>

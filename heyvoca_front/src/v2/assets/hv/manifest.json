@@ -37,7 +37,11 @@
     "profile_frame": "deco/profile_frame@2x.webp",
     "garland": "deco/garland@2x.webp",
     "wreath": "deco/wreath@2x.webp",
-    "logo_plate": "deco/logo_plate@2x.webp"
+    "logo_plate": "deco/logo_plate@2x.webp",
+    "planter": "deco/planter@2x.webp",
+    "sign": "deco/sign@2x.webp",
+    "mailbox": "deco/mailbox@2x.webp",
+    "gift": "deco/gift@2x.webp"
   },
   "hey_b": {
     "base": "hey_b/base@2x.webp",
@@ -76,5 +80,11 @@
     "garland": "deco_p2/garland@2x.webp",
     "wreath": "deco_p2/wreath@2x.webp",
     "logo_plate": "deco_p2/logo_plate@2x.webp"
+  },
+  "hey_flat_candidates": {
+    "a": "hey_flat_candidates/a@2x.webp",
+    "b": "hey_flat_candidates/b@2x.webp",
+    "c": "hey_flat_candidates/c@2x.webp",
+    "d": "hey_flat_candidates/d@2x.webp"
   }
 }

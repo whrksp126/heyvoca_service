@@ -215,54 +215,53 @@
         "pout",
         "avatar"
       ],
-      "style": "style2",
+      "style": "style_flat",
       "refs": [
-        "refs/hey_b.png",
-        "../../heyvoca_front/src/assets/images/farm/mascot-solo.png"
+        "refs/hey_flat.png"
       ],
-      "prompt": "Pose sheet of the SAME bunny mascot as the first reference image (identical big round face, big brown eyes, long ears with pink insides, green leaf scarf, orange overalls, same sticker art style and outline), 4 columns x 2 rows grid, each pose centered in its own cell with wide empty margin, nothing touching cell edges, upper-body or full-body. Left-to-right, top row then bottom row: 1) standing front view, neutral happy smile; 2) cheering with both arms raised and eyes closed happy; 3) holding a small watering can; 4) waving one hand hello; 5) peeking in from the side, only half of the body visible, surprised wide-eyed, NO wall or line, nothing else; 6) disappointed pouting mild sad face (not crying), arms down, no props; 7) avatar: only the face and ears, square composition, cropped like a profile picture; 8) leave this last cell completely empty.",
+      "prompt": "Pose sheet of the SAME bunny character as the reference image: keep exactly the same head shape, the small curly hair tuft, left ear upright and right ear flopped over, dot eyes, tiny mouth, pink oval cheeks, whiskers, green scarf tied on the side, orange overalls, same line weight and flat colors. 4 columns x 2 rows grid, each pose centered in its own cell with wide empty margin, every figure the same size, nothing touching cell edges or neighbours, no glow around figures. Left-to-right, top row then bottom row: 1) standing front view, neutral small smile; 2) cheering, both short arms raised high, eyes closed as happy curved lines, small open mouth; 3) holding a small simple flat light-blue watering can with a few water drops, no other props; 4) waving one paw hello; 5) only the head, ears, scarf and one paw, the whole head tilted about 25 degrees to the right as if leaning in to peek from the left side, curious; 6) a little bit disappointed (not crying, not sad): small flat pouting mouth, slightly lowered eyebrows, puffed cheeks, arms down, no props; 7) head only (face and both ears, a bit of scarf), front view, gentle smile; 8) leave this last cell completely empty.",
       "boxes": {
         "base": [
-          60,
+          10,
           0,
-          330,
-          510
+          390,
+          500
         ],
         "cheer": [
-          410,
+          400,
           0,
           370,
-          510
+          500
         ],
         "watering": [
-          800,
+          780,
           0,
-          340,
-          510
+          370,
+          500
         ],
         "wave": [
-          1150,
+          1170,
           0,
-          380,
-          510
+          360,
+          500
         ],
         "peek": [
-          50,
-          520,
-          320,
-          500
-        ],
-        "pout": [
-          410,
+          72,
           520,
           330,
-          500
+          480
+        ],
+        "pout": [
+          405,
+          520,
+          370,
+          480
         ],
         "avatar": [
-          770,
-          525,
-          390,
-          490
+          775,
+          540,
+          385,
+          440
         ]
       },
       "max": {
@@ -273,7 +272,10 @@
         "peek": 480,
         "pout": 480,
         "avatar": 360
-      }
+      },
+      "squareLeft": [
+        "peek"
+      ]
     },
     "hey_b_hero": {
       "cols": 1,
@@ -282,11 +284,11 @@
       "keys": [
         "hero"
       ],
-      "style": "style2",
+      "style": "style_flat",
       "refs": [
-        "refs/hey_b.png"
+        "refs/hey_flat.png"
       ],
-      "prompt": "One wide home-screen hero illustration: the SAME bunny mascot as the reference image (big round face, big brown eyes, long pink-inside ears, green leaf scarf, orange overalls, same style) shown as an upper body PEEKING from behind a big EMPTY name plate, resting both arms on top of the plate. The plate is a thick-outlined cream-white rounded board, completely blank with NO text, occupying the lower third of the picture, wide empty space for lettering, with ONE small green sprout decoration on it. Composition is wide landscape, centered.",
+      "prompt": "One home-screen hero illustration of the SAME bunny character as the reference (same curly hair tuft, left ear upright and right ear flopped over, dot eyes, tiny mouth, pink oval cheeks, whiskers, green scarf, same line weight and flat colors). EXTREME CLOSE-UP: a GIANT face pops up from behind a wide EMPTY name plate. The head (not counting ears) is HUGE, its width is about 70 percent of the plate width, a very wide squishy blob. Ears are shortened to fit inside the canvas. The body is almost completely hidden behind the plate: only a thin sliver of the green scarf under the chin and the two front paws resting over the top edge of the plate, at the lower left and lower right of the head. The name plate is a flat plain pure white rounded pill-shaped board with a very thick plum-brown outline, completely blank: no text, no decoration, no gloss, no shading, no inner border. The plate spans almost the full picture width and fills the lower 28 percent of the picture. The head and ears fill the upper 72 percent. Everything fits inside the canvas with a small margin.",
       "boxes": {
         "hero": [
           0,
@@ -297,6 +299,9 @@
       },
       "max": {
         "hero": 900
+      },
+      "padTop": {
+        "hero": 75
       }
     },
     "icons_simple": {
@@ -458,8 +463,102 @@
         "profile_frame": 360,
         "wreath": 360
       }
+    },
+    "hey_flat_candidates": {
+      "cols": 2,
+      "rows": 2,
+      "dir": "hey_flat_candidates",
+      "style": "style_flat",
+      "keys": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "refs": [],
+      "prompt": "Four DIFFERENT design candidates of one original bunny mascot named Hey (long ears with flat pink insides, cream fur, orange overalls, green scarf), 2 columns x 2 rows grid, each full body front view standing, centered in its own cell with very wide empty margin, nothing touching cell edges or neighbours. Top-left: two tall upright rounded ears, mochi-like wide head. Top-right: one ear upright and one ear flopped over, tiny tuft on the head. Bottom-left: two long droopy lop ears hanging down the sides of the head. Bottom-right: short thick ears spread in a V shape, extra wide bean-shaped head, minimal body.",
+      "boxes": {
+        "a": [
+          200,
+          10,
+          420,
+          530
+        ],
+        "b": [
+          890,
+          10,
+          470,
+          540
+        ],
+        "c": [
+          140,
+          590,
+          520,
+          420
+        ],
+        "d": [
+          850,
+          540,
+          480,
+          480
+        ]
+      },
+      "max": {
+        "a": 480,
+        "b": 480,
+        "c": 480,
+        "d": 480
+      }
+    },
+    "deco_streak": {
+      "cols": 2,
+      "rows": 2,
+      "dir": "deco",
+      "style": "style_flat_prop",
+      "keys": [
+        "planter",
+        "sign",
+        "mailbox",
+        "gift"
+      ],
+      "refs": [],
+      "prompt": "A sheet of 4 separate props, 2 columns x 2 rows grid, each centered in its own cell with very wide empty margin, nothing touching cell edges or neighbours. Top-left: planter, a wide low wooden planter box (front view, slightly from above so the flat brown soil is visible) with one BIG two-leaf sprout and one simple pink five-petal flower growing from the soil. Top-right: sign, a blank wooden signboard on two short posts, completely empty board with no writing, a tiny sprout on top. Bottom-left: mailbox, a simple rounded cream-and-wood mailbox on one post with a small pink raised flag. Bottom-right: gift, a square gift box in flat pink with a leaf-green ribbon bow.",
+      "boxes": {
+        "planter": [
+          80,
+          30,
+          620,
+          500
+        ],
+        "sign": [
+          830,
+          30,
+          610,
+          500
+        ],
+        "mailbox": [
+          170,
+          540,
+          440,
+          480
+        ],
+        "gift": [
+          870,
+          540,
+          490,
+          470
+        ]
+      },
+      "max": {
+        "planter": 700,
+        "sign": 480,
+        "mailbox": 420,
+        "gift": 360
+      }
     }
   },
   "style2": "Mobile casual puzzle-game UI sticker illustration, THICK dark plum-brown outline (#6B3F55, never black), soft gradient shading with a glossy top-face highlight, plump chunky 3D-looking volumetric shapes, warm pastel palette (pink, carrot orange, leaf green, cream), clearly NOT a flat simple line icon. Transparent background, no text, no letters, no ground shadow, no background elements.",
-  "style3": "Mobile casual puzzle-game UI sticker icon, VERY SIMPLE: a single object, minimal detail, only 2-3 flat-ish color areas with soft glossy shading and exactly ONE small white highlight, THICK dark plum-brown outline (#6B3F55, never black), chunky rounded friendly shapes, still readable when shrunk to 24 pixels, palette of pink, cream and leaf green with small accents. No carrots anywhere. Transparent background, no text, no letters, no ground shadow, no background elements."
+  "style3": "Mobile casual puzzle-game UI sticker icon, VERY SIMPLE: a single object, minimal detail, only 2-3 flat-ish color areas with soft glossy shading and exactly ONE small white highlight, THICK dark plum-brown outline (#6B3F55, never black), chunky rounded friendly shapes, still readable when shrunk to 24 pixels, palette of pink, cream and leaf green with small accents. No carrots anywhere. Transparent background, no text, no letters, no ground shadow, no background elements.",
+  "style_flat": "Completely FLAT 2D vector sticker illustration. Every area is one solid flat color: NO gradients, NO gloss, NO highlights, NO 3D shading, NO reflections, no drop shadow (at most one tiny very pale flat shade patch). Bold UNIFORM-width outline in plum brown #6B3F55 (never black) with rounded line ends, same line weight everywhere. Eyes are small solid dark oval dots (no big shiny anime eyes, no eye highlights), very tiny nose and mouth, flat pink oval blush cheeks, optional two short whisker lines per side. Head is a soft squishy blob slightly wider than tall; body is very small (1.5 to 2 heads tall total); extremely simple, drawable with a few lines, easy to animate. Original character. Palette: cream fur, flat pink inner ears, flat orange overalls (suspender pants), flat leaf-green neck scarf. No carrots. Fully transparent background, no text, no letters, no ground shadow, no background elements.",
+  "style_flat_prop": "Completely FLAT 2D vector sticker illustration of game props. Every area is one solid flat color: NO gradients, NO gloss, NO highlights, NO white shine dots, NO 3D volume shading, NO drop shadow (at most one tiny very pale flat shade patch). Bold UNIFORM-width outline in plum brown #6B3F55 (never black) with rounded line ends, same line weight on every object. Extremely simple shapes with very few inner lines. Flat warm palette: light wood tan, cream, leaf green, flat pink, flat orange accents. NO carrots, no characters, no animals, no faces, no text, no letters, no ground, no grass patch, no background elements. Fully transparent background."
 }
