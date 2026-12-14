@@ -21,7 +21,7 @@ import {
 } from '../api/vocaBooks';
 import { getBookStoreApi } from '../api/bookStore';
 import { showToast } from '../utils/osFunction';
-import { notifyStudyDataChanged, ONBOARDING_MIGRATED_EVENT } from '../utils/studyDataEvents';
+import { notifyStudyDataChanged } from '../utils/studyDataEvents';
 import { toLocalDateString, STABILITY_LEAF_DAYS, STABILITY_CARROT_DAYS } from '../utils/common';
 import { getUserRecentStudyDataApi, updateUserRecentStudyDataApi } from '../api/study';
 import { trackEvent } from '../utils/analytics';
@@ -145,9 +145,8 @@ export const VocabularyProvider = ({ children }) => {
   }, [vocabularySheets]);
 
   // [NEW] 사용자 사전 데이터 불러오기
-  // 겹친 조회 중 **마지막에 시작한 것만** 상태에 반영한다. 로그인 직후 최초 로드(migrate 전)와
-  // migrate 뒤 재조회가 겹치면, 먼저 시작한 옛 응답이 나중에 도착해 새 목록(온보딩 단어장)을
-  // 빈 목록으로 덮어쓸 수 있다(이슈 #25 — 가입 직후 단어장 탭 빈 화면).
+  // 겹친 조회 중 **마지막에 시작한 것만** 상태에 반영한다. 재조회가 겹치면 먼저 시작한 옛 응답이 나중에
+  // 도착해 새 목록을 옛 목록으로 덮어쓸 수 있다.
   const userDictionarySeqRef = useRef(0);
   const vocaBooksSeqRef = useRef(0);
 
@@ -527,13 +526,6 @@ export const VocabularyProvider = ({ children }) => {
         }));
       }
 
-      // 온보딩 미션(M2: 단어장 직접 만들기 / M3: 서점 단어장 담기) 자동 완료 갱신 — 백엔드 훅 처리 후 최신화.
-      // 이 Context는 Provider 트리 상 OnboardingUnlockProvider보다 바깥이라 훅 대신 전역 참조 사용
-      // (window.overlayContext 등 다른 Context와 동일한 패턴).
-      if (window.onboardingUnlockContext?.refreshUnlock) {
-        window.onboardingUnlockContext.refreshUnlock();
-      }
-
       return newBook;
     } catch (err) {
       setErrorVocabularySheets('단어장 추가에 실패했습니다.');
@@ -599,13 +591,6 @@ export const VocabularyProvider = ({ children }) => {
     try {
       const result = await addUserDictionaryWord(sheetId, word);
       if (result && source !== 'move') trackEvent('word_add', { source });
-
-      // 온보딩 미션(단어 추가 관련) 자동 완료 갱신 — 백엔드 훅 처리 후 최신화.
-      // 이 Context는 Provider 트리 상 OnboardingUnlockProvider보다 바깥이라 훅 대신 전역 참조 사용
-      // (window.overlayContext 등 다른 Context와 동일한 패턴).
-      if (window.onboardingUnlockContext?.refreshUnlock) {
-        window.onboardingUnlockContext.refreshUnlock();
-      }
 
       return result;
     } catch (err) {
@@ -942,17 +927,6 @@ export const VocabularyProvider = ({ children }) => {
     };
     window.addEventListener(LEARNING_LANG_CHANGED_EVENT, onLangChanged);
     return () => window.removeEventListener(LEARNING_LANG_CHANGED_EVENT, onLangChanged);
-  }, [isLogin, refetchAll]);
-
-  // 온보딩 이전(migrate) 완료 → 방금 서버에 만든 온보딩 단어장(+단어)·최근 학습을 다시 받는다.
-  // 로그인 순간 받아 둔 목록은 migrate 전 것이라 비어 있다(utils/studyDataEvents.js 주석).
-  useEffect(() => {
-    const onMigrated = () => {
-      if (!isLogin) return;
-      refetchAll();
-    };
-    window.addEventListener(ONBOARDING_MIGRATED_EVENT, onMigrated);
-    return () => window.removeEventListener(ONBOARDING_MIGRATED_EVENT, onMigrated);
   }, [isLogin, refetchAll]);
 
   const value = {

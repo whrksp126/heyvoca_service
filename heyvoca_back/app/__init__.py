@@ -258,7 +258,6 @@ def create_app():
   from app.routes.study import study_bp
   from app.routes.lab import lab_bp
   from app.routes.study_insights import insights_bp
-  from app.routes.onboarding import onboarding_bp
   from app.routes.game import game_bp
   from app.routes.farm import farm_bp
   from app.routes.farm_lab import farm_lab_bp
@@ -287,7 +286,6 @@ def create_app():
   app.register_blueprint(study_bp)
   app.register_blueprint(lab_bp)
   app.register_blueprint(insights_bp)
-  app.register_blueprint(onboarding_bp)
   app.register_blueprint(game_bp)
   app.register_blueprint(farm_bp)
   app.register_blueprint(farm_lab_bp)

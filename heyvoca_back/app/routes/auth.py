@@ -663,8 +663,8 @@ def get_user_info():
         'set_goal_cnt' : user.set_goal_cnt,
         'invite_code' : user.invite_code,
         'daily_new_limit' : user.daily_new_limit,
-        # 온보딩: NULL=기존 사용자(전 기능 해금), '1'=신규(세션 수 기반 점진 해금)
-        'onboarding_ver' : user.onboarding_ver,
+        # 온보딩은 폐지 — 구 프론트가 '1' 이 아니면 온보딩 화면으로 보내므로 누구에게나 '1'(완료)을 내린다.
+        'onboarding_ver' : '1',
         'source_channel' : user.source_channel,
         'learning_goal' : user.learning_goal,
         # 현재 학습 언어('en'|'ja') — 사전·단어장·학습·통계 조회 기준

@@ -106,80 +106,6 @@ const FarmListSlide = ({ art, line, rows }) => (
   </div>
 );
 
-/*
-  ─────────────────────────────────────────────────────────────
-  게스트(온보딩 첫 학습) 결과 — 가입하면 계정에 그대로 들어올 것을 미리 계산한다.
-  ─────────────────────────────────────────────────────────────
-
-  로그인 사용자는 POST /mainpage/user_study_history 가 출석·미션·업적·보석을 한 번에
-  처리해서 그 응답으로 슬라이드를 만든다. 게스트는 계정이 없어 그 호출을 못 하는데,
-  예전에는 그 자리를 `{ gem: 0 → 5 }` 한 줄로 때웠다. 그래서 첫 학습을 마친 사람이
-  **보석 한 장만 보고** 넘어갔다 — 정작 가장 많이 받는 회차인데도.
-
-  가입 직후 실제로 벌어지는 일(pages/Index.jsx: migrate → updateUserHistory(is_onboarding))은 이렇다.
-    · 온보딩 가입 보상 보석          (onboarding.py SIGNUP_REWARD_GEM)
-    · 오늘 첫 학습 → 출석 + 보석      (mainpage.py 출석 처리)
-    · 데일리 미션 완료 + 보석         (온보딩 당일은 첫날 계획 완수로 판정 — mainpage.py)
-  전부 조건이 '첫 학습'이라 예외 없이 달성된다. 그래서 예측이 아니라 사실상 확정이고,
-  여기서 그대로 그린다. 합계는 가입 20 + 출석 1 + 데일리 미션 1 = 22.
-
-  업적(출석왕·노력왕·끈기왕 등)은 넣지 않는다 — 온보딩 학습은 업적에 반영하지 않기로 했다
-  (이슈 #25 3차 QA). 가입 직후 updateUserHistory 가 is_onboarding 을 보내면 서버가 업적만 건너뛴다.
-*/
-// 이슈 #25 4차 — 가입 보상 20개 고정(정답 수와 무관).
-const GUEST_SIGNUP_GEM = 20;       // heyvoca_back/app/routes/onboarding.py SIGNUP_REWARD_GEM
-const GUEST_ATTEND_GEM = 1;        // mainpage.py 출석 보석
-const GUEST_MISSION_GEM = 1;       // mainpage.py 데일리 미션 완료 보석
-
-/*
-  게스트 수준 맞춤 학습(온보딩 체험 밭, 이슈 #25 4차 후속) — 결과도 실제 학습 결과와 같은 슬라이드 흐름이다.
-  보석은 가입 보상 20개(정답 수와 무관한 고정 보상)만 보석 슬라이드로 보여 준다.
-*/
-const buildPlacementResult = () => ({
-  gem: { before: 0, after: GUEST_SIGNUP_GEM },
-  attend: false,
-  today_study_complete: false,
-  daily_mission_complete: false,
-  goals: [],
-});
-
-/*
-  체험 밭 가상 작물의 학습 전/후(TakeTest 가 넘긴 placement.field = { words, start }, 같은 순서)를
-  /farm/session-summary 와 같은 모양으로 바꾼다 — 아래 밭 성장 슬라이드·결과 목록 작물 그림이 실제 세션과
-  같은 경로로 그린다. 단계가 오르면 grown, 단계는 그대로인데 시들었다가 싱싱해지면 rescued.
-*/
-const VIRTUAL_STAGE_ORDER = ['PLANTED_SEED', 'SPROUT', 'LEAF', 'CARROT'];
-const virtualFieldSummary = (field) => {
-  const words = field?.words ?? [];
-  const start = field?.start ?? [];
-  const grown = [];
-  const rescued = [];
-  const wordStages = {};
-  words.forEach((w) => {
-    wordStages[String(w.id)] = w.stage;
-    const before = start.find((b) => b.id === w.id);
-    if (!before) return;
-    const row = { user_voca_id: w.id, word: w.origin, meaning: Array.isArray(w.meanings) ? w.meanings.join(', ') : '' };
-    if (VIRTUAL_STAGE_ORDER.indexOf(w.stage) > VIRTUAL_STAGE_ORDER.indexOf(before.stage)) {
-      grown.push({ ...row, from_stage: before.stage, to_stage: w.stage });
-    } else if (before.health !== 'FRESH' && w.health === 'FRESH') {
-      // health_from — 밭 성장 슬라이드가 '되살리기 전' 그림을 실제 상태(목마름/시듦)대로 그린다
-      rescued.push({ ...row, crop: w.stage, health_from: before.health });
-    }
-  });
-  return { planted: [], grown, rescued, rewards: {}, streak: null, word_stages: wordStages };
-};
-
-const buildGuestSignupResult = async () => ({
-  gem: { before: 0, after: GUEST_SIGNUP_GEM + GUEST_ATTEND_GEM + GUEST_MISSION_GEM },
-  attend: true,
-  today_study_complete: true,
-  // 데일리 미션 슬라이드는 그리지 않는다 — 온보딩 첫 학습에선 매번 조건 없이 달성돼 형식적인 연출이 된다.
-  // 보석(GUEST_MISSION_GEM)은 서버가 실제로 지급하므로 위 합계에는 넣는다.
-  daily_mission_complete: false,
-  goals: [],
-});
-
 // 하단 버튼(ResultCta · ResultCtaBar)은 rewards/ResultCta.jsx 로 옮겼다 — 보상 슬라이드 껍데기와 같이 쓴다.
 
 /*
@@ -443,8 +369,7 @@ const StudyResult = () => {
   const state = location.state;
   // cardMatch/cardMatchListening 세트는 words 배열을 개별 단어로 flatten
   // state.testQuestions가 없거나 빈 배열이어도 렌더 오류 없이 빈 결과로 처리
-  // 온보딩 체험 결과(resultWords)는 이미 단어 한 줄씩이고 questionType 만 'cardMatch' 로 남아 있다 —
-  // words 가 없는 행까지 펼치면 카드 맞추기 4단어가 통째로 빠진다(이슈 #25 7차 QA: 8개 중 4개만 보임).
+  // words 가 없는 행까지 펼치면 카드 맞추기 단어가 통째로 빠지므로 words 가 있는 세트만 펼친다.
   const testQuestions = (state?.testQuestions ?? []).flatMap(q => {
     if ((q.questionType === 'cardMatch' || q.questionType === 'cardMatchListening') && Array.isArray(q.words)) {
       return (q.words ?? []).map(word => ({
@@ -474,14 +399,6 @@ const StudyResult = () => {
     ?? (row?.word ? questionByOrigin.get(row.word) : undefined)
     ?? null;
   const testType = state.testType;
-  // 게스트 맛보기 결과 — 로그인 전용 서버로직(기록 저장·업적·추천 갱신)은 건너뛰고
-  // 동일한 결과/보상 화면만 재사용한다. 완료 시 온보딩 가입으로 연결.
-  const isGuest = !!state?.guestMode;
-  // 게스트 수준 맞춤 학습(이슈 #25) — 단어를 심지 않으므로 목록에 작물·복습 예정일을 그리지 않는다.
-  const isPlacement = isGuest && !!state?.placement;
-  // 체험 밭(가상 작물) 학습 전/후 — 있으면 실제 세션처럼 밭 성장 슬라이드와 목록 작물 그림을 그린다
-  const placementField = isPlacement ? (state.placement.field ?? null) : null;
-
   const [currentScreenIndex, setCurrentScreenIndex] = useState(0);
   // 결과 화면 통계 카드가 모두 나왔는지 — 하단 버튼(활성화)과 자동 '다음 학습' 카운트다운이 이때 시작한다.
   const [statsDone, setStatsDone] = useState(false);
@@ -553,7 +470,7 @@ const StudyResult = () => {
 
   // 학습 결과 저장
   useEffect(() => {
-    if (isGuest || (recentStudy && recentStudy[testType] && recentStudy[testType].status === "end")) {
+    if (recentStudy && recentStudy[testType] && recentStudy[testType].status === "end") {
       updateUserHistoryAndNavigate()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -577,22 +494,16 @@ const StudyResult = () => {
     const correctCnt = testQuestions.filter(question => question.isCorrect).length;
     const incorrectCnt = testQuestions.filter(question => !question.isCorrect).length;
     try {
-      let result;
-      if (isGuest) {
-        // 게스트: 서버 저장 없이 합성 결과 — 가입하면 계정에 들어올 것을 그대로 그린다
-        result = isPlacement ? buildPlacementResult() : await buildGuestSignupResult();
-      } else {
-        result = await updateUserHistory({
-          'correct_cnt': correctCnt,
-          'incorrect_cnt': incorrectCnt
-        })
+      const result = await updateUserHistory({
+        'correct_cnt': correctCnt,
+        'incorrect_cnt': incorrectCnt
+      })
 
-        if (!result) return;
-        trackEvent('study_complete', { correct_cnt: correctCnt, incorrect_cnt: incorrectCnt });
+      if (!result) return;
+      trackEvent('study_complete', { correct_cnt: correctCnt, incorrect_cnt: incorrectCnt });
 
-        // 학습으로 SM2 nextReview가 갱신됐으니 단어장 다시 불러와 memoryStats(메인 멘트의 dueToday) 갱신
-        fetchVocabularySheets();
-      }
+      // 학습으로 SM2 nextReview가 갱신됐으니 단어장 다시 불러와 memoryStats(메인 멘트의 dueToday) 갱신
+      fetchVocabularySheets();
 
       setResultData(result);
 
@@ -621,15 +532,12 @@ const StudyResult = () => {
       // 당근 농장 V2 — 세션 요약 조회. 실패하면 농장 슬라이드 없이 기존 슬라이드만 보여준다.
       const sessionId = state?.sessionId ?? state?.session_id ?? comboSummary?.sessionId ?? null;
       let farm = null;
-      if (!isGuest && sessionId) {
+      if (sessionId) {
         const farmRes = await fetchSessionFarmSummary(sessionId);
         if (farmRes?.code === 200) {
           farm = farmRes.data ?? null;
           setFarmSummary(farm);
         }
-      } else if (placementField) {
-        farm = virtualFieldSummary(placementField);
-        setFarmSummary(farm);
       }
 
       const plantedList = farm?.planted ?? [];
@@ -721,7 +629,7 @@ const StudyResult = () => {
       //     칩으로 날아 들어가는 연출에 쓴다(지급 뒤에 읽으니 after 다). 실패하면 칩 없이 착지까지만.
       const ITEM_KEYS = [FARM_ITEMS.SHOVEL, FARM_ITEMS.NUTRIENT, FARM_ITEMS.SHIELD];
       let ownedItems = null;
-      if (!isGuest && ITEM_KEYS.some((k) => (farmRewards?.[k] ?? 0) > 0)) {
+      if (ITEM_KEYS.some((k) => (farmRewards?.[k] ?? 0) > 0)) {
         const walletRes = await getFarmItemsApi();
         if (walletRes?.code === 200) ownedItems = walletRes.data?.items ?? null;
       }
@@ -772,8 +680,8 @@ const StudyResult = () => {
         });
       }
 
-      // 메인 화면 동기부여 멘트용 — 방금 학습 결과 캐시 (게스트는 홈 진입 전이라 생략)
-      if (!isGuest && typeof setLastSessionResult === 'function') {
+      // 메인 화면 동기부여 멘트용 — 방금 학습 결과 캐시 
+      if (typeof setLastSessionResult === 'function') {
         sessionEndedRef.current = true;
         setLastSessionResult({
           totalCnt:        testQuestions.length,
@@ -902,7 +810,6 @@ const StudyResult = () => {
   */
   const livePlan = planNextStudy({
     testType,
-    isGuest,
     config: state?.studyConfig ?? loadStudyConfig(testType),
     vocabularySheets,
   });
@@ -1155,17 +1062,6 @@ const StudyResult = () => {
 
   const onClickEndStudy = async () => {
     stopCountdown('end');
-    // 게스트 첫 학습: 결과 확인 후 온보딩 닉네임으로 (답·θ 는 guestStorage 에 저장됨).
-    // 소개 화면이 아니라 그다음으로 보낸다 — 학습을 마친 사람을 되돌리면 같은 학습을 다시 하게 된다.
-    // 수준 맞춤 학습(체험 밭)은 마지막 '나만의 밭을 만들러 가볼까요?' 장면으로.
-    if (isGuest) {
-      // 체험 밭 학습 후 모습(placementField.words)을 같이 넘긴다 — 온보딩 안내 장이 그 밭을 그대로 그린다(이슈 #25 9차 QA)
-      navigate('/onboarding', {
-        state: isPlacement ? { step: 'finish', field: placementField?.words ?? null } : { step: 'nick' },
-        replace: true,
-      });
-      return;
-    }
     // 글자 학습은 학습장 '글자' 탭에서만 들어온다 — 홈이 아니라 그 탭으로 돌려보낸다
     // (결과 화면은 /take-test를 replace로 대체해 history가 짧을 수 있어 -1 대신 명시 경로).
     if (testType === 'script') {
@@ -1280,7 +1176,7 @@ const StudyResult = () => {
                   // 갈리던 것을 전부 작물 그림으로 통일한다.
                   const crop = cropOfWord(item) ?? 'PLANTED_SEED';
                   // 다음 복습까지 일수 — 세션 중 받은 /study/log 응답의 fsrs.next_review(Main 이 문제
-                  // 객체에 덮어 둔 정본), 응답을 못 받은 자리(게스트 등)는 채점 시 고정한 displayNextReview.
+                  // 객체에 덮어 둔 정본), 응답을 못 받은 자리는 채점 시 고정한 displayNextReview.
                   const nextReviewDays = calendarDaysFromToday(item.fsrs?.next_review ?? item.displayNextReview ?? null);
                   return (
                     <motion.div
@@ -1302,14 +1198,14 @@ const StudyResult = () => {
                           세션이 끝난 뒤라 재출제가 없으므로 오답 단어도 예정일을 보여 준다.
                           글자(testType='script')는 복습 예정일 개념이 없다(사용자 결정
                           2026-09-30 — 작물 성장(XP·단계)만 있음) — 이 태그를 아예 숨긴다. */}
-                      {testType !== 'script' && !isPlacement && (
+                      {testType !== 'script' && (
                         <StudyTimingTag answered wasCorrect={null} daysToReview={nextReviewDays} pending={false} />
                       )}
                       <div className='flex items-center gap-[11px]'>
                         {/* ① 상태 — 작물 그림. 단어장 단어 목록(vocabularySheets/WordRow)과 같은 자리(왼쪽)다.
                             텍스트 배지 분기는 없앴다(위 crop 계산 주석 참고). */}
                         {/* 글자는 작물·망각곡선 표현을 쓰지 않는다(2026-10-24 이슈 #15 3차) — 그림 없이 글자부터. */}
-                        {testType !== 'script' && (!isPlacement || !!placementField) && (
+                        {testType !== 'script' && (
                           <CropImage stage={crop} size={52} align="center" className='flex-shrink-0' />
                         )}
 
@@ -1352,8 +1248,7 @@ const StudyResult = () => {
             )}
           </div>
           {/* 하단 — 왼쪽 "학습 종료", 오른쪽 "다음 학습"(8초 뒤 자동 시작).
-              다음 학습을 열 수 없으면(단어 부족) 이유 한 줄 + "학습 종료"만 주 버튼으로 둔다.
-              게스트는 가입 흐름으로 이어지는 "계속하기" 하나뿐이다. */}
+              다음 학습을 열 수 없으면(단어 부족) 이유 한 줄 + "학습 종료"만 주 버튼으로 둔다. */}
           {/* 【z-index】 목록 카드의 복습 예정일 태그(StudyTimingTag)는 `absolute z-[2]` 인데,
               카드(motion.div)는 애니메이션이 끝나면 transform 이 풀려 쌓임 맥락을 만들지 않는다.
               그래서 태그의 z-2 가 화면 전체 기준으로 올라가 z 가 없던(auto) 이 버튼 영역 위에 그려졌다.
@@ -1404,7 +1299,7 @@ const StudyResult = () => {
               ) : (
                 <ResultCta
                   className="flex-1"
-                  label={isGuest ? '계속하기' : '학습 종료'}
+                  label='학습 종료'
                   onClick={() => { haptic('light'); onClickEndStudy(); }}
                 />
               )}

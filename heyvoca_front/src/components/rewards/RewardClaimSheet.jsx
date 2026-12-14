@@ -1,6 +1,6 @@
 // src/components/rewards/RewardClaimSheet.jsx
 //
-// 보상 받기 바텀시트 — 퀘스트 완료(입문 퀘스트, UnlockGuideNewBottomSheet)와 업적 달성 보상
+// 보상 받기 바텀시트 — 업적 달성 보상
 // (openRewardSheet: 서점 구매·단어장 추가·출석)이 **같은 화면·같은 효과**로 쓴다(2026-11 QA #25 8차).
 //
 //   · 보상 아이템(빈 단어장·보석 …)마다 아이콘 우측 상단에 알림 배지처럼 개수를 띄운다.

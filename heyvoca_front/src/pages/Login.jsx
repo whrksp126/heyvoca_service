@@ -9,7 +9,7 @@ import { AppleLogo } from '@phosphor-icons/react';
 import { getValueFromURL, nodeEnv } from '../utils/common';
 import postMessageManager from '../utils/postMessageManager';
 import { getDevicePlatform } from '../utils/osFunction';
-import AuthSplash from '../components/onboarding/AuthSplash';
+import AuthSplash from '../components/common/AuthSplash';
 import { useAppOAuthError } from '../hooks/useAppOAuthError';
 
 const Login = () => {
@@ -202,7 +202,7 @@ const Login = () => {
         )}
 
         {/* 회원가입 연결 버튼은 없앴다(이슈 #25 8차 QA) — 구글·애플 로그인 하나로 가입과 로그인을 모두 처리한다
-            (새 계정이면 서버가 만들고, Index 가 onboarding_ver 로 갈라 최초 사용자를 온보딩으로 보낸다). */}
+            (새 계정이면 서버가 만든다. 신규·기존 모두 Index 를 거쳐 바로 홈). */}
 
         {/* 개발자 로그인 (Local Env Only) */}
         {isLocal && (

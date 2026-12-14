@@ -46,7 +46,7 @@ TEAM_EMAIL_SHA16 = {
 BOT_EMAIL_DOMAINS = ('cloudtestlabaccounts.com',)
 BOT_EMAIL_RE = re.compile(r'^[a-z]+\.\d{5}@gmail\.com$')
 
-# 온보딩 퀘스트 전부 완료 판정 (routes/onboarding.py ONBOARDING_MISSIONS).
+# 온보딩 퀘스트(폐지) 전부 완료 판정 — 과거 기록 (app/constants/onboarding_quest.py).
 #  - v3(이슈 #25 2차, 순서 무관 7개): 7개 키를 모두 가짐
 #  - v1(선형 체인, ai_test 로 시작): 종료 미션 free_test 를 가짐
 MISSION_V3_KEYS = frozenset({'buy_book', 'plant_seed', 'care_farm', 'search_word',

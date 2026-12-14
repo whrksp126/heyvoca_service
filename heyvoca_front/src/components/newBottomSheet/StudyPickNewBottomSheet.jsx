@@ -35,9 +35,8 @@ import SheetOptionRow from './SheetOptionRow';
 /*
   이슈 #25 9차 — 항목 제목은 '농장 돌보기' / '새 씨앗 심기' / '밭 골라 돌보기', 부제는 학습 설명 한 줄.
   15차 — 부제에 개수를 적지 않는다(돌보기·심기 모두 고정 문구).
-  seedOnly: 아직 씨앗을 한 번도 안 심은 입문 사용자(plant_seed 미완료) — 새 씨앗 심기 외 항목은 잠금 표시.
 */
-export const StudyPickNewBottomSheet = ({ seedOnly = false } = {}) => {
+export const StudyPickNewBottomSheet = () => {
   "use memo";
 
   const navigate = useNavigate();
@@ -168,17 +167,10 @@ export const StudyPickNewBottomSheet = ({ seedOnly = false } = {}) => {
       key: 'book', title: '밭 골라 돌보기',
       desc: '단어장을 골라 원하는 방식으로 학습해요', count: bookCount, fadeWhenEmpty: true, run: pickBook,
     },
-  ].filter(Boolean)
-    // 씨앗을 아직 한 번도 안 심었으면 새 씨앗 심기만 열어 둔다(누르면 안내 토스트)
-    .map((o) => (seedOnly && o.key !== 'seed' ? { ...o, locked: true } : o));
+  ].filter(Boolean);
 
   const handleClick = async (option) => {
     if (busy) return;
-    if (option.locked) {
-      vibrate({ duration: 5 });
-      showToast('먼저 새 씨앗을 심어 보세요.');
-      return;
-    }
     primeSfx(); // 효과음 unlock 은 user gesture 동기 시점에만 걸린다(iOS WKWebView)
     vibrate({ duration: 5 });
     setBusy(true);
@@ -201,7 +193,6 @@ export const StudyPickNewBottomSheet = ({ seedOnly = false } = {}) => {
             desc={option.desc}
             danger={option.key === 'rotten' && option.count > 0}
             faded={!!option.fadeWhenEmpty && option.count <= 0}
-            locked={!!option.locked}
             onClick={() => handleClick(option)}
           />
         ))}

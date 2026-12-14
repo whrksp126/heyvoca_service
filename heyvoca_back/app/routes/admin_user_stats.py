@@ -33,6 +33,7 @@ from flask import jsonify, request
 from sqlalchemy import func
 
 from app import cache, db
+from app.constants.onboarding_quest import ONBOARDING_MISSIONS
 from app.models.models import (AdminExcludedEmail, CheckIn, User, UserDailyActivity, UserHasToken,
                                UserLifecycleEvent, UserOnboardingMission)
 from app.routes import admin_bp
@@ -347,11 +348,7 @@ def admin_user_stats_overview():
         retention.append(row)
 
     # 온보딩·입문 퀘스트(기간 내 가입자 기준)
-    try:
-        from app.routes.onboarding import ONBOARDING_MISSIONS
-        missions_def = sorted(ONBOARDING_MISSIONS, key=lambda m: m['order'])
-    except Exception:
-        missions_def = []
+    missions_def = sorted(ONBOARDING_MISSIONS, key=lambda m: m['order'])
     n_period = len(period_signups)
     quest_steps = []
     for m in missions_def:

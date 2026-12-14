@@ -426,11 +426,6 @@ def api_user_study_history():
     correct_cnt = int(data.get('correct_cnt') or 0)
     incorrect_cnt = int(data.get('incorrect_cnt') or 0)
     total_cnt = correct_cnt + incorrect_cnt
-    # 온보딩(가입 직후 첫 학습) 세션이면 업적(출석왕·노력왕·끈기왕)을 건너뛴다(이슈 #25 3차 QA).
-    # 보석도 붙이지 않는다(이슈 #25 6차 QA) — 온보딩 보상은 가입 보상 20개뿐이어야 게스트 결과 화면의
-    # '보석 20' 과 홈 잔액이 맞는다(출석 +1 이 붙어 21 이 됐다). 출석·데일리 미션 기록·경험치는 그대로.
-    is_onboarding = data.get('is_onboarding') is True
-
     user_id = UUID(g.user_id)
 
     # 1. 경험치 업데이트
@@ -478,16 +473,14 @@ def api_user_study_history():
     # 출석왕 업적 진행 + 보석 +1
     attendance_goal_complete, att_reward, att_badge, att_level = None, None, None, None
     if attend_newly:
-        if not is_onboarding:
-            attendance_goal_complete, att_reward, att_badge, att_level = update_user_goal('출석왕')
+        attendance_goal_complete, att_reward, att_badge, att_level = update_user_goal('출석왕')
         # 출석 보석 — 예전에는 원장 없이 잔액만 올려 GemLog 합계와 잔액이 어긋났다.
-        if not is_onboarding:
-            change_gem(user_id, 1, GemReason.ACHIEVEMENT, '출석 보상',
-                       source_type='attendance', user=user)
+        change_gem(user_id, 1, GemReason.ACHIEVEMENT, '출석 보상',
+                   source_type='attendance', user=user)
 
     # ── (c) 노력왕 (total_cnt > 0 이면 진행, 기존과 동일) ──
     effort_goal_complete, effort_goal_reward_count, effort_goal_badge_img, effort_goal_level = None, None, None, None
-    if total_cnt > 0 and not is_onboarding:
+    if total_cnt > 0:
         effort_goal_complete, effort_goal_reward_count, effort_goal_badge_img, effort_goal_level = update_user_goal('노력왕')
 
     # ── (d) 데일리 미션 판정 ────────────────────────────────
@@ -498,33 +491,12 @@ def api_user_study_history():
     daily_new_limit = user.daily_new_limit if user.daily_new_limit is not None else 20
     new_target = daily_new_limit if daily_new_limit > 0 else 0
 
-    # ── 온보딩 당일 예외 ────────────────────────────────────
-    # 온보딩 첫 학습은 분량이 **하루 목표와 무관하게 고정**이고(맛보기 14알), 고른 하루 목표는
-    # 내일부터 적용된다 — 온보딩 예고 화면이 그렇게 안내한다. 그런데 목표를 20·30알로 고르면
-    # 첫날 계획을 남김없이 끝내고도 신규 미달이 되어, 하라는 걸 다 한 날에 미션만 실패한다.
-    # 그래서 온보딩 세션이 있는 날은 '오늘 준 계획을 다 했는가'로만 본다.
-    #
-    # 복습 잔여도 같은 이유로 묻지 않는다. 이 계정의 단어는 방금 심은 것이 전부라,
-    # 여기서 잡히는 잔여는 마지막 답이 오답이라 FSRS 학습 단계가 몇 분 뒤로 잡아 둔 것뿐이고
-    # 그건 '오늘 못 끝낸 몫'이 아니다.
-    from app.models.models import UserStudySession
-    from app.services.study_day import logical_day_start_utc
-    onboarding_today = db.session.query(UserStudySession.id).filter(
-        UserStudySession.user_id == user_id,
-        UserStudySession.is_onboarding.is_(True),
-        UserStudySession.started_at >= logical_day_start_utc(),
-    ).first() is not None
-
     # 신규 충족: daily_new_limit > 0 → new_done >= limit, 0 → new_done > 0
-    if onboarding_today:
-        new_met = new_done > 0
-        review_met = True
-    else:
-        new_met = (new_done >= daily_new_limit) if daily_new_limit > 0 else (new_done > 0)
-        # 복습 충족은 홈 '오늘 할 일' 카드(시듦·돌봄 줄)와 같은 정의로 본다. 예전에는 추천 풀의
-        # overdue/today(4시 컷오프·글자밭/부패 혼재)를 써서, 카드는 전부 끝났는데 미션만
-        # 미완료로 남아 1주 불꽃 달력 '오늘'이 진한 칸이 되지 않았다.
-        review_met = (get_card_review_remaining(user_id) == 0)
+    new_met = (new_done >= daily_new_limit) if daily_new_limit > 0 else (new_done > 0)
+    # 복습 충족은 홈 '오늘 할 일' 카드(시듦·돌봄 줄)와 같은 정의로 본다. 예전에는 추천 풀의
+    # overdue/today(4시 컷오프·글자밭/부패 혼재)를 써서, 카드는 전부 끝났는데 미션만
+    # 미완료로 남아 1주 불꽃 달력 '오늘'이 진한 칸이 되지 않았다.
+    review_met = (get_card_review_remaining(user_id) == 0)
     mission_met = new_met and review_met
 
     # 이번 세션에 처음으로 미션을 달성한 경우만 처리
@@ -532,13 +504,12 @@ def api_user_study_history():
     if mission_met and not checkin.daily_mission_complete:
         mission_newly = True
         checkin.daily_mission_complete = True
-        if not is_onboarding:
-            change_gem(user_id, 1, GemReason.ACHIEVEMENT, '데일리 미션 완료 보상',
-                       source_type='daily_mission', user=user)
+        change_gem(user_id, 1, GemReason.ACHIEVEMENT, '데일리 미션 완료 보상',
+                   source_type='daily_mission', user=user)
 
     # ── (e) 끈기왕 (mission_newly일 때만 판정) ──────────────
     perseverance_goal_complete, perseverance_goal_reward_count, perseverance_goal_badge_img, perseverance_goal_level = None, None, None, None
-    if mission_newly and not is_onboarding:
+    if mission_newly:
         yesterday = today - timedelta(days=1)
         yesterday_checkin = (
             db.session.query(CheckIn)

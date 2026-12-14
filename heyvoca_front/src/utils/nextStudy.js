@@ -9,7 +9,6 @@
                                           단어 수가 바뀌었을 수 있어 count 는 지금 기준으로 다시 잰다.
     test   (학습 탭 자유 설정 테스트)   → 같은 단어장·단계·유형·개수로 새 문제(백엔드 추천을 새로 받는다).
     exam   (단어장 상세 자유 설정 테스트) → 위와 같다. 대상 단어장이 하나로 고정돼 있다.
-    today  (게스트 온보딩 맛보기)       → 없음. 결과 다음은 가입 흐름이다.
     plant  (새 씨앗 심기)              → 없음(위 isFreeTest와 같은 취급, StudyResult.jsx 참고).
                                           다음에 심을 단어는 홈 "오늘 할 일" 카드에서 다시 고른다.
 
@@ -89,8 +88,8 @@ const planQuick = (vocabularySheets) => {
  *   기본 AI 추천으로 대신 잇는다. 예전에는 이 경우 { available: false, reason: null } 이라
  *   "다음 학습" 자체가 조용히 사라졌다.
  */
-export const planNextStudy = ({ testType, isGuest, config, vocabularySheets }) => {
-  if (isGuest || !testType || testType === 'today') return { available: false, reason: null };
+export const planNextStudy = ({ testType, config, vocabularySheets }) => {
+  if (!testType || testType === 'today') return { available: false, reason: null };
 
   if (testType === 'quick') return planQuick(vocabularySheets);
 

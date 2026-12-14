@@ -1,12 +1,8 @@
 // src/pages/Index.jsx
 // 앱 초기 진입 스플래시 — 전체 초기 데이터 로딩 완료 후 홈으로 진입
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUser } from '../context/UserContext';
-import { trackEvent, getLoginMethod } from '../utils/analytics';
-import { migrateOnboardingApi } from '../api/study';
-import { pendingGuestMigration, clearGuest, buildMigrateBody } from '../utils/guestStorage';
-import { notifyOnboardingMigrated } from '../utils/studyDataEvents';
 import { useVocabulary } from '../context/VocabularyContext';
 import lottie from 'lottie-web';
 import animationData from '../assets/lottie/heyvoca logo-01.json';
@@ -16,7 +12,6 @@ import '../index.css';
 const GRACE_DELAY = 420; // 바가 100% 찬 뒤 네비게이트 전 대기(ms)
 const BROKEN_SESSION_DELAY = 1500; // 깨진 세션 감지 후 로그인 강제 이동(ms)
 const MIN_SPLASH_DURATION = 800; // 로그인 사용자 최소 스플래시 노출시간(ms)
-const MIGRATION_MAX_WAIT = 8000; // 게스트 온보딩 이전(migrate) 최대 대기(ms) — 초과 시 스플래시 정지 방지용 강제 진행
 
 const Index = () => {
   "use memo"; // React Compiler가 이 컴포넌트를 자동으로 최적화
@@ -30,8 +25,6 @@ const Index = () => {
     isUserProfileLoading,
     isAchievementCriteriaLoading,
     performLogout,
-    fetchUserProfile,
-    updateUserHistory,
   } = useUser();
 
   const {
@@ -47,13 +40,6 @@ const Index = () => {
   const [brokenSessionTriggered, setBrokenSessionTriggered] = useState(false);
   // 최소 스플래시 노출시간 경과 여부 (로그인 사용자 전용)
   const [minTimeElapsed, setMinTimeElapsed] = useState(false);
-  // 게스트 온보딩 이전(migrate) 정착 여부 — 게이트용.
-  //  - pending 게스트 데이터가 없으면(일반 로그인) 처음부터 true(대기할 것 없음).
-  //  - pending이 있으면 false로 시작해, migrate가 서버 저장(단어장+단어)을 끝낼 때까지
-  //    스플래시가 홈/온보딩으로 넘어가지 못하게 막는다. 반쯤 준비된 상태로 홈에 진입해
-  //    AI 추천이 단어 생성 전에 호출되는 레이스를 원천 차단.
-  const [migrationSettled, setMigrationSettled] = useState(() => !pendingGuestMigration());
-
   // --- 마운트 시 네이티브로 "웹 준비됨" 신호 전송 (1회, double rAF) ---
   // double rAF: 핑크 스플래시가 실제로 브라우저에 페인트된 뒤 신호를 보내
   // 네이티브 부트스플래시 해제 타이밍의 흰 화면 깜빡임을 방지한다.
@@ -125,12 +111,10 @@ const Index = () => {
   const doneCount = steps.filter(s => s.done).length;
   const totalSteps = steps.length;
 
-  // 비로그인이면 온보딩으로 (온보딩 안에 '이미 계정 있어요' → /login 경로 있음)
-  // 단, 게스트 온보딩을 마치고 로그인하러 온 경우(pending)만 곧장 /login으로 보낼 필요 없음 —
-  // 온보딩이 navigate('/login')로 직접 보내므로 여기선 항상 /onboarding.
+  // 비로그인이면 로그인 화면으로
   useEffect(() => {
     if (isLoginChecked && !isLogin) {
-      navigate('/onboarding');
+      navigate('/login', { replace: true });
     }
   }, [isLoginChecked, isLogin, navigate]);
 
@@ -144,103 +128,17 @@ const Index = () => {
     return () => clearTimeout(timer);
   }, [dataReady]);
 
-  // 게스트 온보딩 이전 — 로그인 후 프로필 로드 시 1회, pending 게스트 데이터를 서버로 이전.
-  // 멱등(서버 409) + fire-and-forget이라 네비게이트를 막지 않음.
-  const migratedRef = useRef(false);
-  useEffect(() => {
-    if (migratedRef.current) return;
-    if (!userProfile || !userProfile.id) return;
-    const pending = pendingGuestMigration();
-    if (!pending) return;
-    migratedRef.current = true;
-    migrateOnboardingApi(buildMigrateBody(pending)).then(async (res) => {
-      if (res?.code === 200) {
-        trackEvent('sign_up', { method: getLoginMethod() });
-        trackEvent('onboarding_complete');
-        // 온보딩 학습을 **정규 세션과 똑같이** 집계한다.
-        // /mainpage/user_study_history 가 XP · 출석 · 출석왕 · 노력왕 · 데일리 미션 · 끈기왕을
-        // 한 번에 처리하는 허브인데, 게스트 구간에서는 로그인이 없어 못 불렀다.
-        // migrate 가 학습 로그를 막 심어 놨으므로(신규 판정은 로그 기준) 지금 부르면
-        // 온보딩에서 한 학습이 그대로 오늘의 기록으로 잡힌다.
-        // 409(이미 온보딩 완료)는 앞선 시도에서 이미 처리된 것이라 건너뛴다.
-        const studied = res?.data?.studied ?? 0;
-        const correct = res?.data?.correct ?? 0;
-        //
-        // **끝날 때까지 기다린다.** 보석·XP·출석이 여기서 붙는데, 기다리지 않고 바로
-        // 아래에서 프로필을 다시 읽으면 지급 **전** 잔액이 캐시된다 — 실제로 홈 첫 화면의
-        // 보석이 1,000 으로 떠 있고 DB 에는 1,013 이 들어 있는 상태를 기기에서 확인했다.
-        //
-        // is_onboarding — 온보딩 학습은 업적(출석왕·노력왕·끈기왕)에 반영하지 않는다(이슈 #25 3차).
-        // 서버가 이 표시를 보고 업적만 건너뛰고 출석·데일리 미션·연속 학습 1일은 그대로 처리한다.
-        // 그래서 홈 첫 진입 업적 연출 대기열(heyvoca_pending_goal_overlay)도 더는 채우지 않는다.
-        if (studied > 0 && typeof updateUserHistory === 'function') {
-          await updateUserHistory({
-            correct_cnt: correct,
-            incorrect_cnt: Math.max(0, studied - correct),
-            is_onboarding: true,
-          }).catch(() => null); // 실패해도 온보딩 흐름은 계속
-        }
-      }
-      if (res?.code === 200 || res?.code === 409) {
-        clearGuest();
-        // migrate가 서버에서 username·레벨·단어장·onboarding_ver('1')를 세팅하지만,
-        // 로컬 userProfile은 아직 이 응답을 반영 전(onboarding_ver!=='1', username=null)이라
-        //  ① 아래 기본 네비게이트 이펙트가 /onboarding으로 되돌릴 수 있고
-        //  ② 홈/마이페이지가 stale 프로필을 읽어 닉네임이 '미설정'으로 보인다.
-        // 따라서 서버가 방금 세팅한 최신 프로필(닉네임·온보딩 상태)을 즉시 재조회한 뒤 홈으로 보낸다.
-        fetchUserProfile().catch(() => { /* 실패해도 흐름은 계속 — 다음 조회 시 갱신됨 */ });
-        // migrate가 방금 만든 온보딩 단어장(+단어)과 밭·오늘 요약을 프론트 캐시에 즉시 반영한다.
-        // 단어장(VocabularyContext)·홈 통계(StatsContext) 캐시는 **로그인되는 순간**(= migrate 전에)
-        // 한 번 채워진다. 다시 받지 않으면 단어장 탭이 비어 있고(당겨서 새로고침해야 보임, 이슈 #25),
-        // AI 추천이 "단어가 부족해요", 홈이 "아직 밭이 비어 있어요"가 된다.
-        // 각 Context 가 이 신호를 받아 스스로 재조회한다(Onboarding.jsx 로그인 완료 경로와 공용).
-        notifyOnboardingMigrated();
-        if (res?.code === 200) navigate('/home', { replace: true });
-      }
-      // migrate가 끝났으므로(성공/이미완료/기타응답) 스플래시 네비게이트 게이트를 연다.
-      // 이 시점엔 서버 저장(단어장+단어)이 완료돼 AI 추천이 곧바로 후보를 읽을 수 있다.
-      setMigrationSettled(true);
-    }).catch(() => {
-      // 실패해도 스플래시가 영원히 멈추지 않도록 게이트를 연다(로그인 흐름 계속).
-      setMigrationSettled(true);
-    });
-  }, [userProfile]);
-
-  // migrate 안전장치: pending이 있는데 프로필 미로딩·migrate 지연 등으로 오래 걸려도
-  // 스플래시가 무한정 멈추지 않도록 최대 대기(MIGRATION_MAX_WAIT) 후 강제로 게이트를 연다.
-  useEffect(() => {
-    if (migrationSettled) return;
-    const t = setTimeout(() => setMigrationSettled(true), MIGRATION_MAX_WAIT);
-    return () => clearTimeout(t);
-  }, [migrationSettled]);
-
   // graceDone + 최소 노출시간 경과 후 실제 네비게이트
   // minTimeElapsed: 로그인 사용자의 스플래시가 최소 800ms는 보이도록 보장
-  //
-  // 온보딩 완료 여부는 서버의 onboarding_ver로 판단한다(레거시 username==null 체크 아님):
-  //  - onboarding_ver === '1' : 새 온보딩(/onboarding)을 마친 사용자 → 홈으로.
-  //  - onboarding_ver !== '1' (null/undefined 포함) : 새 온보딩 진행 기록이 없는 사용자
-  //      (온보딩을 안 거치고 바로 로그인한 최초 로그인 유저 포함) → /onboarding으로 보내
-  //      새 온보딩을 진행시킨다. 이미 로그인 상태이므로 Onboarding.jsx가 마지막 auth 스텝을
-  //      건너뛰고 서버 migrate 후 홈으로 이어간다.
   useEffect(() => {
-    // migrationSettled: 게스트 온보딩 이전(단어장 서버 저장)이 끝나기 전엔 홈/온보딩으로
-    // 넘기지 않는다 — 반쯤 준비된 상태 진입으로 인한 AI 추천 레이스 방지.
-    if (!dataReady || !graceDone || !minTimeElapsed || !migrationSettled) return;
+    if (!dataReady || !graceDone || !minTimeElapsed) return;
     if (userProfile && userProfile.id) {
-      if (userProfile.onboarding_ver === '1') {
-        // 엣지 케이스: onboarding_ver는 '1'인데 username이 비어있는 경우(예: migrate 직후 로컬
-        // 캐시가 아직 최신화되지 않은 상태) — 온보딩을 다시 태우면 중복 경험이 되므로
-        // 온보딩 완료로 간주하고 홈으로 보낸다. 닉네임은 마이페이지(계정)에서 나중에 설정 가능.
-        // (개발 플래그 localStorage.hv2==='1' 이면 새 앱 v2 로 — 플래그가 없으면 기존 동작 그대로)
-        navigate(localStorage.getItem('hv2') === '1' ? '/v2' : '/home');
-      } else {
-        navigate('/onboarding');
-      }
+      // 개발 플래그 localStorage.hv2==='1' 이면 새 앱 v2 로 — 플래그가 없으면 기존 홈
+      navigate(localStorage.getItem('hv2') === '1' ? '/v2' : '/home');
     } else {
       navigate('/login');
     }
-  }, [dataReady, graceDone, minTimeElapsed, migrationSettled, userProfile, navigate]);
+  }, [dataReady, graceDone, minTimeElapsed, userProfile, navigate]);
 
   // 깨진 세션 가드: 로그인으로 표시됐으나 프로필 로드 완료 후 userProfile이 없는 경우
   useEffect(() => {
@@ -274,11 +172,6 @@ const Index = () => {
     // 비로그인 → /login 이동 중이므로 바를 약간만 채워 둠
     progress = 0.06;
     message = '로그인 상태를 확인하고 있어요';
-  } else if (dataReady && !migrationSettled) {
-    // 데이터는 다 불러왔지만 게스트 온보딩 이전(단어장 서버 저장)이 아직 진행 중 —
-    // 이 저장이 끝나야 홈으로 넘어가므로, 그 대기 상태를 사용자에게 알린다.
-    progress = 1;
-    message = '맞춤 단어장을 준비하는 중';
   } else if (dataReady) {
     progress = 1;
     message = '거의 다 됐어요';

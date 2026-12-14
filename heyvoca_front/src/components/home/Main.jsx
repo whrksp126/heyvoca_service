@@ -23,7 +23,7 @@
 //   나의 업적    → 마이페이지로 이관(mypage 시안 1절 "홈에 있던 업적을 여기로 옮기고")
 //   데일리 미션  → §7 "홈에는 진행 지표가 없다". 신규 n/m · 복습 n/m 이 정확히 그 지표였다
 //   출석체크     → §10 구조에 없다. 달력은 연속 학습 카드의 "N일 연속" 영역을 눌러 들어간다
-//   온보딩 배너  → §10 구조에 없다. 입문 퀘스트는 OnboardingQuestCard 가 맡는다(잠금 없음)
+//   온보딩 배너  → §10 구조에 없다
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
@@ -44,7 +44,6 @@ import StoreNewFullSheet from '../newfullsheet/StoreNewFullSheet';
 import { useNewBottomSheetActions } from '../../context/NewBottomSheetContext';
 import { NotifPermissionNewBottomSheet } from '../newBottomSheet/NotifPermissionNewBottomSheet';
 import { StudyPickNewBottomSheet } from '../newBottomSheet/StudyPickNewBottomSheet';
-import AchievementRewardOverlay from '../overlay/AchievementRewardOverlay';
 
 import HomeFieldGrid from './HomeFieldGrid';
 import { buildBookRow, isScriptBook } from '../vocabularySheets/VocaBookCard';
@@ -58,9 +57,7 @@ import FarmCta, {
 import TodayTasksCard from './TodayTasksCard';
 import { useStreakCard } from './StreakCard';
 import HomeFlameChip from '../streak/HomeFlameChip';
-import OnboardingQuestCard from './OnboardingQuestCard';
 import OutageRewardWatcher from '../rewards/OutageRewardWatcher'; // 2026-11-26 장애 사과 보상(오늘만)
-import { useOnboardingUnlock } from '../../context/OnboardingUnlockContext';
 
 /** 히어로 높이(지도 배경 히어로 h-[420px] 와 같은 값) — 밭 지도의 '보이는 창' 아래 끝 = CTA 위 */
 const HERO_HEIGHT = 420;
@@ -96,7 +93,7 @@ const Main = () => {
   "use memo"; // React Compiler가 이 컴포넌트를 자동으로 최적화
 
   const navigate = useNavigate();
-  const { userProfile, fetchUserCheckin, markGoalOverlayShown, learningLang } = useUser();
+  const { userProfile, fetchUserCheckin, learningLang } = useUser();
   // 실험실 "다른 언어 학습하기(베타)" — 켜져 있을 때만 왼쪽 위 언어 칩을 띄운다.
   // 이미 영어가 아닌 언어로 학습 중이면(플래그 조회 실패 등) 되돌아갈 길이 없어지지 않도록 항상 띄운다.
   const labFeatures = useLabFeatures();
@@ -114,15 +111,9 @@ const Main = () => {
   /*
     단어장별 밭(이슈 #25 6차) — 홈 히어로에 단어장마다 밭 하나씩 격자로 놓는다.
     학습장 단어장 목록(VocaBooksTab)과 같은 행 계산(buildBookRow)·같은 제외(글자 단어장)를 쓴다.
-    단어장이 0개면 밭을 아예 그리지 않는다 — 그 자리는 입문 퀘스트 카드다(아래 questInHero, 이슈 #25 10차).
+    단어장이 0개면 밭을 아예 그리지 않는다(아래 hasFieldMap).
   */
-  const { vocabularySheets, isVocaBooksLoading } = useVocabulary();
-  // 단어장 목록을 한 번이라도 받았는지 — 받기 전의 빈 배열을 '단어장 0개'로 읽지 않는다.
-  // (재조회 때 isVocaBooksLoading 이 다시 true 가 돼도 이미 아는 사실은 유지한다)
-  const [booksKnown, setBooksKnown] = useState(false);
-  useEffect(() => {
-    if (!isVocaBooksLoading) setBooksKnown(true);
-  }, [isVocaBooksLoading]);
+  const { vocabularySheets } = useVocabulary();
   const bookRows = useMemo(() => (vocabularySheets || [])
     .filter((book) => !isScriptBook(book))
     .map(buildBookRow), [vocabularySheets]);
@@ -137,35 +128,15 @@ const Main = () => {
   // (StudyPickNewBottomSheet)가 돌보기·산책·심기·단어장 학습을 고르게 한다. 심을 밭이 아예
   // 없는 EMPTY 상태만 서점으로 보낸다.
   //
-  // 이슈 #25 9차 — 문구는 퀘스트와 무관하게 항상 '농장 돌보기'.
-  //   단어장이 없거나 학습할 단어가 없으면(EMPTY) 예전처럼 서점으로 보낸다.
-  //   그 밖은 학습 고르기 시트. 아직 씨앗을 한 번도 안 심었으면(plant_seed 미완료) 시트에서
-  //   새 씨앗 심기 외 항목을 잠금으로 보인다.
-  const { unlock: questUnlock, legacy: questLegacy, missions: questMissions, questCardVisible } = useOnboardingUnlock();
-  const plantQuestPending = !questLegacy
-    && questMissions.some((m) => m.key === 'plant_seed' && !m.done);
-  // 이슈 #25 11차 — 퀘스트 v2 사용자는 첫 퀘스트(buy_book 서점에서 단어장 구매)를 끝내기 전까지
-  // 홈 주 버튼을 숨긴다. 첫 할 일은 퀘스트 카드의 「바로가기」 하나로 모은다. legacy 는 그대로.
-  const buyQuestPending = !!questUnlock && !questLegacy
-    && questMissions.some((m) => m.key === 'buy_book' && !m.done);
+  // 이슈 #25 9차 — 문구는 항상 '농장 돌보기'.
+  //   단어장이 없거나 학습할 단어가 없으면(EMPTY) 예전처럼 서점으로 보낸다. 그 밖은 학습 고르기 시트.
   const ctaInfo = useMemo(() => (
     homeState === HOME_STATES.EMPTY
       ? { label: '농장 돌보기', kind: 'store' }
       : { label: '농장 돌보기', kind: 'study' }
   ), [homeState]);
-  /*
-    단어장이 0개면 빈 밭 대신 히어로 그 자리에 입문 퀘스트를 놓는다(이슈 #25 9차 의도, 10차 수정).
-    9차 구현은 questInHero 일 때 본문에서 카드를 **빼기만** 하고 히어로에는 넣지 않았다 — 히어로는
-    여전히 FarmHero(한 장짜리 빈 밭)였다. 그래서 가입 직후(단어장 0개 · unlock-status legacy=false ·
-    buy_book 미완료 → questCardVisible=true) 퀘스트는 어디에도 없고 빈 밭만 보였다.
-    지금은 단어장 0개면 밭 그림을 아예 그리지 않고(QuestHero) 그 자리에 카드를 둔다.
-  */
-  const noBooks = bookRows.length === 0;
-  const questInHero = noBooks && questCardVisible;
-  // 퀘스트 상태를 아직 모름(unlock-status 전) — 카드 자리만 스켈레톤으로 잡아 둔다
-  const questPending = noBooks && booksKnown && !questUnlock;
-  // 단어장이 하나라도 있으면 밭 지도를 화면 전체 배경으로 깐다(없으면 밭 없는 퀘스트 히어로)
-  const hasFieldMap = !noBooks;
+  // 단어장이 하나라도 있으면 밭 지도를 화면 전체 배경으로 깐다(없으면 밭 없는 하늘 히어로)
+  const hasFieldMap = bookRows.length > 0;
 
   const gemCnt = farmOverview?.gem_cnt ?? userProfile?.gem_cnt ?? 0;
 
@@ -247,7 +218,7 @@ const Main = () => {
     feedKey: 0, evolveKey: 0, bump: 0,
   };
   /*
-    하단에 떠 있는 묶음(퀘스트 · 농장 돌보기 · 오늘 할 일)의 윗변을 재서, 밭 지도의 기본 시점이 그 위에
+    하단에 떠 있는 묶음(농장 돌보기 · 오늘 할 일)의 윗변을 재서, 밭 지도의 기본 시점이 그 위에
     들어오게 한다(focusBottom). 이동 창은 지도 아래 끝까지 열어 두어 카드에 가려진 밭도 끌어서 볼 수 있다.
   */
   const mapBoxRef = useRef(null);
@@ -289,38 +260,13 @@ const Main = () => {
   }, []);
 
   /*
-    ④ 온보딩→가입→로그인 후 홈 첫 진입 시 벌어지는 두 연출을 **순서대로만** 띄운다.
-      1) 업적 1레벨 오버레이(대기열) — pages/Index.jsx 가 migrate 직후 updateUserHistory 응답의
-         goals 를 localStorage 대기열에 담아 둔다. 여기서 읽는 즉시 지워 중복 소비를 막고,
-         AchievementRewardOverlay(학습 결과 업적 슬라이드와 같은 연출, 「확인」으로 닫힘)를 하나씩 await 하며 순차로 띄운다.
-      2) 알림 권한 바텀시트 — 온보딩 signup에서 세운 플래그. 원래 있던 700ms 지연 로직 그대로.
-    업적 오버레이가 다 끝난 뒤에 알림 시트를 열어야 한다 — 동시에 뜨면 오버레이가 시트를 덮는다.
+    ④ 홈 첫 진입 — 알림 권한 바텀시트(heyvoca_notif_prompt 플래그가 서 있을 때만).
   */
   useEffect(() => {
     if (!userProfile || !userProfile.id) return;
 
     let cancelled = false;
     let t = null;
-
-    const showPendingGoalOverlays = async () => {
-      let goals = null;
-      try {
-        const raw = localStorage.getItem('heyvoca_pending_goal_overlay');
-        if (raw) goals = JSON.parse(raw);
-      } catch (e) { goals = null; }
-      // 읽는 즉시 지운다 — 다시 마운트돼도 같은 업적을 또 띄우지 않게.
-      try { localStorage.removeItem('heyvoca_pending_goal_overlay'); } catch (e) { /* noop */ }
-
-      if (!Array.isArray(goals) || goals.length === 0) return;
-      if (!window.overlayContext?.showAwaitOverlay) return;
-
-      for (const goal of goals) {
-        if (cancelled) return;
-        // fetchUserCheckin이 같은 업적을 이미 띄웠으면 건너뛴다(UserContext markGoalOverlayShown 주석 참고)
-        if (typeof markGoalOverlayShown === 'function' && !markGoalOverlayShown(goal)) continue;
-        await window.overlayContext.showAwaitOverlay(AchievementRewardOverlay, { goal });
-      }
-    };
 
     const promptNotifPermission = () => {
       let pending = null;
@@ -338,9 +284,7 @@ const Main = () => {
       });
     };
 
-    showPendingGoalOverlays().then(() => {
-      if (!cancelled) promptNotifPermission();
-    });
+    promptNotifPermission();
 
     return () => { cancelled = true; if (t) clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -362,7 +306,7 @@ const Main = () => {
       return;
     }
     vibrate({ duration: 5 });
-    pushNewBottomSheet(StudyPickNewBottomSheet, { seedOnly: plantQuestPending }, { isBackdropClickClosable: true, isDragToCloseEnabled: true });
+    pushNewBottomSheet(StudyPickNewBottomSheet, {}, { isBackdropClickClosable: true, isDragToCloseEnabled: true });
   };
 
   /*
@@ -381,7 +325,7 @@ const Main = () => {
   */
 
   // 히어로 위에 뜨는 것들(보석 칩 · 학습 언어 칩 · 헤드라인 · 주 CTA) — 지도 배경 히어로와
-  // 단어장 0개 퀘스트 히어로가 같은 내용을 쓴다
+  // 단어장 0개 히어로가 같은 내용을 쓴다
   const heroOverlay = (
     <>
       {/* 보석 — 히어로 우측 상단에 떠 있는 칩(§6 · §10).
@@ -461,7 +405,7 @@ const Main = () => {
 
       {/* §7 주 CTA — 단어장 0개 히어로에서는 히어로 하단에 겹쳐 뜬다. 밭 지도가 있을 때는
           화면 하단 떠 있는 묶음(아래 floatingStack)으로 옮겨 '오늘 할 일' 카드 바로 위에 선다. */}
-      {!hasFieldMap && !buyQuestPending && <FarmCta label={ctaInfo.label} onClick={handleCtaClick} />}
+      {!hasFieldMap && <FarmCta label={ctaInfo.label} onClick={handleCtaClick} />}
     </>
   );
 
@@ -524,46 +468,36 @@ const Main = () => {
           </div>
         </div>
       ) : (
-        /* 단어장 0개 — 밭 그림 없이 하늘만 깔고, 헤드라인 아래 ~ CTA 위 자리에 입문 퀘스트 카드.
-           카드 높이만큼 히어로가 늘어난다(최소 420px). 단어장 목록을 받기 전·퀘스트 대상이 아니면 빈 자리 */
-        /* 이슈 #25 15차 — 주 버튼을 숨긴 동안(buyQuestPending)은 버튼 자리(pb 64px · 최소 높이 420px)도
-           비우지 않는다. 그 자리가 남아 카드 아래가 휑하게 떨어져 보였다 */
-        <div className={`
+        /* 단어장 0개 — 밭 그림 없이 하늘만 깔고 CTA 를 히어로 하단에 둔다 */
+        <div className="
           relative w-full flex-shrink-0 z-[1]
           bg-[linear-gradient(180deg,var(--farm-sky-100)_0%,var(--farm-sky-200)_32%,var(--farm-canvas)_100%)]
           px-[20px] pt-[max(170px,calc(var(--status-bar-height)+126px))]
-          ${buyQuestPending ? 'pb-[8px]' : 'min-h-[420px] pb-[64px]'}
-        `}>
-          {questInHero && <OnboardingQuestCard />}
-          {questPending && (
-            <div
-              aria-hidden
-              className="h-[300px] rounded-[12px] bg-[rgba(255,255,255,.55)] dark:bg-[rgba(36,36,36,.5)] border border-white/70 dark:border-white/[.06] animate-pulse"
-            />
-          )}
+          min-h-[420px] pb-[64px]
+        ">
           {heroOverlay}
         </div>
       )}
 
-      {/* 단어장 0개 — 예전 배치 그대로(히어로 안 퀘스트 카드 + 아래 본문). 밭이 없어 떠 있는 묶음을 쓰지 않는다. */}
+      {/* 단어장 0개 — 히어로 아래 본문. 밭이 없어 떠 있는 묶음을 쓰지 않는다. */}
       {!hasFieldMap && (
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.2 }}
-          className={`
+          className="
             relative z-[2] shrink-0
             flex flex-col gap-[12px]
-            px-[20px] ${buyQuestPending ? 'pt-[12px]' : 'pt-[30px]'}
+            px-[20px] pt-[30px]
             pb-[calc(84px+var(--safe-area-bottom))]
-          `}
+          "
         >
           <TodayTasksCard streakCard={streakCard} flameRef={flameChipRef} onFlameState={setFlameState} />
         </motion.div>
       )}
     </PullToRefresh>
 
-    {/* 밭 지도가 있을 때 — 하단(탭 바 바로 위)에 떠 있는 묶음: [퀘스트] · 농장 돌보기 · 오늘 할 일.
+    {/* 밭 지도가 있을 때 — 하단(탭 바 바로 위)에 떠 있는 묶음: 농장 돌보기 · 오늘 할 일.
         지도는 이 뒤에서 그대로 끌어 볼 수 있다(빈 곳은 pointer-events-none 으로 지도에 통과). */}
     {hasFieldMap && (
       <div
@@ -574,14 +508,9 @@ const Main = () => {
           flex flex-col gap-[10px] pointer-events-none
         "
       >
-        <div className="pointer-events-auto empty:hidden max-h-[40vh] overflow-y-auto">
-          <OnboardingQuestCard />
+        <div className="pointer-events-auto">
+          <FarmCta floating label={ctaInfo.label} onClick={handleCtaClick} />
         </div>
-        {!buyQuestPending && (
-          <div className="pointer-events-auto">
-            <FarmCta floating label={ctaInfo.label} onClick={handleCtaClick} />
-          </div>
-        )}
         <div className="pointer-events-auto empty:hidden">
           <TodayTasksCard streakCard={streakCard} flameRef={flameChipRef} onFlameState={setFlameState} />
         </div>

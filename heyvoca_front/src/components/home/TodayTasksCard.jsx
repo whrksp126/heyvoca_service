@@ -23,7 +23,6 @@ import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-mot
 import { Check, CaretRight } from '@phosphor-icons/react';
 import { useStats } from '../../context/StatsContext';
 import { useUser } from '../../context/UserContext';
-import { useOnboardingUnlock } from '../../context/OnboardingUnlockContext';
 import { vibrate } from '../../utils/osFunction';
 import { useNewFullSheetActions } from '../../context/NewFullSheetContext';
 import WordListSheet from '../farm/WordListSheet';
@@ -32,7 +31,7 @@ import { feel, SPRING, useCountUp } from '../../lib/feel';
 import StreakCardBody from '../streak/StreakCardView';
 import { CHIP_SPARKS } from '../streak/StreakChip';
 import {
-  useHomeScreenClear, isHomeScreenBusy, questPendingCount, questCelebrationMs,
+  useHomeScreenClear, isHomeScreenBusy,
   START_SETTLE_MS, START_RETRY_MS,
 } from './homeCelebrationGate';
 
@@ -202,8 +201,7 @@ const Row = ({ title, titleClassName, sub, expand, right, last, faded, checked, 
    - 처음 진입(기억 없음)·모션 줄이기 → 지금 상태를 기억만 하고 연출하지 않는다(새로고침도 같은 기억을 읽어 조용하다)
    - 날짜가 바뀐 기억은 '오늘 아무것도 안 본' 상태로 읽는다
    - 새로 완료된 줄은 렌더 중에 바로 계산해 첫 프레임부터 '아직 안 함' 모양으로 붙잡아 둔다(불꽃도 그만큼 작게)
-   - 시작 시점은 입문 퀘스트 카드와 같은 대기 조건(homeCelebrationGate) + 카드가 화면에 보일 때.
-     퀘스트 카드에 연출할 단계가 남아 있으면 그 연출이 끝난 뒤에 시작한다(퀘스트 먼저)
+   - 시작 시점은 homeCelebrationGate 의 대기 조건 + 카드가 화면에 보일 때
    - 기억은 연출을 시작할 때 갱신한다 — 그 전에 화면을 떠나면 다음에 다시 연출한다 */
 const SEEN_KEY_PREFIX = 'heyvoca_today_seen_';
 const CHECK_STEP_MS = 640; // 줄 하나의 체크 → 불티 비행 → 도착까지
@@ -273,13 +271,11 @@ const flameLevelOf = ({ done, total, serverStatus }) => {
  *   아래   1주 줄(기존 그림 자산, 오늘 칸은 불꽃 단계와 같이 움직인다) — 멈춤 알림 · 다시 잇기 도전은 그 자리를 대신한다
  * registerStreakRefresh — 홈 당겨서 새로고침 때 /farm/streak 도 같이 다시 받게 재조회 함수를 넘긴다.
  */
-// React Compiler("use memo")는 쓰지 않는다 — 퀘스트 대기 판정을 렌더 중 ref 에 적어 두는 자리가 있어서다.
 const TodayTasksCard = ({ streakCard, flameRef, onFlameState } = {}) => {
 
   const { todayTasks, todayChanges } = useStats();
   const { pushNewFullSheet } = useNewFullSheetActions();
   const { userProfile } = useUser();
-  const { missions, questCardVisible, pendingMissionRewards } = useOnboardingUnlock();
   const {
     streak, weekCells, onOpenRecord, onOpenPaused, onStartEarnBack, startingEarnBack,
   } = streakCard;
@@ -438,14 +434,7 @@ const TodayTasksCard = ({ streakCard, flameRef, onFlameState } = {}) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, playing, pendingSig, todayDate, doneSig, todayLit, storageKey]);
 
-  // 퀘스트 카드가 연출할 단계 — 렌더 때 보이면 기억해 둔다(그 카드가 먼저 시작해 기억을 지워도 기다리게)
-  const questRef = useRef({ n: 0, at: 0 });
-  const questN = questPendingCount(userId, missions, questCardVisible);
-  if (questN > 0) questRef.current = { n: questN, at: Date.now() };
-  const questArgsRef = useRef({ missions, questCardVisible });
-  questArgsRef.current = { missions, questCardVisible };
-
-  const screenClear = useHomeScreenClear({ rewardsPending: (pendingMissionRewards?.length ?? 0) > 0 });
+  const screenClear = useHomeScreenClear();
 
   // ── 보이는 모양 — 연출 대상은 자기 차례 전까지 '아직 안 함' ─────────────
   const holdRows = playing ? playing.rows : newlyRows;
@@ -473,23 +462,13 @@ const TodayTasksCard = ({ streakCard, flameRef, onFlameState } = {}) => {
     if (playing || !pendingSig || !screenClear || !inView || !storageKey) return undefined;
     let t = 0;
     const tryStart = () => {
-      const { missions: ms, questCardVisible: qv } = questArgsRef.current;
-      const n = questPendingCount(userId, ms, qv);
-      if (n > 0) {
-        questRef.current = { n, at: Date.now() };
-        t = setTimeout(tryStart, START_RETRY_MS);
-        return;
-      }
-      const q = questRef.current;
-      const questUntil = q.n > 0 ? q.at + START_SETTLE_MS + questCelebrationMs(q.n) : 0;
       // 불티가 날아갈 상단 불꽃 칩이 화면 안에 있어야 시작한다(스크롤을 내려 칩이 안 보이면 올라올 때까지 기다린다)
       const chipRect = flameRef?.current?.getBoundingClientRect?.();
       const chipVisible = !!chipRect && chipRect.bottom > 24 && chipRect.top < window.innerHeight - 24;
-      if (Date.now() < questUntil || isHomeScreenBusy() || !chipVisible) {
+      if (isHomeScreenBusy() || !chipVisible) {
         t = setTimeout(tryStart, START_RETRY_MS);
         return;
       }
-      questRef.current = { n: 0, at: 0 };
       const [rowsPart, litPart] = pendingSig.split('|');
       const rows = rowsPart ? rowsPart.split(',') : [];
       const snapshot = { d: todayDate, done: doneKeys, lit: todayLit };

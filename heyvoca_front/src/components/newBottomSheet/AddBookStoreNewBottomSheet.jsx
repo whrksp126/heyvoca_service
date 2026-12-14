@@ -3,7 +3,6 @@ import { useNewBottomSheetActions } from '../../context/NewBottomSheetContext';
 import { useUser } from '../../context/UserContext';
 import { useVocabulary } from '../../context/VocabularyContext';
 import { useStats } from '../../context/StatsContext';
-import { useOnboardingUnlock } from '../../context/OnboardingUnlockContext';
 import { vibrate } from '../../utils/osFunction';
 import {
   StorePurchaseResultNewBottomSheet, PurchaseResultBody, ResultEm,
@@ -36,7 +35,6 @@ export const AddBookStoreNewBottomSheet = ({ bookStoreVocabularySheet }) => {
   const { popNewBottomSheet, openNewBottomSheet } = useNewBottomSheetActions();
   const { userProfile, setUserProfile } = useUser();
   const { refreshStats } = useStats();
-  const { refreshUnlock } = useOnboardingUnlock();
 
   // confirm → loading → (성공: 결과 시트로 교체) | short | error
   const [status, setStatus] = useState('confirm');
@@ -84,8 +82,6 @@ export const AddBookStoreNewBottomSheet = ({ bookStoreVocabularySheet }) => {
       if (cost > 0 && newBook?.gemCnt !== undefined) {
         setUserProfile((prev) => ({ ...prev, gem_cnt: Number(newBook.gemCnt) }));
       }
-      // 온보딩 미션(M3: 서점 단어장 담기)은 백엔드 훅이 완료 처리한다 — 최신 상태만 재조회.
-      refreshUnlock();
       // 밭에 씨앗이 늘었다. 홈·마이 통계 캐시를 조용히 맞춘다.
       refreshStats?.();
       // 후속 QA — 방금 산 단어장의 notOwnedCount 가 상점 목록에 굳어 있으면 산 직후에도

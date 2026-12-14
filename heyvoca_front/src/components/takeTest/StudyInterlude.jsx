@@ -21,11 +21,7 @@ export const PHASE_INTERLUDE_MS = 1500;
 export const COMPLETE_CUT_MS = 1200;
 
 // 구간 안내 문구 — Main.jsx 의 phaseStart 표식과 1:1.
-// trial·practice 는 게스트 온보딩 수준 맞춤 학습(이슈 #25) 1부·2부 — 3부는 retry 를 그대로 쓴다.
-// (4차부터 trial 은 쓰지 않는다 — 온보딩 '체험 밭' 장면이 대신한다. 구 저장 세션 호환으로 문구만 둔다.)
 export const PHASE_COPY = {
-  trial: { title: '문제 유형을 하나씩 체험해요', sub: '아주 쉬운 단어부터 시작해요' },
-  practice: { title: '배운 단어로 실전 연습해요', sub: '같은 단어를 다른 문제로 풀어요' },
   sentence: { title: '실전 문장으로 학습해봐요', sub: '배운 단어를 문장 속에서 써봐요' },
   retry: { title: '틀린 문제를 복습해봐요', sub: '다시 풀면 더 오래 기억해요' },
   // 새 씨앗 심기 사전 테스트(이슈 #25 12차) — 세션 맨 앞 / 사전 테스트가 끝나고 학습이 시작될 때
@@ -213,7 +209,7 @@ export const ComboInterlude = ({ n, milestone = COMBO_MILESTONE_STEP, onDone, du
 };
 
 /**
- * @param {'sentence'|'retry'|'trial'|'practice'|'pretest'|'plantLearn'} kind 구간 종류 — 가벼운 큐('select') 사용
+ * @param {'sentence'|'retry'|'pretest'|'plantLearn'} kind 구간 종류 — 가벼운 큐('select') 사용
  * @param {string} [sub] 보조 문구 덮어쓰기(심기 학습 구간의 '모르는 단어 N개' 등)
  */
 export const PhaseInterlude = ({ kind = 'sentence', sub, onDone, durationMs = PHASE_INTERLUDE_MS }) => {

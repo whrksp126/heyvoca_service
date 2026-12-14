@@ -448,5 +448,4 @@ def _build_result(user_id, state, farm):
         'gem': {'before': state['gem_before'], 'after': gem_after},
         'rewards': state['rewards'],
         'achievements': history.get('goals') or [],
-        'quest': (state.get('finish') or {}).get('onboarding_mission'),
     }

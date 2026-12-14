@@ -691,37 +691,6 @@ def test_parallel_chunks_same_word(app, users, monkeypatch):
 
 
 # ──────────────────────────────────────────────────────────────
-# 10. 온보딩 make_book — 미션·보석·보상 단어장이 한 커밋 (중간 커밋 부분 반영)
-# ──────────────────────────────────────────────────────────────
-
-def test_make_book_reward_is_atomic(app, users, monkeypatch):
-    from app import db
-    from app.models.models import GemLog, User, UserOnboardingMission, UserVocaBook
-    from app.routes import onboarding
-    uid = users(gem=10)
-
-    def boom():
-        raise RuntimeError('보상 단어장 생성 실패 흉내')
-
-    monkeypatch.setattr(onboarding, 'get_dict_lang', boom)
-    with app.app_context():
-        try:
-            onboarding.complete_onboarding_mission(uid, 'make_book')
-        except RuntimeError:
-            pass
-        finally:
-            db.session.remove()
-        missions = db.session.query(UserOnboardingMission).filter(
-            UserOnboardingMission.user_id == uid).count()
-        gem = db.session.query(User.gem_cnt).filter(User.id == uid).scalar()
-        logs = db.session.query(GemLog).filter(GemLog.user_id == uid).count()
-        books = db.session.query(UserVocaBook).filter(UserVocaBook.user_id == uid).count()
-    # 전부 반영되거나 전부 빠져야 한다 — 미션·보석만 남고 보상 단어장이 빠지면 다시 받을 길이 없다
-    assert (missions, logs, books) in ((0, 0, 0), (1, 1, 1)), (missions, logs, books)
-    assert gem == (10 if missions == 0 else 10 + onboarding.ONBOARDING_MISSION_BY_KEY['make_book']['reward_gem'])
-
-
-# ──────────────────────────────────────────────────────────────
 # 11. 탈퇴 — User 를 첫 문장으로 잠그고(초대받은 사람 포함) 한 트랜잭션
 # ──────────────────────────────────────────────────────────────
 

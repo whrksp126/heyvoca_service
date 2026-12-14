@@ -13,8 +13,6 @@ import postMessageManager from '../../utils/postMessageManager';
 import { collectStudyTexts, prepareTtsWithProgress } from '../../api/tts';
 import ProgressSplash from '../common/ProgressSplash';
 import { useNewBottomSheetActions } from '../../context/NewBottomSheetContext';
-import { useOnboardingUnlock } from '../../context/OnboardingUnlockContext';
-import { useUser } from '../../context/UserContext';
 import { haptic, Pressable } from '../../lib/feel';
 import { AppHistory } from '../../utils/appHistory';
 import { stripTags } from '../../plugins/questionTypes/highlightMarker';
@@ -123,10 +121,6 @@ const StudyMain = ({ words }) => {
 
   const navigate = useNavigate();
   const { pushNewBottomSheet, pushAwaitNewBottomSheet } = useNewBottomSheetActions();
-  const { completeMission } = useOnboardingUnlock();
-  const { isLogin } = useUser();
-  // 온보딩 M5(집중 반복 학습) 완료 신호는 세션당 1회만 — 중복 클릭 등으로 인한 불필요 호출 방지.
-  const missionSignaledRef = useRef(false);
 
   const reducedMotion = useReducedMotion();
 
@@ -532,12 +526,6 @@ const StudyMain = ({ words }) => {
     stopPlayback();
     haptic('success');
 
-    // 온보딩 M5(집중 반복 학습) 완료 신호 — 로그인 사용자에서만, 세션당 1회.
-    // /study 경로는 로그인 사용자만 도달(게스트 온보딩 체험은 /take-test guestMode 흐름 별도).
-    if (isLogin && !missionSignaledRef.current) {
-      missionSignaledRef.current = true;
-      completeMission('focus_study');
-    }
     navigate(-1);
   };
 

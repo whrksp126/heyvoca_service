@@ -21,15 +21,7 @@ import { AppHistory } from '../utils/appHistory';
 import { getStudyRecommend, finishStudySession, predictReviews, logStudyQuestion } from '../api/study';
 import { warmTts, collectTestTexts, collectTestFullTexts, prepareTtsWithProgress } from '../api/tts';
 import ProgressSplash from '../components/common/ProgressSplash';
-import { useUser } from '../context/UserContext';
-import { useOnboardingUnlock } from '../context/OnboardingUnlockContext';
 import { saveStudyConfig, loadStudyConfig } from '../utils/nextStudy';
-import { getGuestTrial, clearGuestTrial, patchGuest } from '../utils/guestStorage';
-import {
-  loadSession as loadPlacementSession, saveSession as savePlacementSession, clearSession as clearPlacementSession,
-  advance as advancePlacement, currentQuestion as currentPlacementQuestion, summarize as summarizePlacement,
-  plannedProgressUnits, progressOf as placementProgressOf, gradeVirtualFarm, resultWords as resultWordsPlacement, fieldWords,
-} from '../utils/onboardingPlacement';
 import { getPendingReplantIds } from '../utils/replantPending';
 import { beginStudySession } from '../utils/studySessionGuard';
 import { wordsOverlap } from '../utils/meaningConcept';
@@ -59,53 +51,13 @@ const isRecommendedModeData = (data) =>
 const TakeTest = () => {
   "use memo"; // React Compiler가 이 컴포넌트를 자동으로 최적화
 
-  const { state: rawState } = useLocation();
-  const { isLogin } = useUser();
-  // 기기 WebView에서 navigate state가 유실돼도 맛보기가 게스트로 뜨도록 localStorage에서 복원.
-  const [pendingGuestTrial] = useState(() => getGuestTrial());
-  // 온보딩 수준 맞춤 학습(이슈 #25) — 진행 상태는 utils/onboardingPlacement 세션(localStorage)이 정본이다.
-  const [placementSession] = useState(() => (!isLogin ? loadPlacementSession() : null));
-  const state = rawState || (
-    placementSession && !placementSession.done
-      ? { testType: 'today', guestMode: true, placement: true }
-      : !isLogin && Array.isArray(pendingGuestTrial) && pendingGuestTrial.length > 0
-        ? { testType: 'today', guestMode: true, guestQuestions: pendingGuestTrial }
-        : rawState
-  );
-  const isPlacement = !!state?.guestMode && !!state?.placement;
+  const { state } = useLocation();
   useEffect(() => {
-    trackEvent('study_start', { test_type: state?.testType || 'unknown', is_guest: !!state?.guestMode, is_placement: isPlacement });
+    trackEvent('study_start', { test_type: state?.testType || 'unknown' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const placementRef = useRef(isPlacement ? (placementSession ?? loadPlacementSession()) : null);
-  // 다음 문제 공급자 — 방금 끝난 문제의 결과로 θ 를 갱신하고 다음 문제를 만든다(Main.jsx questionSupplier).
-  // 듣기 일시 중단(utils/listeningSkip) 중이면 공급자가 낸 듣기 문제도 일반 유형으로 — 공급자 세션은 문제를 답할 때마다
-  // 하나씩 만들어 붙이므로, Main.jsx handleSkipListening 이 큐에 있던 문제만 바꿔서는 다음 문제·복습 문제가 계속 듣기로
-  // 나왔다(작업 #31 신고). 지금 계획엔 듣기 유형이 없지만 구세션·복습 사본을 위해 남긴다.
-  const skipListeningOf = (q) => {
-    if (!q || !isListeningSkipActive()) return q;
-    const t = mapSkippedQuestionType(q.questionType);
-    return t === q.questionType ? q : { ...q, questionType: t };
-  };
-  const placementSupplier = (answered) => {
-    const s = placementRef.current;
-    if (!s) return null;
-    const q = skipListeningOf(advancePlacement(s, answered));
-    savePlacementSession(s);
-    if (q) warmTts(collectTestTexts([q]));
-    return q;
-  };
-  // 체험 밭 가상 농장(이슈 #25 4차) — 채점마다 그 단어 가상 작물을 바꾸고 상태 바 payload 를 돌려준다(Main.jsx virtualFarm).
-  const placementVirtualFarm = (vocaId, correct, key) => {
-    const s = placementRef.current;
-    if (!s) return null;
-    const payload = gradeVirtualFarm(s, vocaId, correct, key);
-    savePlacementSession(s);
-    return payload;
-  };
   const { isRecentStudyLoading, isVocabularySheetsLoading, vocabularySheets, recentStudy, updateRecentStudy, updateVocabularySheetServer, updateRecentStudyServer, updateRecentStudyState, fetchVocabularySheets, userDictionary } = useVocabulary();
   const { pushAwaitNewBottomSheet } = useNewBottomSheetActions();
-  const { completeMission } = useOnboardingUnlock();
   const [testQuestions, setTestQuestions] = useState([]);
   const [isTestQuestionsSetting, setIsTestQuestionsSetting] = useState(true);
   // TTS 사전 캐싱(발음 준비) 게이트 — 준비가 끝나기 전엔 학습 화면 대신 준비 스플래시를 보여준다.
@@ -178,7 +130,7 @@ const TakeTest = () => {
     return completeCutRef.current;
   };
 
-  // 이 화면이 떠 있는 동안(게스트 맛보기 포함) "학습 세션 활성" 상태를 전역에 알린다.
+  // 이 화면이 떠 있는 동안 "학습 세션 활성" 상태를 전역에 알린다.
   // buildVersion.js가 이 신호를 보고 백그라운드 복귀 시 페이지를 reload하지 않도록 막는다
   // (reload가 학습 도중 발생하면 진행 중이던 슬라이드가 초기화되고, 재출제 로깅 ref가 리셋되며
   //  /study/log가 중복 전송돼 암기 게이지가 과다 상승하는 문제로 이어졌다).
@@ -930,67 +882,7 @@ const TakeTest = () => {
     }).catch(() => { /* 예측 실패 시 기존 낙관적 추정으로 폴백 */ });
   };
 
-  // 게스트 맛보기 모드 — 로컬 문제 배열로 실제 UI 재사용 (추천/세션/로깅 없음)
-  const isGuestMode = !!state?.guestMode;
-
   useEffect(() => {
-    if (!isGuestMode) return;
-    if (isPlacement) {
-      // 세션이 없으면(저장소 비움 등) 온보딩 소개 화면으로 돌아가 다시 시작한다.
-      const s = placementRef.current;
-      const first = s ? skipListeningOf(currentPlacementQuestion(s)) : null;
-      if (!first) {
-        navigate('/onboarding', { state: { step: 'intro' }, replace: true });
-        return;
-      }
-      savePlacementSession(s);
-      setTestQuestions([first]);
-      setProgressIndex(0);
-      studySessionRef.current = null;
-      loggedVocaIdsRef.current = new Set();
-      retryCountMapRef.current = new Map();
-      passedVocaIdsRef.current = new Set();
-      cardRetryEnqueuedRef.current = new Set();
-      totalUniqueVocaCountRef.current = plannedProgressUnits();
-      setIsTestQuestionsSetting(false);
-      // 풀 단어 발음을 미리 데운다(듣기 문제는 어느 단어가 나올지 답에 따라 정해진다).
-      warmTts([
-        ...collectTestTexts([first]),
-        ...(s.pool || []).map((p) => ({ text: p.origin, language: 'en' })),
-      ]);
-      return;
-    }
-    const gq = Array.isArray(state.guestQuestions) ? state.guestQuestions : [];
-    setTestQuestions(gq);
-    setProgressIndex(0);
-    studySessionRef.current = null;            // 세션 없음 → 로깅/finish 자동 스킵
-    loggedVocaIdsRef.current = new Set();
-    retryCountMapRef.current = new Map();
-    passedVocaIdsRef.current = new Set();
-    cardRetryEnqueuedRef.current = new Set();
-    // 진행률 분모: 고유 단어 수 (카드매치 세트는 words 개별 단어를 카운트)
-    {
-      const uniqueIds = new Set();
-      for (const q of gq) {
-        if (Array.isArray(q.words)) {
-          q.words.forEach((w) => { if (w.id != null) uniqueIds.add(w.id); });
-        } else {
-          const id = q.vocaIndexId ?? q.id;
-          if (id != null) uniqueIds.add(id);
-        }
-      }
-      totalUniqueVocaCountRef.current = uniqueIds.size || gq.length;
-    }
-    setIsTestQuestionsSetting(false);
-    // 게스트 온보딩 TTS 사전 캐싱 — 로그인 경로(warmSession)와 동일하게 문제 단어들을 prefetch.
-    // 캐시 미스 단어의 /tts/resolve가 404라 소리가 안 나는 이슈 대응 배선(백엔드가 게스트 온보딩
-    // 단어 TTS 생성/허용을 지원해야 실제로 재생됨 — 미지원 시에도 prefetch 자체는 안전한 fire-and-forget).
-    warmTts(collectTestTexts(gq));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isGuestMode]);
-
-  useEffect(() => {
-    if (isGuestMode) return; // 게스트는 위 전용 이펙트에서 처리
     // 마운트당 1회만 초기화 — 이미 초기화를 마쳤다면 loading 플래그가 다시 토글돼도
     // (백그라운드 복귀로 인한 재조회 포함) 진행 중인 세션 상태를 재조회 결과로 덮어쓰지 않는다.
     if (hasInitializedTestRef.current) return;
@@ -1207,16 +1099,6 @@ const TakeTest = () => {
 
   // 학습 종료 확인 및 네비게이션 함수
   const handleStopLearning = async () => {
-    // 게스트 첫 학습: 확인 바텀시트 없이 온보딩 소개 화면으로 복귀 —
-    // 중간에 그만둔 것이므로 다시 시작할 수 있는 자리로 되돌린다
-    if (isGuestMode) {
-      clearGuestTrial();
-      clearPlacementSession();
-      // 수준 맞춤 학습(체험 밭)에서 그만두면 체험 밭 장면으로 — 처음 소개부터 다시 보지 않게
-      navigate('/onboarding', { state: { step: 'intro', scene: isPlacement ? 'field' : undefined }, replace: true });
-      return;
-    }
-
     // 1. 이미 바텀시트가 열려있는지 확인 (중복 실행 방지)
     if (window.newBottomSheetContext && window.newBottomSheetContext.stack.length > 0) {
       window.newBottomSheetContext.popNewBottomSheet();
@@ -1313,77 +1195,6 @@ const TakeTest = () => {
         && (recentStudy?.[state.testType]?.session_id ?? null) !== (state.data?.sessionId ?? null)) return;
       if (recentStudy && recentStudy[state.testType] && recentStudy[state.testType].status === "end") {
         const completeCut = getCompleteCut();
-        // 게스트 맛보기 종료 → 서버 동기화 없이 답안만 챙겨 온보딩 보상으로
-        if (isGuestMode && isPlacement) {
-          // 수준 맞춤 학습 끝 — θ·답 기록(1·2부 첫 시도)을 게스트 데이터에 남기고 결과 화면으로.
-          const sum = summarizePlacement(placementRef.current || {});
-          // flow·placement 가 '학습 완료' 표시 — utils/guestStorage pendingGuestMigration 이 이걸로 v2 게스트를 알아본다.
-          patchGuest({ flow: 'v2', answers: sum.answers, theta: sum.theta, placement: { asked: sum.asked, correct: sum.correct } });
-          // 결과는 실제 학습 결과 화면(StudyResult)과 같은 슬라이드 흐름으로(이슈 #25 4차 후속) —
-          // 목록은 1부에서 만난 단어마다 한 줄(첫 시도 정오답, 세션에서 만든다 — 새로고침해도 빠지지 않게),
-          // 밭 성장 슬라이드·작물 그림은 체험 밭 가상 작물의 학습 전/후(field)로 그린다.
-          const ses = placementRef.current || {};
-          const p1 = resultWordsPlacement(ses);
-          const field = { words: fieldWords(ses), start: fieldWords(ses, { start: true }) };
-          clearPlacementSession();
-          await completeCut.promise;
-          navigate('/take-test/result', {
-            state: {
-              testQuestions: p1,
-              testType: state.testType,
-              guestMode: true,
-              placement: { theta: sum.theta, asked: sum.asked, correct: sum.correct, field },
-            },
-            replace: true,
-          });
-          return;
-        }
-        if (isGuestMode) {
-          /*
-            단어별 **마지막** 정오답을 보낸다.
-
-            예전에는 `if (q.isRetry) return;` 으로 재출제를 통째로 빼고 첫 시도만 보냈다.
-            그러면 틀렸다가 맞힌 단어가 `correct: false` 로 가서 가입 시 심기지 않는데,
-            정작 온보딩은 "맞힐 때까지 뒤에서 다시 물어봐요"라고 약속하고
-            결과 화면은 "14개를 씨앗으로 심었어요"라고 센다 — 셋이 서로 어긋났다.
-            맞힐 때까지 물어보는 화면이라면 맞힌 것으로 보내는 게 맞다.
-
-            (정규 학습의 재출제는 여전히 성장으로 치지 않는다. 그쪽은 서버가 세션 로그로
-             독립 회상 여부를 판정한다 — 기획 5.2. 여기는 로그가 없는 맛보기 구간이다.)
-          */
-          const byId = new Map();
-          const putAns = (id, correct) => {
-            if (id == null || correct == null) return;   // 아직 안 푼 문항은 덮지 않는다
-            byId.set(id, !!correct);
-          };
-          testQuestions.forEach((q) => {
-            if (Array.isArray(q.words)) {
-              // 카드매치 세트 — 단어별 정오답
-              q.words.forEach((w) => putAns(w.vocaIndexId ?? w.id, w.isCorrect));
-            } else {
-              putAns(q.vocaIndexId ?? q.id, q.isCorrect);
-            }
-          });
-          const answers = [...byId].map(([voca_id, correct]) => ({ voca_id, correct }));
-          patchGuest({ answers });   // 가입 후 migrate가 읽음
-          clearGuestTrial();
-          // 결과는 실제 StudyResult 화면을 그대로 재사용 (재출제 제외, 고유 단어 기준)
-          const seenIds = new Set();
-          const resultQuestions = testQuestions.filter((q) => {
-            if (q.isRetry) return false;
-            if (Array.isArray(q.words)) return true;
-            const id = q.vocaIndexId ?? q.id;
-            if (seenIds.has(id)) return false;
-            seenIds.add(id);
-            return true;
-          });
-          await completeCut.promise;
-          navigate('/take-test/result', {
-            state: { testQuestions: resultQuestions, testType: state.testType, guestMode: true },
-            replace: true,
-          });
-          return;
-        }
         // plant(새 씨앗 심기)·script(글자 학습) — 문제마다 /study/log를 보내지 않았다(Main.jsx isMultiStepMode). 세션이
         // 끝난 지금, 단어당 1회씩 일괄 전송한다. isCorrect = 그 단어가 세션 안 모든 문제를
         // 첫 시도에 맞혔는지(plantAttemptsRef가 Main.jsx에서 이미 AND로 접어 둔 값).
@@ -1440,16 +1251,6 @@ const TakeTest = () => {
         if (studySessionRef?.current) {
           finishStudyP = finishStudySession(studySessionRef.current)
             .catch(e => console.warn('[FSRS] finishStudySession 실패:', e));
-        }
-        // 입문 퀘스트(이슈 #25 2차) — 학습 화면의 프론트 신호는 focus_study(집중 반복 듣기)와
-        // free_test(자유 설정 테스트: 단어장 고르기 'exam'·학습하기 화면 'test').
-        // plant_seed(심기)·care_farm(복습)은 서버가 학습 저장 시점에 감지하고, 결과 화면을
-        // 벗어날 때 OnboardingMissionRewardWatcher 가 refreshUnlock 으로 반영·보상 연출한다.
-        // 게스트/맛보기(today)는 위에서 이미 return됨.
-        if (state.testType === 'study') {
-          completeMission('focus_study');
-        } else if (state.testType === 'exam' || state.testType === 'test') {
-          completeMission('free_test');
         }
         await updateVocabularySheetAndRecentStudyData();
         // 글자 "배우기"(learn·practice)는 결과 화면 없이 바로 마친다(2026-10-25 QA 4차) — 새 글자를
@@ -1541,9 +1342,7 @@ const TakeTest = () => {
   };
 
   if (isTestQuestionsSetting || isPreparingTts) {
-    // 게스트 맛보기는 기존처럼 빈 화면으로 빠르게 진입(준비 스플래시 미사용).
-    if (isGuestMode) return null;
-    // 로그인 학습: 로그인 스플래시와 동일한 프로그래스 화면으로 준비 상태를 보여준다.
+    // 로그인 스플래시와 동일한 프로그래스 화면으로 준비 상태를 보여준다.
     // 상황에 무관한 범용 문구 사용(발음/데이터 등 단계 노출 안 함).
     const message = '학습을 준비하는 중';
     const prog = isPreparingTts ? prepareProgress : 0.06;
@@ -1574,7 +1373,7 @@ const TakeTest = () => {
               ? 'multipleChoiceDiagnosis'
               : testQuestions[progressIndex]?.questionType
           }
-          reportQuestions={isGuestMode ? null : testQuestions}
+          reportQuestions={testQuestions}
           reportIndex={progressIndex}
         />
         <Main
@@ -1592,12 +1391,8 @@ const TakeTest = () => {
           passedVocaIdsRef={passedVocaIdsRef}
           totalUniqueVocaCountRef={totalUniqueVocaCountRef}
           cardRetryEnqueuedRef={cardRetryEnqueuedRef}
-          guestMode={isGuestMode}
           plantAttemptsRef={plantAttemptsRef}
           plantTailFilter={state?.testType === 'plant' ? filterPlantTailForSession : undefined}
-          questionSupplier={isPlacement ? placementSupplier : undefined}
-          virtualFarm={isPlacement ? placementVirtualFarm : undefined}
-          progressOf={isPlacement ? (q) => placementProgressOf(placementRef.current, q) : undefined}
         />
       </div>
     );

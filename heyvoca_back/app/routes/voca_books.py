@@ -58,17 +58,6 @@ def is_purchased_book(voca_book):
     return voca_book is not None and voca_book.bookstore_id is not None
 
 
-def _try_complete_onboarding_mission(user_id, mission_key):
-    """온보딩 미션 완료 훅. 실패해도 본 요청(단어장 생성/단어 추가) 흐름은 절대 깨지 않는다."""
-    try:
-        from app.routes.onboarding import complete_onboarding_mission
-        complete_onboarding_mission(user_id, mission_key)
-    except Exception:
-        logging.getLogger(__name__).warning(
-            '온보딩 미션 완료 처리 실패: mission_key=%s', mission_key, exc_info=True,
-        )
-
-
 def copy_bookstore_words(user_id, voca_book, bookstore, lang):
     """서점 단어장(bookstore → admin_voca_book_map) 단어를 사용자 단어장(voca_book)에 복사한다.
 
@@ -833,13 +822,6 @@ def create_voca_book():
 
         db.session.commit()
 
-        # 온보딩 미션 훅 — 서점 등록(buy_book) vs 직접 생성+단어 포함(make_book).
-        # 실패해도 단어장 생성 자체는 이미 성공했으므로 응답에 영향 없음.
-        if bookstore_id:
-            _try_complete_onboarding_mission(user_id, 'buy_book')
-        elif added_count > 0:
-            _try_complete_onboarding_mission(user_id, 'make_book')
-
         resp = build_voca_book_response(voca_book)
         # gemCnt 는 예전엔 구매 차감 후 잔액(chargeGem 때만) — 이제 독서왕 보상까지 반영한 값(= gem.after).
         if gem_after is not None or completed_goals:
@@ -1501,10 +1483,6 @@ def append_vocas_to_book(vocaBookId):
         voca_book.updated_at = datetime.datetime.utcnow()
 
         db.session.commit()
-
-        # 온보딩 미션 훅 — 직접 만든 단어장(bookstore_id NULL)에 단어를 추가한 경우 make_book 완료.
-        # (구매 단어장은 함수 상단에서 이미 403으로 차단되므로 이 지점에선 항상 직접 생성 단어장)
-        _try_complete_onboarding_mission(user_id, 'make_book')
 
         return jsonify({
             'code': 201,

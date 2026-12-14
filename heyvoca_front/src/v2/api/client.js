@@ -33,3 +33,10 @@ export async function v2Fetch(path, method = 'GET', params = {}) {
   }
   return res?.data
 }
+
+/** 기존(v1) 읽기 API 호출 — v2 에 아직 없는 값만. 응답 규약: { code: 200, data }. 실패하면 ApiError. */
+export async function v1Get(path) {
+  const res = await fetchDataAsync(`${backendUrl}${path}`, 'GET', {})
+  if (res?.code !== 200) throw new ApiError('v1_error', '요청 실패', 400)
+  return res.data
+}

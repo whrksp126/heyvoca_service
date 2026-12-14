@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
-import { useLocation } from 'react-router-dom';
 import { PlusCircle, BookOpenText, CheckCircle } from '@phosphor-icons/react';
 
 import { getReading, shouldShowReading } from '../../utils/jaWord';
@@ -52,7 +51,7 @@ import { getAppColumnRect } from '../../utils/appColumn';
   버튼을 둔다. 누르면 찾기 화면과 같은 '어느 밭에 담을까' 시트(PickPlotNewBottomSheet)를 토스트 모드로
   띄워 기존 단어 추가 경로(addWord)로 새 씨앗을 심는다. 모든 문제 유형이 이 컴포넌트를 쓰므로 호출부는
   바꾸지 않는다. 말풍선(z 1200)이 시트(z 1001) 위에 뜨지 않게 바텀시트가 열려 있는 동안엔 그리지 않는다
-  (시트를 누르면 호출부의 바깥 탭 규칙으로 말풍선 상태도 닫힌다). 게스트 맛보기에선 숨긴다.
+  (시트를 누르면 호출부의 바깥 탭 규칙으로 말풍선 상태도 닫힌다).
 
   보유 표시(QA #19, 2026-10-28) — 이미 어느 단어장에든 있는 단어면 '단어장에 추가' 대신 그 단어의
   작물 그림 + 단계 이름(미학습/씨앗/새싹/이파리/당근)을 작게 보여 준다. 판단은 내 사전(userDictionary)
@@ -62,7 +61,7 @@ import { getAppColumnRect } from '../../utils/appColumn';
   사전 추가 요청(이슈 #25 12차) — 단일 단어 모드에서 '사전에 없는 단어'면 안내 아래에 '사전 추가 요청'
   버튼을 둔다. notFound 일 땐 info 가 없어서 호출부가 탭한 단어(lookupWord)·출처(lookupSource)를 넘긴다.
   문맥 문장은 anchor 위치의 단어 버튼에서 위로 올라가며 읽는다(호출부 변경 최소화). 이미 요청한 단어면
-  '요청함'으로 보여 준다(GET /report/dict-missing/status). 게스트에겐 숨긴다.
+  '요청함'으로 보여 준다(GET /report/dict-missing/status).
 */
 const EDGE_MARGIN_PX = 12;      // 화면 좌우 여백
 const TAIL_SIZE_PX = 10;        // 꼬리 한 변(회전 전 정사각형)
@@ -83,14 +82,13 @@ const WordInfoBubble = ({
   const [measuredWidth, setMeasuredWidth] = useState(null);
   const { stack: bottomSheetStack } = useNewBottomSheetContext();
   const { pushNewBottomSheet } = useNewBottomSheetActions();
-  const isGuest = !!useLocation()?.state?.guestMode;
   const { userDictionary } = useVocabulary();
   const { learningLang } = useUser();
   // 사전 추가 요청 — 'idle' | 'checking' | 'sending' | 'done' | 'error'
   const [dictRequest, setDictRequest] = useState('idle');
   const missingWord = String(lookupWord || info?.query || '').trim();
   const missingLang = info?.language || learningLang || 'en';
-  const canRequestDict = status === 'notFound' && !results && !isGuest && !!missingWord && missingWord.length <= 100;
+  const canRequestDict = status === 'notFound' && !results && !!missingWord && missingWord.length <= 100;
 
   useEffect(() => {
     if (!canRequestDict) return undefined;
@@ -193,11 +191,11 @@ const WordInfoBubble = ({
   const showBaseFormHint = !results && matchedForm && baseForm && matchedForm !== baseForm;
   const resultList = Array.isArray(results) ? results.slice(0, 3) : [];
   const dictionaryId = info?.voca_id ?? info?.vocaId ?? null;
-  const ownedWord = status === 'found' && !results && !isGuest && word
+  const ownedWord = status === 'found' && !results && word
     ? findOwnedWord(Object.values(userDictionary ?? {}), info, info?.language)
     : null;
   const ownedStage = ownedWord ? wordStage(ownedWord) : null;
-  const canAddToBook = status === 'found' && !results && !isGuest && dictionaryId != null && !!word && !ownedWord;
+  const canAddToBook = status === 'found' && !results && dictionaryId != null && !!word && !ownedWord;
 
   const handleAddToBook = (e) => {
     e.stopPropagation();

@@ -37,7 +37,6 @@ import { useUser } from '../../context/UserContext';
 import FarmStatusBar, { FarmResultBar } from '../farm/FarmStatusBar';
 import { retryCorrectApi } from '../../api/farm';
 import StudyTimingTag from '../farm/StudyTimingTag';
-import { HEALTH_STATES } from '../../utils/crop';
 import { removePendingReplantIds } from '../../utils/replantPending';
 import { useResumeReplayKey } from '../../hooks/useResumeReplayKey';
 import { wordsOverlap } from '../../utils/meaningConcept';
@@ -225,9 +224,8 @@ const buildQuestionForType = (word, type, pool) => {
   return buildMultipleChoiceFromWord(word, pool, type);
 };
 
-const NO_FARM = {};
 
-const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex, setPendingUpdateSheetIds, setPendingUpdateWords, testType, studySessionRef, pendingLogPromisesRef, loggedVocaIdsRef, retryCountMapRef, passedVocaIdsRef, totalUniqueVocaCountRef, cardRetryEnqueuedRef, guestMode, plantAttemptsRef, plantTailFilter, questionSupplier, progressTotal, progressOffset = 0, progressOf, virtualFarm }) => {
+const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex, setPendingUpdateSheetIds, setPendingUpdateWords, testType, studySessionRef, pendingLogPromisesRef, loggedVocaIdsRef, retryCountMapRef, passedVocaIdsRef, totalUniqueVocaCountRef, cardRetryEnqueuedRef, plantAttemptsRef, plantTailFilter }) => {
   "use memo"; // React Compiler가 이 컴포넌트를 자동으로 최적화
 
   /*
@@ -353,25 +351,6 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
   const questionsRef = useRef(testQuestions); // 클로저가 낡았을 때(재출제 직후) 다음 문제를 보기 위한 최신 큐
   useEffect(() => { questionsRef.current = testQuestions; });
   /*
-    다음 문제 공급자(게스트 온보딩 수준 맞춤 학습, 이슈 #25) — questionSupplier 가 있으면 큐를 미리 갖지 않고
-    문제를 마칠 때마다 공급자에게 다음 문제를 받아 큐 끝에 붙인다. null 이면 세션 끝.
-    이때 재출제(enqueueRetry·requeueEasier)는 끈다 — 오답 복습도 공급자가 낸다.
-    정규 학습에는 이 prop 이 없어 아래 분기를 전혀 타지 않는다.
-  */
-  const suppliedRef = useRef(new Map()); // progressIndex → 그 문제 뒤에 붙인 문제(중복 호출 방지)
-  const supplyNext = (answered) => {
-    if (!questionSupplier) return null;
-    if (suppliedRef.current.has(progressIndex)) return suppliedRef.current.get(progressIndex);
-    let nextQ = null;
-    try { nextQ = questionSupplier(answered) || null; } catch (e) { console.error('questionSupplier 오류:', e); }
-    suppliedRef.current.set(progressIndex, nextQ);
-    if (nextQ) {
-      questionsRef.current = [...(questionsRef.current ?? testQuestions), nextQ];
-      setTestQuestions((prev) => [...prev, nextQ]);
-    }
-    return nextQ;
-  };
-  /*
     새 씨앗 심기 사전 테스트(이슈 #25 12차·15차 단순화, utils/plantPretest.js). 사전 테스트 문제(plantPretest)는
     채점 로그·FSRS·plantAttemptsRef·재출제를 전혀 타지 않고 분류만 한다. 분류는 그 단어의 첫 사전 테스트
     문제 객체(pretestClass)에 적어 둔다 — 큐(study_data)와 함께 저장되므로 재마운트에도 남는다.
@@ -453,19 +432,7 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
   // 팝업 응답을 기다리는 카드 이후의 로그는 팝업이 닫힐 때까지 순서대로 큐잉해둔다.
   const pendingCardLogQueueRef = useRef([]);
   const isFlushingCardLogQueueRef = useRef(false);
-  // 게스트 온보딩 맛보기(testType 'today' + guestMode)에서도 콤보 표시를 켠다.
-  // 단, 아래 콤보 소스는 서버(quick)와 로컬(게스트 온보딩)로 분기된다 — isGuestCombo 참고.
-  const isComboMode = testType === 'quick' || (guestMode && testType === 'today');
-  // 게스트 온보딩 전용 로컬 콤보 — 서버 API(getComboApi/protect/forfeit)·보석 개념을 전혀 사용하지 않고
-  // 클라이언트에서만 연속 정답을 카운트한다(정답 +1, 오답 0으로 리셋). 재출제(isRetry) 문제는
-  // 이미 한 번 틀린 단어를 다시 푸는 것이라 스트릭에 반영하지 않는다(서버 로깅이 첫 시도만 집계하는 것과 동일한 원칙).
-  const isGuestCombo = isComboMode && !!guestMode;
-  const localComboCountRef = useRef(0);
-  const bumpLocalCombo = (isCorrectAnswer) => {
-    if (!isGuestCombo) return;
-    localComboCountRef.current = isCorrectAnswer ? localComboCountRef.current + 1 : 0;
-    setCombo({ current: localComboCountRef.current });
-  };
+  const isComboMode = testType === 'quick';
   // 마지막 enqueueRetry가 큐에 실제로 삽입했는지 여부 저장 (세션 종료 판정 보정용)
   const lastRetryEnqueuedRef = useRef(false);
   // enqueueRetry가 실제로 큐에 삽입에 성공할 때마다 누적 증가하는 카운터.
@@ -491,7 +458,7 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
   /*
     단어별 **마지막** 농장 payload.
 
-    재출제 문제는 /study/log 를 보내지 않고(첫 시도만 기록한다) 게스트 낙관 payload 도
+    재출제 문제는 /study/log 를 보내지 않고(첫 시도만 기록한다) 낙관 payload 도
     만들지 않았다. 그래서 다시 풀 때는 farmStatus 가 비어 상태 바가 안 뜨고,
     화면이 **구버전 UI**(암기상태 배지 + '3일 후 복습 예정' pill)로 폴백했다 —
     같은 세션 안에서 같은 단어가 두 번 다른 얼굴로 채점되는 셈이었다.
@@ -517,35 +484,22 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
     setFarmStatus({ ...payload, vocaId, qIndex });
   };
 
-  /*
-    가상 농장(게스트 온보딩 체험, 이슈 #25 4차) — virtualFarm(vocaId, 정답?, key) 가 그 단어 체험 밭 작물의
-    가상 상태를 바꾸고 상태 바 payload(실제 /study/log farm 과 같은 모양)를 돌려준다(utils/onboardingPlacement
-    gradeVirtualFarm). 서버에 아무것도 심지 않는다.
-  */
-  const gradeVirtual = (vocaId, wasCorrect, qIndex) => {
-    if (!virtualFarm || vocaId == null) return null;
-    let payload = null;
-    try { payload = virtualFarm(vocaId, !!wasCorrect, `${qIndex}:${vocaId}`); } catch (e) { console.error('virtualFarm 오류:', e); }
-    return payload;
-  };
-
   const navigate = useNavigate();
 
   // ─── 재출제 유틸 ─────────────────────────────────────────────────────────────
   // 재출제 문제를 큐 맨 끝에 붙인다. 큐에 오답 복습 구간 표식(phaseStart 'retry')이 아직 없으면 이번
   // 재출제를 그 구간의 첫 문제로 표시한다 — 재출제는 항상 맨 끝에만 붙으므로 표식은 첫 재출제에만
   // 생기고 이후 재출제는 그 뒤에 이어진다. 표식 앞에서 "틀린 문제를 복습해봐요" 인터루드가 뜬다.
-  // 게스트 맛보기는 자체 안내 문구가 있어 표식을 붙이지 않는다. 순수 함수(상태 업데이터 안에서 호출된다).
+  // 순수 함수(상태 업데이터 안에서 호출된다).
   const appendRetryAtEnd = (prev, retryQuestion) => {
     const hasRetryPhase = prev.some((q) => q.phaseStart === 'retry');
-    const marked = (!hasRetryPhase && !guestMode) ? { ...retryQuestion, phaseStart: 'retry' } : retryQuestion;
+    const marked = !hasRetryPhase ? { ...retryQuestion, phaseStart: 'retry' } : retryQuestion;
     return [...prev, marked];
   };
 
   // 오답 문제를 큐의 맨 마지막에 재삽입 (마지막 슬라이드로 재출제)
   // 재출제용 문제는 options를 셔플해서 새 객체로 생성
   const enqueueRetry = (currentIdx, question) => {
-    if (questionSupplier) return false; // 공급자 세션 — 재출제도 공급자가 낸다
     const retryMap = retryCountMapRef?.current;
     if (!retryMap) return false; // ref 없으면 재출제 스킵
 
@@ -621,7 +575,6 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
     "이 경우 프론트는 다음 단어로 넘어가면 된다"고 명시했기 때문이다.
   */
   const requeueEasier = async (question) => {
-    if (questionSupplier) return false;
     const vocaId = question.vocaIndexId ?? question.id;
     if (vocaId == null) return false;
 
@@ -678,15 +631,9 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
   };
 
   // ── 콤보: 학습 진입 시 현재 상태 로드 ──
-  // - 로그인 콤보(quick): 서버 /combo 상태를 조회
-  // - 게스트 온보딩 콤보: 서버 호출 없이 로컬 카운터만 0으로 초기화 (보석 개념 없음)
+  // - quick: 서버 /combo 상태를 조회
   useEffect(() => {
     if (!isComboMode) return;
-    if (isGuestCombo) {
-      localComboCountRef.current = 0;
-      setCombo({ current: 0 });
-      return;
-    }
     let mounted = true;
     (async () => {
       const res = await getComboApi();
@@ -694,7 +641,7 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
     })();
     return () => { mounted = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isComboMode, isGuestCombo]);
+  }, [isComboMode]);
 
   // 콤보 세션 요약을 결과 화면(StudyResult)에 전달 (sessionStorage 경유)
   const persistComboSummary = () => {
@@ -754,7 +701,7 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
     // 구간 첫 문제 — 큐에 표식이 있으면 그것, 아직 큐 반영 전(재출제를 방금 끝에 붙인 직후)이라 다음 문제가
     // 안 보이면 오답 복습 구간 진입으로 본다(재출제는 항상 맨 끝에 붙는다).
     const nextQ = questionsRef.current?.[nextIndex] ?? testQuestions[nextIndex];
-    const retryAtEnd = !guestMode && !(isMultiStepMode && !isPlantMode);
+    const retryAtEnd = !(isMultiStepMode && !isPlantMode);
     const phaseKind = nextQ ? (nextQ.phaseStart ?? null) : (retryAtEnd ? 'retry' : null);
     if (phaseKind && !shownPhasesRef.current.has(phaseKind) && interludeQueue.length === 0) {
       shownPhasesRef.current.add(phaseKind);
@@ -853,7 +800,7 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
 
   // 본 예문 노출 기록 전송 — 실패·지연이 학습 흐름에 영향 없게 fire-and-forget, 종료 시 await 되도록 등록만 한다.
   const sendExampleSeen = (items) => {
-    if (guestMode || !studySessionRef?.current) return;
+    if (!studySessionRef?.current) return;
     const list = (items ?? []).filter((it) => it?.user_voca_id != null && it?.example_hash);
     if (list.length === 0) return;
     const p = exampleSeenApi(list).catch(() => null);
@@ -870,7 +817,7 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
   */
   const plantDoneIdxRef = useRef(new Map());
   const plantQuestionDone = (vocaId, questionIndex) => {
-    if (!isPlantMode || vocaId == null || !studySessionRef?.current || guestMode) return;
+    if (!isPlantMode || vocaId == null || !studySessionRef?.current) return;
     if (loggedVocaIdsRef?.current?.has(vocaId)) return;
     const done = plantDoneIdxRef.current.get(vocaId) ?? new Set();
     done.add(questionIndex);
@@ -1224,19 +1171,6 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
     handleClickExamOption(index, option);
   }
 
-  /*
-    게스트(온보딩 첫 학습)용 농장 상태 바 payload.
-
-    상태 바는 원래 `/study/log` 응답의 `farm` 으로 그린다. 그런데 게스트는 학습 세션이
-    없어 그 요청을 아예 보내지 않아(logIfFirstAttempt 첫 줄) 온보딩에서만 구버전 화면
-    (상단 암기상태 배지 + 하단 '3일 후 복습 예정' pill)이 남아 있었다.
-    온보딩에서 본 화면과 실제가 다르면 안 되므로(시안 study.html 2절) 같은 값을 만든다.
-
-    온보딩 단어는 전부 **한 번도 심지 않은 씨앗**이라 계산이 단순하다 —
-    첫 정답이 곧 씨앗 심기이고(기획 5.1 조건 4), 그 순간이 유일한 승급이다.
-    막대는 0 이다. 서버도 같다: 심은 씨앗의 진행률은 '심은 시각 → 첫 예정 복습' 사이의
-    경과 비율인데(farm_v2/answer.py stage_progress) 막 심은 참이라 아직 0 이다.
-  */
   const daysUntilReview = (iso) => {
     if (!iso) return null;
     const target = new Date(iso);
@@ -1247,19 +1181,6 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
     return diff >= 1 ? diff : null;
   };
 
-  const guestFarmPayload = (wasCorrect, nextReviewIso) => ({
-    crop: 'seed',
-    stage: wasCorrect ? 'PLANTED_SEED' : 'UNPLANTED_SEED',
-    crop_from: 'seed',
-    stage_from: 'UNPLANTED_SEED',
-    grew: !!wasCorrect,
-    pct_from: 0,
-    pct_to: 0,
-    health: HEALTH_STATES.FRESH,
-    days_to_review: daysUntilReview(nextReviewIso),
-    wasCorrect: !!wasCorrect,
-  });
-
   // 채점 직후 즉시 표시할 낙관적 fsrs + 복습 예정일 고정 + 암기상태 변경 알림.
   // predictedReview(백엔드 사전 계산)가 있으면 정확값으로 displayNextReview를 고정해
   // 이후 /study/log 응답에도 흔들리지 않게 한다(깜빡임 제거). 없으면 낙관적 추정으로 폴백.
@@ -1268,9 +1189,7 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
     const predicted = q.predictedReview?.[isCorrectAnswer ? 'correct' : 'wrong'];
     const fsrsBefore = q.fsrs;          // 아래에서 덮이기 전의 값 — 막대의 '학습 전'이다
     const optimistic = computeOptimisticFsrs(q.fsrs, isCorrectAnswer);
-    // 게스트는 새 씨앗 기준(아래 buildOptimisticFarm 주석) — 앞 채점이 누적되면 "7일 뒤 복습"이 떴다
-    q.displayNextReview = predicted?.next_review
-      ?? (guestMode ? computeOptimisticFsrs({ state: 'new', stability: 0 }, isCorrectAnswer) : optimistic).next_review;
+    q.displayNextReview = predicted?.next_review ?? optimistic.next_review;
     q.fsrs = optimistic; // 추정 fsrs — 백엔드 응답 도착 시 갱신(배지/홈 카운터용)
     // 함수형 업데이트 필수: 지금은 호출부(enqueueRetry보다 먼저 호출됨)에 기대어 안전하지만,
     // 위 486행과 같은 이유로 닫혀 있는 testQuestions를 그대로 덮으면 호출 순서가 바뀌는 순간
@@ -1292,8 +1211,8 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
       상태 바는 **언제나** 뜬다. 구버전 UI 로 폴백하던 자리를 전부 없앴으므로
       여기서 값을 못 만들면 화면이 빈다.
 
-      【언제 낙관값을 바로 쓰고, 언제 정지시키나】 서버 payload 를 못 받는 두 경우
-      (게스트 온보딩 · 재출제)는 이 값을 갈아 끼워 줄 다음 이벤트가 영영 없으므로
+      【언제 낙관값을 바로 쓰고, 언제 정지시키나】 서버 payload 를 못 받는 경우
+      (재출제)는 이 값을 갈아 끼워 줄 다음 이벤트가 영영 없으므로
       낙관값(optimisticFarmPayload)을 바로 보여준다 — 예전과 동일.
       로그인 첫 시도(=logIfFirstAttempt 가 실제로 /study/log 를 보낼 자리)는 이제
       낙관값으로 먼저 움직이지 않는다. 프론트 낙관식과 서버 FSRS 가 달라서(재시도 이력·
@@ -1304,12 +1223,6 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
       "낙관값을 발행하는 함수"를 미리 담아 두고 logIfFirstAttempt 의 catch 에서 호출한다.
     */
     const vid = q.vocaIndexId ?? q.id;
-    if (virtualFarm) {
-      // 체험 밭 가상 작물 — 낙관·서버 값 대신 가상 상태로만 그린다
-      const vp = gradeVirtual(vid, isCorrectAnswer, idx);
-      if (vp) publishFarm(vp, vid, idx);
-      return;
-    }
     const base = lastFarmByVocaRef.current[vid];
     // logIfFirstAttempt 의 로깅 게이트(505~513행)와 정확히 같은 조건이어야 한다 —
     // 여기서 "응답이 온다"고 판단했는데 실제로는 로깅이 스킵되면 정지 화면이 영영
@@ -1318,19 +1231,14 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
       && !!loggedVocaIdsRef?.current
       && !q.isRetry
       && !loggedVocaIdsRef.current.has(vid);
-    // 게스트는 서버로 "마지막 정오답"만 보내 심은 씨앗(첫 정답 1회)으로 이전된다 — 화면도
-    // 늘 새 씨앗 기준으로 계산한다. 앞 오답이 깎아 둔 FSRS 에 이어 계산하면 같은 세션에서
-    // '새싹으로 자랐어요'가 떴다(발아는 다음 학습일 이후 — 기획 §21-5).
     const buildOptimisticFarm = () => optimisticFarmPayload({
       base,
-      fsrsBefore: guestMode ? { state: 'new', stability: 0 } : fsrsBefore,
-      fsrsAfter: guestMode ? computeOptimisticFsrs({ state: 'new', stability: 0 }, isCorrectAnswer) : optimistic,
+      fsrsBefore,
+      fsrsAfter: optimistic,
       wasCorrect: isCorrectAnswer,
-      // 게스트 온보딩은 **마지막** 정오답을 서버로 보낸다(TakeTest 의 answers 집계).
-      // 그러니 재출제에서 맞히면 실제로 심긴다 — 화면도 그때 심는 연출을 해야 한다.
-      // 정규 학습은 반대다. 서버가 세션 로그로 독립 회상을 판정해 재출제를 성장으로
-      // 치지 않으므로(기획 5.2), 화면도 제자리에 세운다.
-      isRetry: !!q.isRetry && !guestMode,
+      // 서버가 세션 로그로 독립 회상을 판정해 재출제를 성장으로 치지 않으므로(기획 5.2),
+      // 화면도 제자리에 세운다.
+      isRetry: !!q.isRetry,
       daysToReview: daysUntilReview(q.displayNextReview),
     });
 
@@ -1402,9 +1310,6 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
       // 문제에 쓰인 예문(FRESH_SENTENCE_CONTRACT §4·5) — 없으면 보내지 않는다.
       ...(question.exampleHash ? { example_hash: question.exampleHash } : {}),
     });
-
-    // 게스트 온보딩 로컬 콤보 — 첫 시도만 반영 (재출제는 스트릭에 영향 없음)
-    if (!question.isRetry) bumpLocalCombo(isCorrectAnswer);
 
     // 재출제 문제를 결국 맞혔을 때만 — 위 notifyRetryCorrect 주석 참고
     if (question.isRetry && isCorrectAnswer) {
@@ -1484,9 +1389,6 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
       // 문제에 쓰인 예문(FRESH_SENTENCE_CONTRACT §4·5) — 없으면 보내지 않는다.
       ...(question.exampleHash ? { example_hash: question.exampleHash } : {}),
     });
-
-    // 게스트 온보딩 로컬 콤보 — 첫 시도만 반영 (재출제는 스트릭에 영향 없음)
-    if (!question.isRetry) bumpLocalCombo(isCorrectAnswer);
 
     // 재출제 문제를 결국 맞혔을 때만 — 위 notifyRetryCorrect 주석 참고
     if (question.isRetry && isCorrectAnswer) {
@@ -1635,11 +1537,10 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
     const adjustedQueueLen = isPlantMode
       ? liveQueue().length
       : testQuestions.length + (lastRetryEnqueuedRef.current ? 1 : 0);
-    const supplied = questionSupplier ? supplyNext(question) : null;
-    const isQueueExhausted = questionSupplier ? !supplied : nextIndex >= adjustedQueueLen;
+    const isQueueExhausted = nextIndex >= adjustedQueueLen;
     // 구간 안내(문장 만들기·오답 복습)가 있는 세션은 같은 단어가 문장 구간·재출제로 다시 나오므로
     // "통과 고유 단어 수" 판정을 쓰지 않고 큐를 끝까지 소진했을 때만 끝난 것으로 본다.
-    const isSessionDone = (isMultiStepMode || hasPhaseFlow || questionSupplier) ? isQueueExhausted : (currentPassedCount >= targetCount || isQueueExhausted);
+    const isSessionDone = (isMultiStepMode || hasPhaseFlow) ? isQueueExhausted : (currentPassedCount >= targetCount || isQueueExhausted);
 
     commitStudyState(isSessionDone, {
       [testType]: {
@@ -1803,10 +1704,6 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
       currentQuestion.nextMemoryStateKey = currentQuestion.prevMemoryStateKey ?? currentQuestion.nextMemoryStateKey;
     }
 
-    // 게스트 온보딩 로컬 콤보 — 첫 시도만 반영. 카드매칭은 항상 첫 시도(오답 카드는 사지선다로
-    // 재출제되어 이 경로를 다시 타지 않음)지만, 빈칸 채우기는 같은 유형으로 재출제되어 다시 온다.
-    if (!currentQuestion?.isRetry && !skipGrading) bumpLocalCombo(!!wordIsCorrect);
-
     /*
       카드별 농장 상태 바 — 카드는 카드(단어)마다 따로 붙는다. 구버전 UI 폴백을 없앴기
       때문에 값이 비면 화면이 빈다 — 그건 그대로 유지한다.
@@ -1815,7 +1712,7 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
       원칙이다 — 상세 이유는 그쪽 주석과 farmOptimistic.js 상단 참고. 이 카드가 실제로
       /study/log 를 보낼 대상(아래 로깅 게이트와 정확히 같은 조건)이면 pendingFarmPayload
       로 채점 전 값에 멈춰 세워 두고, sendCardLog 응답이 도착했을 때 그 값 하나로만
-      움직인다. 게스트·이미 로깅된 카드처럼 응답이 안 오는 자리만 낙관값을 바로 쓴다.
+      움직인다. 이미 로깅된 카드처럼 응답이 안 오는 자리만 낙관값을 바로 쓴다.
     */
     if (isMultiStepMode) {
       // plant — 카드마다 /study/log 를 보내지 않는다. 이 카드(블록)가 재출제가 아닌
@@ -1825,12 +1722,6 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
       // farmByWordId 없으면 알아서 숨긴다).
       if (!currentQuestion?.isRetry && !isArrangeQ) recordPlantAttempt(wordId, !!wordIsCorrect);
       if (!currentQuestion?.isRetry) plantQuestionDone(wordId, progressIndex);
-    } else if (virtualFarm) {
-      // 체험 밭 가상 작물 — 문장 조립 오답은 실제와 같이 작물에 아무 일도 없다(skipGrading)
-      if (!skipGrading) {
-        const vp = gradeVirtual(wordId, !!wordIsCorrect, progressIndex);
-        if (vp) setCardFarmByWordId(prev => ({ ...prev, [wordId]: vp }));
-      }
     } else if (!skipGrading) {
       const optimistic = computeOptimisticFsrs(fsrsBefore, !!wordIsCorrect);
       const buildOptimisticCardFarm = (base) => optimisticFarmPayload({
@@ -1838,7 +1729,7 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
         fsrsBefore,
         fsrsAfter: optimistic,
         wasCorrect: !!wordIsCorrect,
-        isRetry: !!currentQuestion?.isRetry && !guestMode,
+        isRetry: !!currentQuestion?.isRetry,
         daysToReview: daysUntilReview(optimistic?.next_review),
       });
       // sendCardLog 가 실제로 호출될 조건(아래 if)과 정확히 같아야 한다 — 다르면
@@ -1968,7 +1859,7 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
   // opts.processed — 플러그인이 채점 순간 onCardMatched 로 모든 단어를 이미 처리했다는 표시.
   // (2026-09-26) 빈칸 채우기는 예전엔 넘어가는 순간에야 처리(=로그·농장 payload 생성)해서
   // 채점 후 상태 바가 사실상 안 보였다. 지금은 카드와 같이 채점 즉시 처리하고, 여기서는
-  // 세션 진행만 한다 — 다시 처리하면 게스트 콤보가 두 번 오르고 서버값이 낙관값으로 덮인다.
+  // 세션 진행만 한다 — 다시 처리하면 서버값이 낙관값으로 덮인다.
   const handlePluginComplete = (results, opts = {}) => {
     const currentQuestion = testQuestions[progressIndex];
     const setWords = currentQuestion.words;
@@ -1990,13 +1881,11 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
     //   먼저 재출제되어 이 시점엔 이미 반영돼 있지만, 혹시 이번 배치 호출(onComplete)에서
     //   새로 재출제된 게 있다면(retriesEnqueuedThisCall) 그만큼 큐 길이를 보정해
     //   재출제 슬라이드가 추가되기 전에 세션이 끝나버리지 않도록 한다.
-    const supplied = questionSupplier ? supplyNext(currentQuestion) : null;
-    const isQueueExhausted = questionSupplier ? !supplied
-      : nextIndex >= ((isPlantMode ? liveQueue().length : testQuestions.length) + retriesEnqueuedThisCall);
+    const isQueueExhausted = nextIndex >= ((isPlantMode ? liveQueue().length : testQuestions.length) + retriesEnqueuedThisCall);
     // plant·script는 위 setUpdateRecentStudyStateAndStatus와 같은 이유(isMultiStepMode)로
     // 1차 판정(통과 고유 단어 수)을 쓰지 않는다 — 같은 단어/글자가 여러 단계(같은 vocaId)로
     // 반복 등장해 조기 종료로 이어지기 때문. 큐 소진만으로 판단한다.
-    const isSessionDone = (isMultiStepMode || hasPhaseFlow || questionSupplier) ? isQueueExhausted : (currentPassedCount >= targetCount || isQueueExhausted);
+    const isSessionDone = (isMultiStepMode || hasPhaseFlow) ? isQueueExhausted : (currentPassedCount >= targetCount || isQueueExhausted);
 
     commitStudyState(isSessionDone, {
       [testType]: {
@@ -2029,8 +1918,7 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
   // 사실상 발생하지 않는다 — 방어적으로만 처리).
   const handleNoGradeNext = () => {
     const nextIndex = progressIndex + 1;
-    const supplied = questionSupplier ? supplyNext(testQuestions[progressIndex]) : null;
-    const isSessionDone = questionSupplier ? !supplied : nextIndex >= liveQueue().length;
+    const isSessionDone = nextIndex >= liveQueue().length;
 
     commitStudyState(isSessionDone, {
       [testType]: {
@@ -2083,18 +1971,11 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
   // 사전 테스트 칸(단어 수)이 답마다 차서 가득 찬 뒤, 학습 칸이 모르는 단어의 학습 단위 수로 새로 시작한다.
   const studyProgress = (isPlantMode && computePlantProgress(testQuestions, progressIndex, computeStudyProgress))
     || computeStudyProgress(testQuestions);
-  // 공급자 세션은 큐가 문제마다 자라므로 분모를 progressTotal(계획 칸 수)로 고정하고, 재진입 전에 채운 칸은
-  // progressOffset 으로 더한다.
-  // 온보딩 공급자 세션은 progressOf(세션 정본 + 지금 문제 채점 미리보기, utils/onboardingPlacement.js)로
-  // 같은 규칙을 계산한다 — 적응형 출제로 분모가 바뀌어도, 2부에서 1부 오답 단어를 맞혀도 마지막 정답에서 정확히 가득 찬다.
-  const supplierProgress = progressOf ? progressOf(testQuestions[progressIndex]) : null;
-  const totalWordCount = Math.max(1, supplierProgress?.total ?? progressTotal ?? studyProgress.total);
-  // 공급자 세션은 끝에 남은 칸을 몰아서 채우지 않는다(이슈 #25 9·11차 QA). 일반 세션은 완료 연출(isFinishing)에서 100% 로 맞춘다.
-  const displayPassedCount = supplierProgress
-    ? Math.min(supplierProgress.done, totalWordCount)
-    : (isFinishing && !questionSupplier)
-      ? totalWordCount
-      : Math.min(studyProgress.done + (progressTotal ? progressOffset : 0), totalWordCount);
+  const totalWordCount = Math.max(1, studyProgress.total);
+  // 완료 연출(isFinishing)에서 100% 로 맞춘다.
+  const displayPassedCount = isFinishing
+    ? totalWordCount
+    : Math.min(studyProgress.done, totalWordCount);
 
   const currentPlugin = getQuestionType(testQuestions[progressIndex]?.questionType);
 
@@ -2112,11 +1993,7 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
     testQuestions[progressIndex]?.vocaIndexId ?? testQuestions[progressIndex]?.id;
   // plant — 문제별 서버 응답(farm payload)에 의존하는 표시라 세션 종료 전까지 응답 자체가
   // 없다. applyOptimisticGrade 가 세워 둔 낙관값이 있어도 이 화면에서는 늘 숨긴다.
-  // 공급자 세션(게스트 온보딩 수준 맞춤 학습, 이슈 #25)은 단어를 심지 않는다 — '씨앗을 심었어요 +XP' 농장 바와
-  // 'N일 뒤 복습' 표시를 띄우지 않는다(사실과 다르다). 채점 표시는 그대로다.
-  // 단, 체험 밭 가상 농장(virtualFarm)이 있으면 가상 작물로 띄운다(이슈 #25 4차).
   const showFarmBar =
-    (!questionSupplier || !!virtualFarm) &&
     !isMultiStepMode &&
     isCorrect !== null &&
     !!farmStatus &&
@@ -2159,9 +2036,8 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
     && !String(currentQType ?? '').startsWith('script')
     // 단어 쓰기는 채점 전 '확인' 버튼을 자기 안에 그린다 — 채점 뒤(수동 넘기기 대기) 이 공용 '다음' 이 이어받는다.
     && !(currentQType === 'spellingFill' && !manualAdvance);
-  // '먼저 떠올려 보기' — 켠 사용자에게만, 보기가 있는 유형만. 온보딩·게스트 체험(공급자 세션)은 제외.
+  // '먼저 떠올려 보기' — 켠 사용자에게만, 보기가 있는 유형만.
   const recallEnabled = !!labFeatures?.recall_first
-    && !guestMode && !questionSupplier
     && !!currentQ && !currentQ.script && !currentQ.isSentenceExtra
     && RECALL_QUESTION_TYPES.includes(currentQType);
   const recallCovered = recallEnabled
@@ -2262,7 +2138,7 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
                 onComplete={pluginOnComplete}
                 onCardMatched={handleCardMatched}
                 recall={recallProp}
-                farmByWordId={questionSupplier && !virtualFarm ? NO_FARM : cardFarmByWordId}
+                farmByWordId={cardFarmByWordId}
               />
             </motion.div>
           </AnimatePresence>
@@ -2345,7 +2221,7 @@ const Main = ({ testQuestions, setTestQuestions, progressIndex, setProgressIndex
                     answered={isCorrect !== null}
                     fsrs={testQuestions[progressIndex]?.fsrs}
                     stage={testQuestions[progressIndex]?.farmStage}
-                    farm={showFarmBar && !virtualFarm ? farmStatus : null}
+                    farm={showFarmBar ? farmStatus : null}
                     wasCorrect={isCorrect}
                     nextReviewIso={testQuestions[progressIndex]?.displayNextReview ?? null}
                     isRetry={!!testQuestions[progressIndex]?.isRetry}

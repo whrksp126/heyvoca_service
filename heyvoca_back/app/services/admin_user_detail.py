@@ -9,7 +9,7 @@
                         (day_status · _pause_view · _earn_back_view · _next_milestone)
     · 농장 방문 달력  = /farm/streak 의 calendar 와 같은 CheckIn 컬럼·같은 day_status 로 만든다
     · 아이템·보석     = farm_v2.inventory.get_counts / User.gem_cnt (/farm/items 와 같음)
-    · 입문 퀘스트     = routes.onboarding._build_unlock_status (/onboarding/unlock-status 와 같음)
+    · 입문 퀘스트     = 폐지 전 완료 기록(user_onboarding_mission)
     · 업적            = /mainpage/user_goals + /mainpage/achievement_criteria 와 같은 쿼리
   저장된 health_state 가 아직 갱신되지 않은 작물도 effective_health_expr 이 부패를 시각 보정하므로
   부패 수는 앱과 같다. (시듦 단계 전이는 앱 접속 때 갱신되므로 마지막 접속 시점 기준이다.)
@@ -24,8 +24,10 @@ from uuid import UUID
 from sqlalchemy import case, func, or_
 
 from app import db
+from app.constants.onboarding_quest import (ONBOARDING_MISSIONS, PLACEMENT_SESSION_TYPE,
+                                            QUEST_HIDDEN_KEY, REQUIRED_MISSION_KEYS)
 from app.models.models import (CheckIn, FarmItem, GoalType, Goals, User, UserFarmItemLog, UserGoals,
-                               UserStreak, UserStudyLog, UserStudySession, UserVoca, UserVocaBook, UserVocaBookMap,
+                               UserOnboardingMission, UserStreak, UserStudyLog, UserStudySession, UserVoca, UserVocaBook, UserVocaBookMap,
                                UserVocaGame, VisualStage)
 
 CALENDAR_DAYS_DEFAULT = 90
@@ -294,10 +296,32 @@ def _achievements(user_id: UUID) -> list:
     return out
 
 
-def _quests(user: User) -> Optional[dict]:
-    from app.routes.onboarding import _build_unlock_status
-    s = _build_unlock_status(user)
-    return {k: s.get(k) for k in ('legacy', 'missions', 'current_mission', 'required_done', 'quest_hidden')}
+def _quests(user: User) -> dict:
+    """폐지한 입문 퀘스트의 과거 기록. legacy = 퀘스트 대상이 아니었던 사용자(전부 완료로 표시)."""
+    legacy = db.session.query(UserStudySession.id).filter(
+        UserStudySession.user_id == user.id,
+        UserStudySession.is_onboarding.is_(True),
+        UserStudySession.test_type == PLACEMENT_SESSION_TYPE,
+    ).first() is None
+    done_at = {r.mission_key: r.completed_at for r in
+               db.session.query(UserOnboardingMission)
+               .filter(UserOnboardingMission.user_id == user.id).all()}
+
+    missions, current = [], None
+    for m in ONBOARDING_MISSIONS:
+        done = legacy or m['key'] in done_at
+        missions.append({**m, 'done': done, 'completed_at': _utc_iso(done_at.get(m['key'])),
+                         'reward_book': m['key'] == 'make_book',
+                         'required': m['key'] in REQUIRED_MISSION_KEYS})
+        if not done and current is None:
+            current = m['key']
+    return {
+        'legacy': legacy,
+        'missions': missions,
+        'current_mission': current,
+        'required_done': legacy or all(k in done_at for k in REQUIRED_MISSION_KEYS),
+        'quest_hidden': QUEST_HIDDEN_KEY in done_at,
+    }
 
 
 # ──────────────────────────────────────────

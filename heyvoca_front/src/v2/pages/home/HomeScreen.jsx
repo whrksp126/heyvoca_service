@@ -12,6 +12,7 @@ import PeekHey from './PeekHey'
 import BottomCtas from './BottomCtas'
 import { pickCheer } from './cheer'
 import { MOCK_HOME } from './mock'
+import { useSeedsLeft } from '../../api/home'
 
 // 진입 시 카드 순차 팝인 — 한 번만(마운트 때)
 const pop = (i) => ({
@@ -29,6 +30,12 @@ export default function HomeScreen({ home, me, openSettingsOnMount = false }) {
   const h = home || MOCK_HOME
   const today = h.today
   const cheerText = pickCheer(h.cheer, h.cheer_params)
+
+  // 심을 단어도 복습할 단어도 없는 계정(단어 0개)인지 — '새 단어 심기 N개' 같은 거짓 CTA 를 막는다.
+  const idle = !!home && !today.cleared && today.review_due === 0 && today.review_done === 0 && today.new_done === 0
+  const seeds = useSeedsLeft(idle)
+  const checking = idle && !seeds.data && !seeds.error // 확인 전엔 CTA 를 그리지 않는다
+  const noWords = idle && seeds.data?.seeds_left === 0
 
   const navigate = useNavigate()
   const study = (mode) => () => navigate(`/v2/study?mode=${mode}`, { state: { fromHome: true } })
@@ -74,7 +81,7 @@ export default function HomeScreen({ home, me, openSettingsOnMount = false }) {
       />
 
       <div className="mt-4 grid grid-cols-[1.12fr_1fr] grid-rows-[auto_auto] gap-3">
-        <motion.div {...pop(0)} className="row-span-2"><MissionCard today={today} onStart={study(missionMode)} /></motion.div>
+        <motion.div {...pop(0)} className="row-span-2"><MissionCard today={noWords ? { ...today, new_target: 0 } : today} empty={noWords} onStart={study(missionMode)} /></motion.div>
         <motion.div {...pop(1)}><StreakCard streak={h.streak} onClick={soon('연속 학습은 곧 열려요')} /></motion.div>
         <motion.div {...pop(2)}><LevelCard level={h.level} onClick={soon('리포트는 P5')} /></motion.div>
       </div>
@@ -84,7 +91,7 @@ export default function HomeScreen({ home, me, openSettingsOnMount = false }) {
         <PeekHey onTap={onPeek} />
       </div>
 
-      <BottomCtas today={today} onReview={study('review')} onNew={study('plant')} />
+      {!checking && <BottomCtas today={today} empty={noWords} onReview={study('review')} onNew={study('plant')} />}
     </div>
   )
 }

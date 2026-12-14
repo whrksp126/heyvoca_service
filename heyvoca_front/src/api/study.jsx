@@ -43,15 +43,13 @@ export const getUserGoalsApi = async () => {
 
 
 // 사용자 학습 기록 업데이트 API
-// is_onboarding: 가입 직후 온보딩 학습 집계 — 서버가 업적(출석왕·노력왕·끈기왕)만 건너뛴다(이슈 #25 3차).
-export const updateUserStudyHistoryApi = async ({ correct_cnt, incorrect_cnt, is_onboarding = false }) => {
+export const updateUserStudyHistoryApi = async ({ correct_cnt, incorrect_cnt }) => {
   const url = `${backendUrl}/mainpage/user_study_history`;
   const method = 'POST';
   const fetchData = {
     'correct_cnt': correct_cnt,
     'incorrect_cnt': incorrect_cnt
   }
-  if (is_onboarding === true) fetchData.is_onboarding = true;
   try {
     const result = await fetchDataAsync(url, method, fetchData);
     return result
@@ -200,84 +198,6 @@ export const getReviewScheduleApi = async () => {
     return await fetchDataAsync(url, 'GET', {});
   } catch (error) {
     console.error('getReviewScheduleApi 오류:', error);
-  }
-};
-
-// ─── 온보딩 API ─────────────────────────────────────────────────────────────
-
-// 온보딩 선택용 단어장 목록(카드 메타) — 비인증
-export const getOnboardingBooksApi = async () => {
-  const url = `${backendUrl}/onboarding/books`;
-  try {
-    return await fetchDataAsync(url, 'GET', {});
-  } catch (error) {
-    console.error('getOnboardingBooksApi 오류:', error);
-  }
-};
-
-// 레벨별 단어장(단어 포함) — 비인증, 맛보기 소스 (level: 1 초등 ~ 4 대학생)
-export const getLevelBookApi = async (level) => {
-  const url = `${backendUrl}/onboarding/level-book`;
-  try {
-    return await fetchDataAsync(url, 'GET', { level });
-  } catch (error) {
-    console.error('getLevelBookApi 오류:', error);
-  }
-};
-
-// 온보딩 v2 수준 맞춤 학습 재료(이슈 #25) — 비인증. data.bands: {"1":[W..] … "5":[W..]}
-export const getPlacementPoolApi = async () => {
-  const url = `${backendUrl}/onboarding/placement-pool`;
-  try {
-    return await fetchDataAsync(url, 'GET', {});
-  } catch (error) {
-    console.error('getPlacementPoolApi 오류:', error);
-  }
-};
-
-// 가입 직후 온보딩 이전 (인증) — body 는 utils/guestStorage.js buildMigrateBody 가 만든다.
-//  v2: { flow:'v2', theta, answers:[{voca_id, question_type, correct}], username } — 단어장 없음, 하루 심기 수는 서버 기본값
-//  v1(구 게스트 데이터): { level, answers:[{voca_id, correct}], … }
-export const migrateOnboardingApi = async (body) => {
-  const url = `${backendUrl}/onboarding/migrate`;
-  try {
-    return await fetchDataAsync(url, 'POST', body || {});
-  } catch (error) {
-    console.error('migrateOnboardingApi 오류:', error);
-  }
-};
-
-// 기능 해금 상태 (인증)
-export const getUnlockStatusApi = async () => {
-  const url = `${backendUrl}/onboarding/unlock-status`;
-  try {
-    return await fetchDataAsync(url, 'GET', {});
-  } catch (error) {
-    console.error('getUnlockStatusApi 오류:', error);
-  }
-};
-
-// 입문 퀘스트 완료 처리 (인증) — key: 'search_word' | 'focus_study' (이슈 #25 v2 체인)
-// (plant_seed·make_book·buy_book·care_farm 은 서버 감지 전용이라 프론트에서 호출하지 않음)
-// 응답: { code:200, data:{ newly_completed, reward_gem, unlocks, gem_cnt, ...unlock-status 전체 필드 } }
-export const completeOnboardingMissionApi = async (key) => {
-  const url = `${backendUrl}/onboarding/mission/complete`;
-  try {
-    return await fetchDataAsync(url, 'POST', { key });
-  } catch (error) {
-    console.error('completeOnboardingMissionApi 오류:', error);
-  }
-};
-
-// 홈 입문 퀘스트 카드 숨기기/다시 보이기 (인증, 이슈 #25 9차) — 계정 단위 서버 저장.
-// 필수 퀘스트(buy_book·plant_seed·care_farm)가 남아 있으면 숨기기는 409.
-// 응답: { code:200, data:{ ...unlock-status 전체 필드(quest_hidden 반영) } }
-export const setQuestHiddenApi = async (hidden) => {
-  const url = `${backendUrl}/onboarding/quest-visibility`;
-  try {
-    return await fetchDataAsync(url, 'POST', { hidden: !!hidden });
-  } catch (error) {
-    console.error('setQuestHiddenApi 오류:', error);
   }
 };
 

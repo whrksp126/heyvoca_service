@@ -4,8 +4,6 @@ import React, { useContext, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Index from './pages/Index';
 import Login from './pages/Login';
-import Onboarding from './pages/Onboarding';
-import InitialProfile from './pages/InitialProfile';
 import Class from './pages/Class';
 import TakeTest from './pages/TakeTest';
 import StudyResult from './components/takeTest/StudyResult';
@@ -29,11 +27,9 @@ import { ThemeProvider } from './context/ThemeContext';
 import { ExampleSettingsProvider } from './context/ExampleSettingsContext';
 import { KeyboardProvider } from './context/KeyboardContext';
 import { AttendanceCalendarProvider } from './context/AttendanceCalendarContext';
-import { OnboardingUnlockProvider, OnboardingUnlockContext } from './context/OnboardingUnlockContext';
 import { StatsProvider } from './context/StatsContext';
 import WebStorageMigration from './context/WebStorageMigration';
 import AnalyticsTracker from './components/AnalyticsTracker';
-import OnboardingMissionRewardWatcher from './components/onboarding/OnboardingMissionRewardWatcher';
 
 const AppLayout = () => {
   return (
@@ -51,8 +47,6 @@ const AppLayout = () => {
       <Routes>
         <Route path="/" element={<Index />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/onboarding" element={<Onboarding />} />
-        <Route path="/initial-profile" element={<InitialProfile />} />
 
         <Route path="/home" element={null} />
         {/* /farm(농장 상세 · 단계별 작물 목록)은 시안에 없는 화면이라 제거했다.
@@ -80,7 +74,9 @@ const AppLayout = () => {
 
         <Route path="/mypage" element={null} />
 
-
+        {/* 제거한 화면의 옛 경로(앱 WebView 히스토리·북마크) — 스플래시에서 로그인 여부로 갈라 보낸다 */}
+        <Route path="/onboarding" element={<Navigate to="/" replace />} />
+        <Route path="/initial-profile" element={<Navigate to="/" replace />} />
       </Routes>
     </>
   );
@@ -94,7 +90,6 @@ function AppWithContexts() {
   const newBottomSheetActions = useContext(NewBottomSheetActionsContext);
   const overlayContext = useContext(OverlayStateContext);
   const overlayActions = useContext(OverlayActionsContext);
-  const onboardingUnlockContext = useContext(OnboardingUnlockContext);
 
   // NewFullSheetContext를 전역에 등록 (state와 actions를 합쳐서)
   window.newFullSheetContext = {
@@ -109,9 +104,6 @@ function AppWithContexts() {
     ...overlayContext,
     ...overlayActions
   };
-  // OnboardingUnlockContext를 전역에 등록 — VocabularyContext(Provider 트리 상 이 Context보다 바깥)에서
-  // 단어장 생성/서점 담기 성공 후 refreshUnlock()을 호출하기 위한 용도(다른 window.*Context와 동일 패턴).
-  window.onboardingUnlockContext = onboardingUnlockContext;
 
   return (
     <Layout>
@@ -119,7 +111,6 @@ function AppWithContexts() {
       {/* <FullSheetProvider> */}
       <WebStorageMigration />
       <AnalyticsTracker />
-      <OnboardingMissionRewardWatcher />
       <AppLayout />
       <NewFullSheetProvider />
       <NewBottomSheetProvider />
@@ -145,11 +136,9 @@ function AppRouter() {
                   <ThemeProvider>
                     <ExampleSettingsProvider>
                       <KeyboardProvider>
-                        <OnboardingUnlockProvider>
-                          <StatsProvider>
-                            <AppWithContexts />
-                          </StatsProvider>
-                        </OnboardingUnlockProvider>
+                        <StatsProvider>
+                          <AppWithContexts />
+                        </StatsProvider>
                       </KeyboardProvider>
                     </ExampleSettingsProvider>
                   </ThemeProvider>

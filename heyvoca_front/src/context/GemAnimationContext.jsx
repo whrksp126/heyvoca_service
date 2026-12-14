@@ -24,7 +24,7 @@ import { getAppColumnRect } from '../utils/appColumn';
 const FlyingAnimationContext = createContext();
 
 // 보상 보석 연출(flyGemReward)이 진행 중인 개수 — 다음 보상 시트를 그 뒤로 미루는 데 쓴다
-// (OnboardingMissionRewardWatcher: 업적 보석 칩 연출이 끝난 뒤 퀘스트 보상 시트).
+// (업적 보석 칩 연출이 끝난 뒤 다음 시트).
 let activeGemRewards = 0;
 export const isGemRewardPlaying = () => activeGemRewards > 0;
 

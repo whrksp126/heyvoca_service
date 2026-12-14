@@ -84,7 +84,7 @@ const Header = ({ testType, onBackClick, questionType, reportQuestions = null, r
           {instruction}
         </h2>
       </div>
-      {/* 오류 신고 — reportQuestions 를 넘긴 화면(로그인 학습)에서만. 게스트 맛보기는 신고 주체가 없다. */}
+      {/* 오류 신고 — reportQuestions 를 넘긴 화면(로그인 학습)에서만. */}
       <div className="
         right
         absolute right-[10px] bottom-[10px]

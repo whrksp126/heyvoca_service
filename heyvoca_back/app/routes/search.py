@@ -357,7 +357,7 @@ def search_bookstore_word():
 
 
 ## 서점 "추천" 탭 (이슈 #25 8차) ─────────────────────────────────────────
-# 사용자 수준(θ) — 온보딩 migrate 가 user_skill_profile 에 저장하고 /study/log 가 갱신한다.
+# 사용자 수준(θ) — /study/log 가 user_skill_profile 에 저장·갱신한다.
 # 프로필이 없으면 가입 시 고른 level_id 로 초기값, 그것도 없으면 None(추천 탭 숨김).
 _BOOKSTORE_RECOMMEND_MAX = 8      # 추천 탭에 보여줄 최대 권수
 _BOOKSTORE_RECOMMEND_PER_SERIES = 2  # "Day NN"·"N탄"·"N권" 시리즈는 같은 묶음에서 최대 2권
@@ -389,8 +389,8 @@ def _bookstore_book_scores(lang, rows):
             if m:
                 out[row.bookstore_id] = float(SL.RANK_CENTER[SL.JLPT_RANK['N' + m.group(1)]])
         return out
-    from app.services.onboarding_placement import _book_levels
-    return {b['bookstore_id']: float(b['score']) for b in _book_levels()}
+    from app.services.book_level import book_levels
+    return {b['bookstore_id']: float(b['score']) for b in book_levels()}
 
 
 def _bookstore_recommend_ranks(user_id, lang, rows, not_owned_map):
@@ -430,7 +430,7 @@ def _bookstore_recommend_ranks(user_id, lang, rows, not_owned_map):
 # 로그인 사용자에게는 항목마다 recommendRank(추천 탭 순서, 아니면 null)를 붙인다.
 @search_bp.route('/bookstore', methods=['GET'])
 def search_bookstore_all():
-    # 선택적 인증 — 게스트 온보딩도 이 API를 부른다. 토큰이 없거나 무효해도 401을 내지
+    # 선택적 인증 — 비로그인도 이 API를 부를 수 있다. 토큰이 없거나 무효해도 401을 내지
     # 않고 그냥 게스트로 취급한다(notOwnedCount만 null로 내려간다).
     user_id = optional_user_id()
     # 현재 언어 서점 — 인증이면 user.learning_lang, 게스트면 ?lang= (before_request 가 확정)

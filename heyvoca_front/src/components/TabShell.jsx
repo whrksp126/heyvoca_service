@@ -21,7 +21,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useUser } from '../context/UserContext';
-import { useOnboardingUnlock } from '../context/OnboardingUnlockContext';
 import BottomNav from './component/BottomNav';
 import Home from '../pages/Home';
 import VocabularySheets from '../pages/VocabularySheets';
@@ -31,18 +30,16 @@ import MyPage from '../pages/myPage';
 
 // BottomNav의 NAV_ITEMS와 대응되는 탭 정의.
 // match: 이 탭이 담당하는 경로 판별(단어장 탭은 /vocabulary-sheets/:id도 같은 탭).
-// lockKey: OnboardingUnlockContext 잠금 키(null이면 잠금 대상 아님).
 const TABS = [
-  { key: 'home', match: (p) => p === '/home', Component: Home, lockKey: null },
+  { key: 'home', match: (p) => p === '/home', Component: Home },
   {
     key: 'vocabulary-sheets',
     match: (p) => p === '/vocabulary-sheets' || p.startsWith('/vocabulary-sheets/'),
     Component: VocabularySheets,
-    lockKey: 'vocabook',
   },
-  { key: 'dictionary', match: (p) => p === '/dictionary', Component: Dictionary, lockKey: 'dict' },
-  { key: 'book-store', match: (p) => p === '/book-store', Component: BookStore, lockKey: 'store' },
-  { key: 'mypage', match: (p) => p === '/mypage', Component: MyPage, lockKey: null },
+  { key: 'dictionary', match: (p) => p === '/dictionary', Component: Dictionary },
+  { key: 'book-store', match: (p) => p === '/book-store', Component: BookStore },
+  { key: 'mypage', match: (p) => p === '/mypage', Component: MyPage },
 ];
 
 const TabShell = () => {
@@ -50,7 +47,6 @@ const TabShell = () => {
 
   const location = useLocation();
   const { isLogin, isLoginChecked } = useUser();
-  const { isFeatureLocked } = useOnboardingUnlock();
 
   const activeTab = useMemo(
     () => TABS.find((t) => t.match(location.pathname)) || null,
@@ -112,7 +108,6 @@ const TabShell = () => {
         const next = new Set(prev);
         TABS.forEach((t) => {
           if (next.has(t.key)) return;
-          if (t.lockKey && isFeatureLocked(t.lockKey)) return; // 잠긴 탭은 해금 전까지 보류
           next.add(t.key);
           changed = true;
         });
@@ -124,7 +119,7 @@ const TabShell = () => {
       cancelled = true;
       cancelSchedule(handle);
     };
-  }, [isLogin, isLoginChecked, mountedKeys.size, isFeatureLocked]);
+  }, [isLogin, isLoginChecked, mountedKeys.size]);
 
   if (!isLogin || !isLoginChecked) return null;
 

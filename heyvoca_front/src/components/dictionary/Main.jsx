@@ -23,7 +23,6 @@ import { vibrate } from '../../utils/osFunction';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTheme } from '../../context/ThemeContext';
 import { resolveVocaBookBackground } from '../../utils/vocaBookColor';
-import { useOnboardingUnlock } from '../../context/OnboardingUnlockContext';
 import CropImage from '../farm/CropImage';
 import { stageDetail } from '../../utils/crop';
 import { isCareDue, daysToReview, isUnplanted } from '../../utils/vocaCrop';
@@ -161,7 +160,6 @@ const Main = () => {
   const { pushNewBottomSheet } = useNewBottomSheetActions();
   const { pushNewFullSheet } = useNewFullSheetActions();
   const { isDark } = useTheme();
-  const { completeMission } = useOnboardingUnlock();
   const { isLogin, learningLang: ctxLearningLang } = useUser();
   // 현재 학습 언어 — UserContext 에 아직 없으면 lang.js 모듈 값으로 폴백
   const learningLang = ctxLearningLang ?? getActiveLearningLang();
@@ -434,9 +432,7 @@ const Main = () => {
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
     fetchSuggestions(searchQuery, searchLang);
     searchInputRef.current?.blur();
-    // 입문 퀘스트 3단계(search_word) — 엔터로 검색해도 완료. 이미 완료/legacy면 Context가 스킵한다
-    completeMission('search_word');
-  }, [searchQuery, searchLang, fetchSuggestions, completeMission]);
+  }, [searchQuery, searchLang, fetchSuggestions]);
 
   // 검색 모드 진입 — 목록 자리를 최근 찾은 단어로 바꾼다 (시안 find §5)
   const enterSearchMode = () => {
@@ -471,9 +467,7 @@ const Main = () => {
     searchInputRef.current?.blur();
     executeSearch(item.word);
     scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'auto' });
-    // 입문 퀘스트 3단계(search_word: 찾기에서 단어 검색) — 이미 완료/legacy면 Context 내부에서 스킵
-    completeMission('search_word');
-  }, [executeSearch, completeMission, pushRecent, learningLang]);
+  }, [executeSearch, pushRecent, learningLang]);
 
   useEffect(() => {
     const onExternalSelect = (e) => {
