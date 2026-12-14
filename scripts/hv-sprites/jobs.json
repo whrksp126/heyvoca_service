@@ -201,7 +201,265 @@
           490
         ]
       }
+    },
+    "hey_b_poses": {
+      "cols": 4,
+      "rows": 2,
+      "dir": "hey_b",
+      "keys": [
+        "base",
+        "cheer",
+        "watering",
+        "wave",
+        "peek",
+        "pout",
+        "avatar"
+      ],
+      "style": "style2",
+      "refs": [
+        "refs/hey_b.png",
+        "../../heyvoca_front/src/assets/images/farm/mascot-solo.png"
+      ],
+      "prompt": "Pose sheet of the SAME bunny mascot as the first reference image (identical big round face, big brown eyes, long ears with pink insides, green leaf scarf, orange overalls, same sticker art style and outline), 4 columns x 2 rows grid, each pose centered in its own cell with wide empty margin, nothing touching cell edges, upper-body or full-body. Left-to-right, top row then bottom row: 1) standing front view, neutral happy smile; 2) cheering with both arms raised and eyes closed happy; 3) holding a small watering can; 4) waving one hand hello; 5) peeking in from the side, only half of the body visible, surprised wide-eyed, NO wall or line, nothing else; 6) disappointed pouting mild sad face (not crying), arms down, no props; 7) avatar: only the face and ears, square composition, cropped like a profile picture; 8) leave this last cell completely empty.",
+      "boxes": {
+        "base": [
+          60,
+          0,
+          330,
+          510
+        ],
+        "cheer": [
+          410,
+          0,
+          370,
+          510
+        ],
+        "watering": [
+          800,
+          0,
+          340,
+          510
+        ],
+        "wave": [
+          1150,
+          0,
+          380,
+          510
+        ],
+        "peek": [
+          50,
+          520,
+          320,
+          500
+        ],
+        "pout": [
+          410,
+          520,
+          330,
+          500
+        ],
+        "avatar": [
+          770,
+          525,
+          390,
+          490
+        ]
+      },
+      "max": {
+        "base": 480,
+        "cheer": 480,
+        "watering": 480,
+        "wave": 480,
+        "peek": 480,
+        "pout": 480,
+        "avatar": 360
+      }
+    },
+    "hey_b_hero": {
+      "cols": 1,
+      "rows": 1,
+      "dir": "hey_b",
+      "keys": [
+        "hero"
+      ],
+      "style": "style2",
+      "refs": [
+        "refs/hey_b.png"
+      ],
+      "prompt": "One wide home-screen hero illustration: the SAME bunny mascot as the reference image (big round face, big brown eyes, long pink-inside ears, green leaf scarf, orange overalls, same style) shown as an upper body PEEKING from behind a big EMPTY name plate, resting both arms on top of the plate. The plate is a thick-outlined cream-white rounded board, completely blank with NO text, occupying the lower third of the picture, wide empty space for lettering, with ONE small green sprout decoration on it. Composition is wide landscape, centered.",
+      "boxes": {
+        "hero": [
+          0,
+          0,
+          1536,
+          1024
+        ]
+      },
+      "max": {
+        "hero": 900
+      }
+    },
+    "icons_simple": {
+      "cols": 4,
+      "rows": 3,
+      "dir": "icons",
+      "keys": [
+        "shop",
+        "dict",
+        "settings",
+        "streak",
+        "mission",
+        "level",
+        "review",
+        "seed",
+        "sprout",
+        "sun",
+        "check",
+        "clock"
+      ],
+      "style": "style3",
+      "refs": [
+        "../../heyvoca_front/src/assets/images/farm/icon-gem.png"
+      ],
+      "prompt": "A sheet of 12 separate icons in the same simple style, 4 columns x 3 rows grid, each icon single and centered in its own cell with very wide empty margin. Left-to-right, top to bottom: 1) shop: a tiny shop with one pink awning roof and a door; 2) dict: one closed book; 3) settings: a simple gear; 4) streak: a small sprout in a small flower pot with one sparkle; 5) mission: a single paper sheet with a check mark; 6) level: a round rubber stamp; 7) review: one water drop; 8) seed: a single seed; 9) sprout: a tiny sprout with two leaves; 10) sun: a round sun; 11) check: a green circle with a white check mark; 12) clock: a round clock.",
+      "boxes": {
+        "shop": [
+          80,
+          60,
+          350,
+          290
+        ],
+        "dict": [
+          450,
+          70,
+          310,
+          290
+        ],
+        "settings": [
+          800,
+          70,
+          290,
+          280
+        ],
+        "streak": [
+          1150,
+          40,
+          310,
+          310
+        ],
+        "mission": [
+          95,
+          385,
+          290,
+          300
+        ],
+        "level": [
+          450,
+          400,
+          290,
+          280
+        ],
+        "review": [
+          810,
+          390,
+          290,
+          300
+        ],
+        "seed": [
+          1160,
+          395,
+          260,
+          300
+        ],
+        "sprout": [
+          85,
+          740,
+          310,
+          250
+        ],
+        "sun": [
+          415,
+          690,
+          340,
+          330
+        ],
+        "check": [
+          785,
+          700,
+          300,
+          310
+        ],
+        "clock": [
+          1135,
+          705,
+          310,
+          310
+        ]
+      },
+      "max": {
+        "shop": 192,
+        "dict": 192,
+        "settings": 192,
+        "streak": 192,
+        "mission": 192,
+        "level": 192,
+        "review": 192,
+        "seed": 192,
+        "sprout": 192,
+        "sun": 192,
+        "check": 192,
+        "clock": 192
+      }
+    },
+    "deco_simple": {
+      "cols": 2,
+      "rows": 2,
+      "dir": "deco",
+      "keys": [
+        "profile_frame",
+        "garland",
+        "wreath",
+        "logo_plate"
+      ],
+      "style": "style2",
+      "refs": [
+        "refs/hey_b.png"
+      ],
+      "prompt": "Four decoration pieces in the same glossy sticker style as the reference (use only its outline and shading style, do not draw the character), NO carrots anywhere, 2 columns x 2 rows, each in its own cell with wide margin. Top-left: profile_frame, a square rounded picture frame border only, center fully transparent empty hole, cream and pink glossy border, a small green sprout on top. Top-right: garland, a wide horizontal garland string with hanging green leaves and small pink pennant flags. Bottom-left: wreath, a green leaf wreath with a pink ribbon bow. Bottom-right: logo_plate, an empty name plate, a white-cream rounded board with thick outline, no text, with one small green sprout on top.",
+      "boxes": {
+        "profile_frame": [
+          100,
+          0,
+          430,
+          490
+        ],
+        "garland": [
+          625,
+          110,
+          860,
+          320
+        ],
+        "wreath": [
+          70,
+          510,
+          540,
+          500
+        ],
+        "logo_plate": [
+          670,
+          525,
+          780,
+          495
+        ]
+      },
+      "max": {
+        "garland": 700,
+        "logo_plate": 700,
+        "profile_frame": 360,
+        "wreath": 360
+      }
     }
   },
-  "style2": "Mobile casual puzzle-game UI sticker illustration, THICK dark plum-brown outline (#6B3F55, never black), soft gradient shading with a glossy top-face highlight, plump chunky 3D-looking volumetric shapes, warm pastel palette (pink, carrot orange, leaf green, cream), clearly NOT a flat simple line icon. Transparent background, no text, no letters, no ground shadow, no background elements."
+  "style2": "Mobile casual puzzle-game UI sticker illustration, THICK dark plum-brown outline (#6B3F55, never black), soft gradient shading with a glossy top-face highlight, plump chunky 3D-looking volumetric shapes, warm pastel palette (pink, carrot orange, leaf green, cream), clearly NOT a flat simple line icon. Transparent background, no text, no letters, no ground shadow, no background elements.",
+  "style3": "Mobile casual puzzle-game UI sticker icon, VERY SIMPLE: a single object, minimal detail, only 2-3 flat-ish color areas with soft glossy shading and exactly ONE small white highlight, THICK dark plum-brown outline (#6B3F55, never black), chunky rounded friendly shapes, still readable when shrunk to 24 pixels, palette of pink, cream and leaf green with small accents. No carrots anywhere. Transparent background, no text, no letters, no ground shadow, no background elements."
 }

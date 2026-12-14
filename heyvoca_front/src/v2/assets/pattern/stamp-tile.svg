@@ -1,21 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
-  <!-- 있는 듯 없는 듯: 작고 성긴 당근·새싹·씨앗 도장, 색 #F6E8ED -->
+  <!-- 있는 듯 없는 듯: 씨앗·새싹·잎·물방울 도장, 색 #F6E8ED (당근 없음 — 작물 확장 대비) -->
   <defs>
-    <g id="carrot" fill="#F6E8ED">
-      <path d="M0 -8 C7 -8 9 -2 7 4 C5 12 2 20 0 26 C-2 20 -5 12 -7 4 C-9 -2 -7 -8 0 -8 Z"/>
-      <path d="M-1 -8 C-6 -17 -10 -19 -13 -17 C-10 -14 -6 -11 -2 -8 Z"/>
-      <path d="M0 -8 C0 -18 2 -23 5 -24 C6 -19 4 -12 1 -8 Z"/>
-      <path d="M1 -8 C8 -15 11 -16 14 -14 C10 -11 6 -9 3 -8 Z"/>
-    </g>
     <g id="sprout" fill="#F6E8ED">
-      <path d="M-1.2 10 C-1.2 4 -1.2 1 -1.2 -2 L1.2 -2 C1.2 1 1.2 4 1.2 10 Z"/>
-      <path d="M-1 -1 C-3 -7 -8 -8 -12 -7 C-11 -2 -6 1 -1 -1 Z"/>
-      <path d="M1 -1 C3 -7 8 -8 12 -7 C11 -2 6 1 1 -1 Z"/>
+      <path d="M-1.4 13 C-1.4 6 -1.4 2 -1.4 -2 L1.4 -2 C1.4 2 1.4 6 1.4 13 Z"/>
+      <path d="M-1 -1 C-4 -9 -10 -11 -16 -9 C-14 -2 -7 2 -1 -1 Z"/>
+      <path d="M1 -1 C4 -9 10 -11 16 -9 C14 -2 7 2 1 -1 Z"/>
     </g>
-    <path id="seed" fill="#F6E8ED" d="M0 -6 C5 -3 5 3 0 6 C-5 3 -5 -3 0 -6 Z"/>
+    <path id="leaf" fill="#F6E8ED" d="M0 -14 C12 -8 13 8 0 16 C-13 8 -12 -8 0 -14 Z M-1 -10 L-1 13 L1 13 L1 -10 Z" fill-rule="evenodd"/>
+    <path id="drop" fill="#F6E8ED" d="M0 -12 C7 -3 9 2 9 5 C9 10 5 13 0 13 C-5 13 -9 10 -9 5 C-9 2 -7 -3 0 -12 Z"/>
+    <path id="seed" fill="#F6E8ED" d="M0 -7 C6 -3 6 4 0 7 C-6 4 -6 -3 0 -7 Z"/>
   </defs>
-  <use href="#carrot" transform="translate(60 62) rotate(-18)"/>
-  <use href="#sprout" transform="translate(178 160)"/>
-  <use href="#seed" transform="translate(176 52) rotate(30)"/>
-  <use href="#seed" transform="translate(66 178) rotate(-25)"/>
+  <use href="#sprout" transform="translate(58 60)"/>
+  <use href="#drop" transform="translate(176 44) rotate(8)"/>
+  <use href="#leaf" transform="translate(180 168) rotate(35)"/>
+  <use href="#seed" transform="translate(64 176) rotate(-25)"/>
+  <use href="#seed" transform="translate(120 112) rotate(40) scale(.8)"/>
 </svg>

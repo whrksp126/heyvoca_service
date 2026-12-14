@@ -22,7 +22,10 @@
     "mission": "icons/mission@2x.webp",
     "level": "icons/level@2x.webp",
     "review": "icons/review@2x.webp",
-    "seed": "icons/seed@2x.webp"
+    "seed": "icons/seed@2x.webp",
+    "sun": "icons/sun@2x.webp",
+    "check": "icons/check@2x.webp",
+    "clock": "icons/clock@2x.webp"
   },
   "hey_v2_candidates": {
     "a": "hey_v2_candidates/a@2x.webp",
@@ -35,5 +38,43 @@
     "garland": "deco/garland@2x.webp",
     "wreath": "deco/wreath@2x.webp",
     "logo_plate": "deco/logo_plate@2x.webp"
+  },
+  "hey_b": {
+    "base": "hey_b/base@2x.webp",
+    "cheer": "hey_b/cheer@2x.webp",
+    "watering": "hey_b/watering@2x.webp",
+    "wave": "hey_b/wave@2x.webp",
+    "peek": "hey_b/peek@2x.webp",
+    "pout": "hey_b/pout@2x.webp",
+    "avatar": "hey_b/avatar@2x.webp",
+    "hero": "hey_b/hero@2x.webp"
+  },
+  "hey_v2_candidates_deprecated": true,
+  "hey_deprecated": true,
+  "icons_p2": {
+    "gem": "icons_p2/gem@2x.webp",
+    "flame": "icons_p2/flame@2x.webp",
+    "carrot": "icons_p2/carrot@2x.webp",
+    "sprout": "icons_p2/sprout@2x.webp",
+    "drop": "icons_p2/drop@2x.webp",
+    "stamp": "icons_p2/stamp@2x.webp",
+    "search": "icons_p2/search@2x.webp",
+    "settings": "icons_p2/settings@2x.webp",
+    "shop": "icons_p2/shop@2x.webp",
+    "dict": "icons_p2/dict@2x.webp",
+    "streak": "icons_p2/streak@2x.webp",
+    "mission": "icons_p2/mission@2x.webp",
+    "level": "icons_p2/level@2x.webp",
+    "review": "icons_p2/review@2x.webp",
+    "seed": "icons_p2/seed@2x.webp",
+    "sun": "icons_p2/sun@2x.webp",
+    "check": "icons_p2/check@2x.webp",
+    "clock": "icons_p2/clock@2x.webp"
+  },
+  "deco_p2": {
+    "profile_frame": "deco_p2/profile_frame@2x.webp",
+    "garland": "deco_p2/garland@2x.webp",
+    "wreath": "deco_p2/wreath@2x.webp",
+    "logo_plate": "deco_p2/logo_plate@2x.webp"
   }
 }

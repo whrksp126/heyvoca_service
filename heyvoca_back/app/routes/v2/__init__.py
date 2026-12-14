@@ -41,4 +41,4 @@ def _unhandled(e):
     return fail('internal_error', '서버 오류가 발생했어요.', 500)
 
 
-from app.routes.v2 import me  # noqa: E402,F401
+from app.routes.v2 import me, home  # noqa: E402,F401
