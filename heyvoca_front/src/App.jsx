@@ -1,7 +1,7 @@
 // src/App.jsx
 
-import React, { useContext } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import React, { useContext, Suspense } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Index from './pages/Index';
 import Login from './pages/Login';
 import Onboarding from './pages/Onboarding';
@@ -163,10 +163,25 @@ function AppRouter() {
   );
 }
 
+// v2(햄도쿠 스타일 새 앱) — /v2/* 는 기존 Provider 트리를 거치지 않고 별도 트리로 렌더한다.
+const V2App = React.lazy(() => import('./v2/V2App'));
+
+function AppRoot() {
+  const { pathname } = useLocation();
+  if (pathname === '/v2' || pathname.startsWith('/v2/')) {
+    return (
+      <Suspense fallback={null}>
+        <V2App />
+      </Suspense>
+    );
+  }
+  return <AppRouter />;
+}
+
 function App() {
   return (
     <BrowserRouter>
-      <AppRouter />
+      <AppRoot />
     </BrowserRouter>
   );
 }

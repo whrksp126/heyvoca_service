@@ -1,0 +1,5 @@
+node_modules/
+_sheet_*.png
+refs/
+out/
+usage.log

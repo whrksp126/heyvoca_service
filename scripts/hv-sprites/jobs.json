@@ -1,0 +1,21 @@
+{
+  "style": "Cute mobile game illustration, flat pastel colors with one slightly darker shade tone and tiny white highlight dots, THICK uniform dark plum-brown outline (#6B3F55, never black) with rounded line ends, pink blush cheeks, soft pink-leaning warm palette. Chibi 2-head-tall proportions. Transparent background, no text, no ground shadow, no background elements. Not pixel art, no gradients except tiny soft shading.",
+  "sheets": {
+    "hey_ref": {
+      "cols": 3, "rows": 2,
+      "keys": ["base", "cheer", "watering", "wave", "peek", "pout"],
+      "refs": [
+        "../../heyvoca_front/src/assets/images/farm/mascot-solo.png",
+        "../../heyvoca_front/src/assets/images/farm/mascot-watering.png",
+        "refs/G007.png", "refs/G009.png", "refs/G012.png", "refs/G013.png"
+      ],
+      "prompt": "Character reference sheet of the same cute white-and-pink bunny mascot 'Hey' wearing a small straw hat with a tiny green sprout growing on top of his head (between the ears/hat). Redraw him in the new art style described above, consistent character in all 6 poses. A 3 columns x 2 rows grid, each pose centered in its own cell with wide empty margin, nothing touching the cell edges. Poses left-to-right, top row then bottom row: 1) standing front view neutral happy smile, 2) cheering with both arms raised up and eyes closed happy ^^, 3) holding a small watering can, 4) waving one hand hello, 5) peeking out from the side edge with a surprised wide-eyed face (only half the body visible, peeking in from the left), 6) hugging a big carrot with a sulky disappointed pouting face (mildly sad, not crying)."
+    },
+    "icons_ui": {
+      "cols": 4, "rows": 2,
+      "keys": ["gem", "flame", "carrot", "sprout", "drop", "stamp", "search", "settings"],
+      "refs": ["@hey_ref"],
+      "prompt": "A sheet of 8 separate game UI icons in the exact same art style, outline and colors as the reference mascot sheet, as full-color illustrated icons. 4 columns x 2 rows grid, each icon single, centered in its own cell with very wide empty margin, nothing touching cell edges. Left-to-right, top row then bottom row: 1) a pink-purple faceted gem, 2) a warm orange-yellow flame (streak fire) with a cute tiny face-less simple shape, 3) an orange carrot with green leaves, 4) a small green sprout with two leaves, 5) a light blue water drop with a small highlight, 6) a red circular rubber grading stamp mark with a check-like star in the middle (red ink stamp look, round, slightly serrated edge), 7) a magnifying glass search icon, 8) a settings gear cog."
+    }
+  }
+}

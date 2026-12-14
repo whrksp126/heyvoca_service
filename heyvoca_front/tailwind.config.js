@@ -13,6 +13,20 @@ module.exports = {
         'bottom-nav': '60px',
       },
       colors: {
+        // v2(햄도쿠 스타일) 팔레트 — 정본 src/v2/styles/tokens.css (.hv-root 안에서만 값이 있음)
+        hv: {
+          bg: 'var(--hv-bg)', stamp: 'var(--hv-stamp)', sheet: 'var(--hv-sheet)',
+          card: 'var(--hv-card)', 'card-2': 'var(--hv-card-2)',
+          line: 'var(--hv-line)', 'line-2': 'var(--hv-line-2)',
+          ink: 'var(--hv-ink)', 'ink-2': 'var(--hv-ink-2)', 'ink-3': 'var(--hv-ink-3)',
+          icon: 'var(--hv-icon)', outline: 'var(--hv-outline)',
+          dim: 'var(--hv-dim)', carrot: 'var(--hv-carrot)',
+          good: 'var(--hv-good)', bad: 'var(--hv-bad)',
+          pink: { face: 'var(--hv-pink-face)', hi: 'var(--hv-pink-hi)', edge: 'var(--hv-pink-edge)', base: 'var(--hv-pink-base)' },
+          soft: { face: 'var(--hv-soft-face)', hi: 'var(--hv-soft-hi)', edge: 'var(--hv-soft-edge)', base: 'var(--hv-soft-base)' },
+          'pink-card': 'var(--hv-pink-card)', 'lilac-card': 'var(--hv-lilac-card)', 'mint-card': 'var(--hv-mint-card)',
+          'sky-card': 'var(--hv-sky-card)', 'peach-card': 'var(--hv-peach-card)',
+        },
         primary: {
           main: {
             600: 'var(--primary-main-600)',
@@ -152,6 +166,7 @@ module.exports = {
         },
       },
       fontFamily: {
+        hv: ['Jua', 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Yu Gothic', 'Apple SD Gothic Neo', 'sans-serif'],
         sans: [
           'Pretendard Variable',
           '-apple-system',

@@ -1,0 +1,62 @@
+/* v2 디자인 토큰 — REDESIGN_PLAN §9 (정본). v2 루트(V2App)에서만 import 한다. */
+@font-face {
+  font-family: 'Jua';
+  src: url('../assets/fonts/Jua-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+.hv-root {
+  /* 바탕·면 */
+  --hv-bg: #FFEAF3;
+  --hv-stamp: #FAD9EA;
+  --hv-sheet: #FFF5FA;
+  --hv-card: #FFF9FC;
+  --hv-card-2: #FFFCFE;
+  --hv-line: #F3DAE6;
+  --hv-line-2: #F8E9F0;
+  /* 글자·아이콘 */
+  --hv-ink: #5A3848;
+  --hv-ink-2: #8E6B7D;
+  --hv-ink-3: #BC9FAE;
+  --hv-icon: #B26E90;
+  --hv-outline: #6B3F55;
+  /* 딤 */
+  --hv-dim: rgba(50, 24, 38, 0.75);
+  /* 메인 버튼(핑크 젤리) */
+  --hv-pink-face: #FF88DC;
+  --hv-pink-hi: #FFB3E8;
+  --hv-pink-edge: #E055B5;
+  --hv-pink-base: #C23F98;
+  /* 보조 버튼(연핑크) */
+  --hv-soft-face: #FFE3F5;
+  --hv-soft-hi: #FFF3FB;
+  --hv-soft-edge: #F4C2DF;
+  --hv-soft-base: #F4C2DF;
+  /* 보상 강조 — 숫자·당근 아이콘에만 */
+  --hv-carrot: #FF9B49;
+  /* 의미색(정오) */
+  --hv-good: #4FBF8B;
+  --hv-good-base: #2F9C6A;
+  --hv-bad: #E5604F;
+  --hv-bad-base: #BE402F;
+  /* 파스텔 카드 5색: 면 / 테두리 / 바닥층 */
+  --hv-pink-card: #FFD6EE;   --hv-pink-card-edge: #F7B5DA;   --hv-pink-card-base: #EFA2CE;
+  --hv-lilac-card: #E6DAFF;  --hv-lilac-card-edge: #CDBCF5;  --hv-lilac-card-base: #BBA6EC;
+  --hv-mint-card: #CFF3E2;   --hv-mint-card-edge: #A9E0C7;   --hv-mint-card-base: #92D3B6;
+  --hv-sky-card: #D3EAFF;    --hv-sky-card-edge: #ABD2F5;    --hv-sky-card-base: #93C3EE;
+  --hv-peach-card: #FFDFC9;  --hv-peach-card-edge: #F7C0A0;  --hv-peach-card-base: #EEAC88;
+
+  font-family: 'Jua', 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Yu Gothic', 'Noto Sans JP', 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif;
+  color: var(--hv-ink);
+  background-color: var(--hv-bg);
+  background-image: url('../assets/pattern/stamp-tile.svg');
+  background-size: 160px 160px;
+  -webkit-tap-highlight-color: transparent;
+}
+.hv-root button { font-family: inherit; }
+/* 본문 장문(예문·사전 뜻)은 .hv-body 로 가독성 폰트 */
+.hv-body {
+  font-family: 'Pretendard Variable', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Hiragino Sans', 'Noto Sans JP', system-ui, sans-serif;
+}

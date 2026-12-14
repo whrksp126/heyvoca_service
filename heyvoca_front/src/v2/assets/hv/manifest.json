@@ -1,0 +1,20 @@
+{
+  "hey": {
+    "base": "hey/base@2x.webp",
+    "cheer": "hey/cheer@2x.webp",
+    "watering": "hey/watering@2x.webp",
+    "wave": "hey/wave@2x.webp",
+    "peek": "hey/peek@2x.webp",
+    "pout": "hey/pout@2x.webp"
+  },
+  "icons": {
+    "gem": "icons/gem@2x.webp",
+    "flame": "icons/flame@2x.webp",
+    "carrot": "icons/carrot@2x.webp",
+    "sprout": "icons/sprout@2x.webp",
+    "drop": "icons/drop@2x.webp",
+    "stamp": "icons/stamp@2x.webp",
+    "search": "icons/search@2x.webp",
+    "settings": "icons/settings@2x.webp"
+  }
+}
