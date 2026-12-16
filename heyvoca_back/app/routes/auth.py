@@ -7,6 +7,7 @@ from app.routes.mainpage import update_user_goal
 from app.constants.user import DEFAULT_USERNAME
 from app.utils.db_lock import begin_user_tx, retry_on_deadlock
 from app.utils.gem import InsufficientGem, change_gem, lock_users_ordered, start_user_tx
+from app.utils.signup_bonus import grant_signup_gems
 from app.utils.jwt_utils import jwt_required, generate_access_token, generate_refresh_token, verify_refresh_token, get_refresh_token_version
 from uuid import UUID
 from sqlalchemy.exc import IntegrityError
@@ -192,6 +193,7 @@ def google_oauth_app():
             db.session.add(user)
             try:
                 db.session.commit()
+                grant_signup_gems(user.id)  # dev 전용 가입 축하 보석
             except IntegrityError:
                 # 같은 계정의 첫 로그인이 동시에 두 번 들어오면(연타·재시도) 둘 다 '없음'을 보고
                 # INSERT 한다. DB 의 user.email 유니크가 한쪽을 막는다 — 진 쪽은 이긴 쪽이 만든
@@ -287,6 +289,7 @@ def dev_login():
             db.session.add(user)
             try:
                 db.session.commit()
+                grant_signup_gems(user.id)  # dev 전용 가입 축하 보석
             except IntegrityError:
                 db.session.rollback()   # 동시 생성 — email 유니크가 막은 쪽은 기존 계정으로
                 user = User.query.filter_by(email=email).first()
@@ -428,6 +431,7 @@ def apple_oauth_app():
             db.session.add(user)
             try:
                 db.session.commit()
+                grant_signup_gems(user.id)  # dev 전용 가입 축하 보석
             except IntegrityError:
                 # 동시 첫 로그인 — user.email 유니크가 한쪽을 막는다. 이긴 쪽 계정으로 로그인시킨다.
                 db.session.rollback()
@@ -1069,6 +1073,7 @@ def login():
         db.session.add(user)
         try:
             db.session.commit()
+            grant_signup_gems(user.id)  # dev 전용 가입 축하 보석
         except IntegrityError:
             db.session.rollback()   # 동시 첫 로그인 — google_id/email 유니크가 막은 쪽은 기존 계정으로
             user = (User.query.filter_by(google_id=google_id).first()
