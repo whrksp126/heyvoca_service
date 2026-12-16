@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from 'react'
 
 const KEY = 'hv2.feel.settings'
-const DEFAULTS = { music: true, sfx: true, vibe: true }
+const DEFAULTS = { music: true, sfx: true, vibe: true, tts: true }
 let state = load()
 const listeners = new Set()
 

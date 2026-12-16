@@ -6,7 +6,7 @@ from sqlalchemy.types import String, Integer, Date, DateTime, Boolean, Text, Big
 
 from sqlalchemy.dialects.mysql import BINARY, LONGTEXT, TINYINT, SMALLINT
 from sqlalchemy.types import TypeDecorator
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import relationship, deferred
 
 from uuid import uuid4, UUID
 from datetime import datetime, timedelta
@@ -462,7 +462,9 @@ class Bookstore(db.Model):
     gem = Column(Integer, nullable=False, default=10)
     hide = Column(String(1), nullable=False)
     # 실험실 농장 — 이 서점 단어장을 담으면 밭에 심기는 작물 종류. NULL 이면 carrot.
-    crop_type = Column(String(20), nullable=True)
+    # deferred: 일본어 사전(heyvoca_dict_ja)에는 이 컬럼이 없다(migrations_dict 는 heyvoca_dict 에만 적용).
+    #  기본 SELECT 에서 빼야 일본어 서점 조회·구매가 깨지지 않는다. 읽을 때만 따로 불러온다.
+    crop_type = deferred(Column(String(20), nullable=True))
     # 기존 단계별 서점 추천은 폐기됐다. 새 기준 확정 전까지 NULL로 유지한다.
     level_id = Column(Integer, nullable=True)
     book_id = Column(Integer, ForeignKey('voca_book.id'), nullable=True)

@@ -86,5 +86,15 @@
     "b": "hey_flat_candidates/b@2x.webp",
     "c": "hey_flat_candidates/c@2x.webp",
     "d": "hey_flat_candidates/d@2x.webp"
+  },
+  "shop": {
+    "bk_basic": "shop/bk_basic@2x.webp",
+    "bk_suneung": "shop/bk_suneung@2x.webp",
+    "bk_toeic": "shop/bk_toeic@2x.webp",
+    "bk_travel": "shop/bk_travel@2x.webp",
+    "bk_food": "shop/bk_food@2x.webp",
+    "bk_medical": "shop/bk_medical@2x.webp",
+    "bk_edu": "shop/bk_edu@2x.webp",
+    "bk_jlpt": "shop/bk_jlpt@2x.webp"
   }
 }

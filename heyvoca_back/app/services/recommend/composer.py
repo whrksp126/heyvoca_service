@@ -748,8 +748,12 @@ def compose_plant(
     count: int,
     user_stats: Optional[Dict] = None,
     allowed_types: Optional[List[str]] = None,
+    order: str = 'random',
 ) -> Dict[str, Any]:
     """'새 씨앗 심기' 전용 세션 구성(2026-09) — 아직 안 심은 새 단어만.
+
+    order(2026-12 v2 설정 '새 단어 고르는 순서'): random(기본) | added(단어장에 담은 순) |
+    level(쉬운 단어부터 — en CEFR·빈도, ja JLPT) | pick(호출자가 이미 거른 그대로).
 
     복습 전용(priority 큐)과 완전히 분리된 경로다. new_ranked(=rank_new, 기존
     AI 추천의 신규 슬롯이 새 단어를 고르는 순서 그대로 — 현재는 균등 랜덤 셔플)에서
@@ -761,7 +765,13 @@ def compose_plant(
     """
     if allowed_types:
         new_items = [it for it in new_items if any(_item_can_use_question_type(it, qt) for qt in allowed_types)]
-    ranked = rank_new(new_items)
+    if order == 'added' or order == 'pick':
+        ranked = sorted(new_items, key=lambda it: it.user_voca_id)
+    elif order == 'level':
+        from app.services.v2.word_level import ease_key
+        ranked = sorted(new_items, key=ease_key(new_items))
+    else:
+        ranked = rank_new(new_items)
     selected = ranked[:max(0, count)]
 
     today_seen = _normalize_today_seen(user_stats)

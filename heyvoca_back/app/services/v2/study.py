@@ -173,9 +173,25 @@ def _pick_review(user_id, count):
     return data['session_id'], items
 
 
+# ── 새 단어 직접 고르기 ──
+
+def new_candidates(user_id, limit=60):
+    """아직 안 심은 단어 목록(담은 순) — 설정 '매번 직접 고르기'의 고르는 화면용."""
+    from app.services.recommend.pool import build_candidate_pool
+    from app.services.v2.learn_words import meaning_text
+    from app.services.v2.word_level import levels
+    pool = sorted((it for it in build_candidate_pool(user_id, None) if it.bucket == 'new'), key=lambda it: it.user_voca_id)
+    total = len(pool)
+    pool = pool[:limit]
+    lv = levels([it.voca_id for it in pool])
+    return {'total': total, 'words': [
+        {'id': it.user_voca_id, 'word': it.word, 'meaning': meaning_text(it.meanings),
+         'level': (lv.get(it.voca_id) or (None, None))[1]} for it in pool]}
+
+
 # ── 시작 / 복원 ──
 
-def start_session(user_id: UUID, mode, count=None, force=False):
+def start_session(user_id: UUID, mode, count=None, force=False, ids=None):
     if mode not in MODES:
         raise StudyError('invalid_mode', 'mode 는 review 또는 plant 여야 해요.')
     test_type, default, maximum = MODES[mode]
@@ -191,13 +207,22 @@ def start_session(user_id: UUID, mode, count=None, force=False):
         session_id, items = _pick_review(user_id, count)
     else:
         from app.routes.study import get_recommend
+        from app.services.v2 import prefs
+        order = prefs.get(user_id).get('new_order') or 'random'
         query = {'mode': mode, 'type': test_type, 'count': str(count)}
-        if force:
+        ids = [int(x) for x in (ids or []) if str(x).isdigit()][:maximum]
+        if ids:
+            query['order'], query['ids'] = 'pick', ','.join(map(str, ids))
+        elif order in ('added', 'level'):
+            query['order'] = order
+        if force or ids:
             query['force'] = '1'
         data = _bridge(get_recommend, method='GET', path='/study/recommend', query=query)
         session_id, items = data['session_id'], data.get('items') or []
 
     questions, words = Q.build_questions(user_id, mode, items)
+    from app.services.v2.learn_words import build_words
+    learn_words = build_words(user_id, items) if questions else []
     if not questions:
         reason = 'no_words'
         if mode == 'plant' and not force and not items:
@@ -211,10 +236,13 @@ def start_session(user_id: UUID, mode, count=None, force=False):
         'questions': questions, 'words': words, 'attempts': {}, 'logged': [],
         'combo_run': 0, 'best_run': 0, 'level_before': level_before, 'gem_before': gem_before,
         'streak_qualified_now': False, 'milestone': None, 'rewards': [], 'result': None,
+        'learn_words': learn_words, 'records': [],
     }
     _save(state)
     cache.set(_cur_key(user_id, mode), session_id, timeout=TTL)
-    return public_session(state)
+    out = public_session(state)
+    out['words'] = learn_words
+    return out
 
 
 def get_session(user_id, sid):
@@ -360,7 +388,10 @@ def complete_session(user_id: UUID, sid):
         state = _load(user_id, sid)
         if state.get('result') is not None:
             return state['result']
-        if not _progress(state)['finished']:
+        if state.get('records') is not None and 'learn_words' in state:
+            if not state['records']:
+                raise StudyError('not_finished', '아직 푼 문제가 없어요.', 409)
+        elif not _progress(state)['finished']:
             raise StudyError('not_finished', '아직 풀지 않은 문제가 있어요.', 409)
 
         from app.routes.study import finish_session
@@ -371,7 +402,10 @@ def complete_session(user_id: UUID, sid):
             state['finish'] = _bridge(finish_session, path='/study/sessions/x/finish', session_id=sid)
             _save(state)
 
-        graded = [a for q in state['questions'] if _gradable(q) for a in state['attempts'].get(q['id'], [])]
+        if 'learn_words' in state:
+            graded = [r for r in state['records'] if r.get('graded', True)]
+        else:
+            graded = [a for q in state['questions'] if _gradable(q) for a in state['attempts'].get(q['id'], [])]
         if 'history' not in state:
             # 기존 결과 화면과 같이 재출제를 포함한 문제 시도 수를 보낸다(XP = 정답x5 + 오답x2)
             h = _bridge(api_user_study_history, path='/mainpage/user_study_history',
@@ -409,7 +443,13 @@ def _build_result(user_id, state, farm):
     delta = {k: max(0, bd_a[k] - bd_b[k]) for k in bd_a}
 
     first = []   # 단어별 첫 시도 결과
-    for uv in state['words']:
+    if 'learn_words' in state:
+        seen = {}
+        for r in state['records']:
+            if r.get('graded', True):
+                seen.setdefault(r['user_voca_id'], r['correct'])
+        first = list(seen.values())
+    for uv in ([] if 'learn_words' in state else state['words']):
         tries = [state['attempts'][q['id']][0]['correct'] for q in state['questions']
                  if q['user_voca_id'] == uv and _gradable(q) and state['attempts'].get(q['id'])]
         if tries:
@@ -449,3 +489,97 @@ def _build_result(user_id, state, farm):
         'rewards': state['rewards'],
         'achievements': history.get('goals') or [],
     }
+
+
+# ── v2 학습 화면(단어 묶음 흐름) 답안 기록 ──
+# 프론트가 단어 묶음(words)으로 문제를 만들고 채점한다. 서버는 결과만 받아 기록한다.
+#  - record=True : 이 단어의 FSRS 기록(단어당 1회, 서버가 중복을 막는다)
+#    review 는 그 단어의 첫 채점 문제, plant 는 '이미 알아요' 확인 또는 익히기를 다 마친 순간에 보낸다.
+#  - retry=True  : 복습(틀린 단어 다시) 정답 — 기존 /farm/retry-correct(씨앗 심기 + 최근 오답 해제)
+#  - graded=False: 기록 없이 화면 흐름만(신규 단어 '아시나요?' 확인에서 모름 등) — 정답률·콤보에서 뺀다
+RECORD_TYPES = {
+    'mc': 'multipleChoice', 'match': 'cardMatch', 'spell': 'spellingFill',
+    'sentence_en': 'sentenceArrange', 'sentence_ko': 'sentenceTranslate',
+}
+
+
+def record_answer(user_id, sid, body):
+    try:
+        uv = int(body.get('user_voca_id'))
+        time_ms = max(0, min(int(body.get('time_taken_ms') or 0), 600000))
+        hint_used = max(0, int(body.get('hint_used') or 0))
+    except (TypeError, ValueError):
+        raise StudyError('invalid_request', 'user_voca_id / time_taken_ms 는 숫자여야 해요.')
+    qtype = RECORD_TYPES.get(body.get('type'))
+    if not qtype:
+        raise StudyError('invalid_type', '문제 유형을 알 수 없어요.')
+    correct = bool(body.get('correct'))
+    graded = body.get('graded', True) is not False
+
+    with _locked(sid):
+        state = _load(user_id, sid)
+        if 'learn_words' not in state:
+            raise StudyError('invalid_session', '이 세션은 이 방식으로 기록할 수 없어요.', 409)
+        if state.get('result') is not None:
+            raise StudyError('session_completed', '이미 끝난 학습이에요.', 409)
+        word = state['words'].get(uv) or state['words'].get(str(uv))
+        if word is None:
+            raise StudyError('word_not_found', '이 학습의 단어가 아니에요.', 404)
+        key = uv if uv in state['words'] else str(uv)
+
+        res = {'correct': correct, 'word_recorded': False, 'farm': None, 'combo': None, 'streak': None}
+        if body.get('record') and key not in state['logged']:
+            q = {'user_voca_id': key, 'type': qtype}
+            log = _record_typed(state, q, correct, time_ms, hint_used)
+            state['logged'].append(key)
+            res['word_recorded'] = True
+            if log:
+                res['farm'], res['combo'], res['streak'] = log.get('farm'), log.get('combo'), log.get('streak')
+                streak = log.get('streak') or {}
+                if streak.get('qualified_now'):
+                    state['streak_qualified_now'] = True
+                if streak.get('milestone'):
+                    state['milestone'] = streak['milestone']
+                state['rewards'].extend((log.get('farm') or {}).get('rewards') or [])
+        elif body.get('retry') and correct and key in state['logged']:
+            from app.routes.farm import retry_correct
+            try:
+                _bridge(retry_correct, path='/farm/retry-correct',
+                        json={'user_voca_id': key, 'session_id': sid, 'question_type': qtype})
+            except StudyError:
+                _log.warning('retry-correct 실패 user_voca_id=%s', key)
+
+        picked = body.get('picked_id')
+        if picked and not correct:
+            try:
+                from app.services.v2.stats import add_confused
+                add_confused(user_id, key, int(picked))
+            except (TypeError, ValueError):
+                pass
+        if graded:
+            state['combo_run'] = state['combo_run'] + 1 if correct else 0
+            state['best_run'] = max(state['best_run'], state['combo_run'])
+        state['records'].append({'user_voca_id': key, 'type': body.get('type'), 'correct': correct,
+                                 'graded': graded, 'hint_used': hint_used, 'time_ms': time_ms})
+        res['run'] = state['combo_run']
+        _save(state)
+        return res
+
+
+def _record_typed(state, q, correct, time_ms, hint_used):
+    from app.routes.study import post_study_log
+    word = state['words'][q['user_voca_id']]
+    body = {
+        'session_id': state['session_id'], 'user_voca_id': q['user_voca_id'],
+        'user_voca_book_id': word['user_voca_book_id'], 'question_type': q['type'],
+        'was_correct': correct, 'time_taken_ms': time_ms,
+    }
+    if hint_used:
+        body['hint_used'] = hint_used
+    try:
+        return _bridge(post_study_log, path='/study/log', json=body)
+    except StudyError as e:
+        if e.status not in (400, 403):
+            raise
+        _log.warning('study/log %s, 단어 건너뜀 user_voca_id=%s (%s)', e.status, q['user_voca_id'], e.message)
+        return {}

@@ -163,7 +163,7 @@ def create_bookstore_book_for_user(user_id, bookstore, lang, *, color=None, titl
         voca_list=None,
         updated_at=None,
         language=lang,
-        crop_type=bookstore.crop_type,
+        crop_type=bookstore.crop_type if lang == 'en' else None,  # 일본어 사전엔 컬럼 없음
     )
     db.session.add(voca_book)
     db.session.flush()
@@ -697,7 +697,8 @@ def create_voca_book():
         if bookstore_id:
             _bs = charge_book or db.session.query(Bookstore).filter(Bookstore.id == bookstore_id).first()
             if _bs is not None:
-                voca_book.crop_type = _bs.crop_type
+                # 일본어 사전에는 crop_type 컬럼이 없다(models.Bookstore.crop_type 주석) — 영어만 읽는다
+                voca_book.crop_type = _bs.crop_type if lang == 'en' else None
         db.session.add(voca_book)
         db.session.flush()
 

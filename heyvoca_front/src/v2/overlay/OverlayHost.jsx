@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom'
-import { motion, useDragControls } from 'framer-motion'
+import { AnimatePresence, motion, useDragControls } from 'framer-motion'
 import { X, CaretLeft } from '@phosphor-icons/react'
 import IconButton from '../components/IconButton'
 import { modalPop } from '../lib/feel/motion'
@@ -28,7 +28,19 @@ function Modal({ item, onClose }) {
 // 바텀시트 — 아래에서 올라오고, 손잡이·머리글을 잡아 아래로 끌면 닫힌다(본문 스크롤과 충돌하지 않게 드래그는 손잡이 영역만).
 function Sheet({ item, onClose }) {
   const controls = useDragControls()
-  const { title } = item.options
+  const { title, bare = false } = item.options
+  // bare: 딤 + 아래에서 올라오기만 하고, 판·머리글은 내용이 직접 그린다(새 디자인 시트용)
+  if (bare) {
+    return (
+      <div className="pointer-events-auto absolute inset-0 flex items-end justify-center bg-[rgba(60,40,25,.45)]"
+        onPointerDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
+        <motion.div role="dialog" aria-modal="true" aria-label={title} className="w-full"
+          initial={{ y: '100%' }} animate={{ y: 0 }} transition={{ type: 'spring', damping: 30, stiffness: 380 }}>
+          {render(item.content, onClose)}
+        </motion.div>
+      </div>
+    )
+  }
   return (
     <div className="pointer-events-auto absolute inset-0 flex items-end justify-center bg-hv-dim"
       onPointerDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
@@ -50,12 +62,22 @@ function Sheet({ item, onClose }) {
 
 // 풀시트 — 기본은 오른쪽에서 밀려 들어오고, from='bottom' 이면 아래에서 올라온다.
 function Full({ item, onClose }) {
-  const { title, from = 'right' } = item.options
+  const { title, from = 'right', bare = false } = item.options
   const initial = from === 'bottom' ? { y: '100%' } : { x: '100%' }
+  // bare: 머리글·여백 없이 화면 전체를 내용에 맡긴다(자체 머리글을 그리는 화면용)
+  if (bare) {
+    return (
+      <motion.div role="dialog" aria-modal="true" aria-label={title}
+        initial={initial} animate={{ x: 0, y: 0 }} transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+        className="pointer-events-auto absolute inset-0 isolate overflow-y-auto overflow-x-hidden hv-root">
+        {render(item.content, onClose)}
+      </motion.div>
+    )
+  }
   return (
     <motion.div role="dialog" aria-modal="true" aria-label={title}
       initial={initial} animate={{ x: 0, y: 0 }} transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-      className="pointer-events-auto absolute inset-0 flex flex-col hv-root">
+      className="pointer-events-auto absolute inset-0 isolate flex flex-col hv-root">
       <div className="relative flex h-14 shrink-0 items-center justify-center px-4 pt-[env(safe-area-inset-top)]">
         <IconButton label="닫기" size="sm" onClick={onClose} className="absolute left-4">
           {from === 'bottom' ? <X size={18} weight="bold" /> : <CaretLeft size={18} weight="bold" />}
@@ -83,14 +105,19 @@ export default function OverlayHost({ stack, toasts, onClose }) {
           })}
         </div>
       )}
-      <div className="pointer-events-none fixed inset-x-0 bottom-28 z-[95] flex flex-col items-center gap-2 px-6">
-        {toasts.map((t) => (
-          <motion.div key={t.id} initial={{ opacity: 0, y: 10, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.12 }}
-            className="rounded-full border-2 border-white/60 bg-hv-ink/90 px-4 py-2 font-hv text-[15px] text-white">
-            {t.message}
-          </motion.div>
-        ))}
+      {/* 토스트 — 햄도쿠처럼 화면 가운데 아래쪽에 진한 판(헤이보카 코코아색), 살짝 튀어 올랐다가 사라진다 */}
+      <div className="pointer-events-none fixed inset-x-0 top-[58%] z-[95] flex flex-col items-center gap-2 px-6">
+        <AnimatePresence>
+          {toasts.map((t) => (
+            <motion.div key={t.id}
+              initial={{ opacity: 0, y: 8, scale: 0.92 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.18 } }}
+              transition={{ type: 'spring', damping: 22, stiffness: 420 }}
+              className="max-w-[88vw] rounded-[14px] px-5 py-[11px] text-center font-hv text-[16px] leading-snug text-[#FFF8EE]"
+              style={{ background: 'rgba(78, 52, 40, 0.92)', boxShadow: '0 4px 14px rgba(60, 35, 20, 0.25)' }}>
+              {t.message}
+            </motion.div>
+          ))}
+        </AnimatePresence>
       </div>
     </>,
     host,

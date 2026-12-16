@@ -53,3 +53,8 @@ export function useQuery(key, fetcher, { staleTime = 30000, enabled = true } = {
     refetch,
   }
 }
+
+/** 모든 캐시를 낡은 것으로(학습 언어를 바꾸면 단어·통계·상점이 통째로 달라진다) */
+export function invalidateAll() {
+  for (const [k, e] of cache) { cache.set(k, { ...e, ts: 0 }); notify(k) }
+}

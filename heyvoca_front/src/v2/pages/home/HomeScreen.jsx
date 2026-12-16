@@ -1,97 +1,108 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Button, HvArt } from '../../components'
 import { useOverlay } from '../../overlay'
-import { feel } from '../../lib/feel'
-import SettingsSheet from '../SettingsSheet'
-import HomeHeader from './HomeHeader'
-import { MissionCard, StreakCard, LevelCard } from './Cards'
-import Hero from './Hero'
-import PeekHey from './PeekHey'
-import BottomCtas from './BottomCtas'
-import { pickCheer } from './cheer'
+import SettingsPage from '../settings/SettingsPage'
+import ShopPage from '../shop/ShopPage'
+import ProfilePage from '../profile/ProfilePage'
+import DictPage from '../dict/DictPage'
+import StatsPage from '../stats/StatsPage'
+import { useMe } from '../../api'
+import StreakSheet from '../streak/StreakSheet'
+import Backdrop from './Backdrop'
+import { Header, DailyCard, StreakCard, StatsCard, GiftBadge, BigButton } from './HomeParts'
+import { u, UNIT_STYLE } from './scale'
 import { MOCK_HOME } from './mock'
-import { useSeedsLeft } from '../../api/home'
+import logo from '../../assets/hv/home/logo@2x.webp'
+import checklist from '../../assets/hv/home/checklist@2x.webp'
+import book from '../../assets/hv/home/book@2x.webp'
 
-// 진입 시 카드 순차 팝인 — 한 번만(마운트 때)
 const pop = (i) => ({
-  initial: { scale: 0.85, opacity: 0 },
+  initial: { scale: 0.88, opacity: 0 },
   animate: { scale: 1, opacity: 1 },
-  transition: { duration: 0.22, delay: 0.06 + i * 0.09, ease: 'easeOut' },
+  transition: { duration: 0.22, delay: 0.05 + i * 0.07, ease: 'easeOut' },
 })
 
 /**
- * 홈 화면(P3). home = /v2/home 데이터(없으면 목업), me = /v2/me 데이터(닉네임·프로필 사진).
- * 평소엔 거의 정지, 움직임은 진입 팝인과 장식 캐릭터 흔들림뿐이다.
+ * 홈 (2026-12-15 시안 기준 새로 작성).
+ * 크기는 전부 u(기준 390×780) 배수 → 화면이 커져도 카드·로고·버튼 비율이 그대로다.
+ * 헤더만 화면 폭을 따라 넓게(최대 530u) 펼쳐진다. 남는 세로 공간은 로고 영역이 가져간다.
  */
-export default function HomeScreen({ home, me, openSettingsOnMount = false }) {
+export default function HomeScreen({ home, openSettingsOnMount = false, openOnMount = null }) {
   const ov = useOverlay()
-  const h = home || MOCK_HOME
-  const today = h.today
-  const cheerText = pickCheer(h.cheer, h.cheer_params)
-
-  // 심을 단어도 복습할 단어도 없는 계정(단어 0개)인지 — '새 단어 심기 N개' 같은 거짓 CTA 를 막는다.
-  const idle = !!home && !today.cleared && today.review_due === 0 && today.review_done === 0 && today.new_done === 0
-  const seeds = useSeedsLeft(idle)
-  const checking = idle && !seeds.data && !seeds.error // 확인 전엔 CTA 를 그리지 않는다
-  const noWords = idle && seeds.data?.seeds_left === 0
-
   const navigate = useNavigate()
+  const h = home || MOCK_HOME
+  const daily = h.daily || { done: 0, target: 10 }
+
   const study = (mode) => () => navigate(`/v2/study?mode=${mode}`, { state: { fromHome: true } })
-  const reviewLeft = Math.max(today.review_due - today.review_done, 0)
-  const newLeft = Math.max(today.new_target - today.new_done, 0)
-  const missionMode = reviewLeft === 0 && newLeft > 0 ? 'plant' : 'review'
-
-  const openSettings = () => ov.openSheet(<SettingsSheet />, { title: '설정' })
+  const openSettings = () => ov.openFullSheet(({ close }) => <SettingsPage close={close} />, { title: '설정', bare: true })
   const soon = (msg) => () => ov.toast(msg)
+  const me = useMe().data
+  const openDict = (w = '') => ov.openFullSheet(({ close }) => <DictPage close={close} initialWord={w} />, { title: '단어 사전', bare: true })
+  const openProfile = () => ov.openFullSheet(({ close }) => <ProfilePage close={close} />, { title: '프로필', bare: true })
+  const openShop = () => ov.openFullSheet(({ close }) => <ShopPage close={close} />, { title: '상점', bare: true })
+  const openStats = () => ov.openFullSheet(({ close }) => <StatsPage close={close} />, { title: '보카 통계', bare: true })
+  const openStreak = () => ov.openFullSheet(({ close }) => <StreakSheet streak={h.streak} close={close} />, { title: '연속 학습', bare: true })
 
-  // S06 식 '앗, 들켰다!' — ★보상은 연출뿐이다. 실제 보석·아이템 지급 API 는 호출하지 않는다(서버 규칙 확정 전).
-  const onPeek = () => {
-    feel.reward()
-    ov.openModal(({ close }) => (
-      <div className="flex flex-col items-center text-center">
-        <HvArt group="hey_b" name="wave" className="h-[150px] w-[150px] !bg-transparent" />
-        <p className="mt-2 font-hv text-[18px] leading-snug">여기 숨어 있었는데<br />들켜 버렸네요!</p>
-        <div className="mt-4 flex w-full flex-col gap-2.5">
-          <Button block onClick={() => { close(); ov.toast('받았어요! (연출만 — 실제 지급 없음)') }}>
-            <span className="text-[17px]">받을래요</span>
-          </Button>
-          <Button block variant="secondary" onClick={close}>다음에 줄게요</Button>
-        </div>
-      </div>
-    ), { title: '앗, 들켰다!' })
-  }
-
-  // 개발용: /v2?open=settings 캡처 지원
   useEffect(() => {
     if (openSettingsOnMount) openSettings()
+    if (openOnMount === 'streak') openStreak()
+    if (openOnMount === 'profile') openProfile()
+    if (openOnMount === 'shop') openShop()
+    if (openOnMount === 'stats') openStats()
+    if (openOnMount === 'dict') openDict(new URLSearchParams(window.location.search).get('w') || '')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   return (
-    <div className="relative mx-auto flex min-h-full w-full max-w-[600px] flex-col px-5 pb-7 pt-[max(3rem,env(safe-area-inset-top))] font-hv">
-      <HomeHeader
-        nickname={me?.user?.nickname}
-        image={me?.user?.profile_image}
-        onProfile={soon('프로필은 곧 열려요')}
-        onShop={soon('준비 중이에요')}
-        onDict={soon('준비 중이에요')}
-        onSettings={openSettings}
-      />
+    <div className="relative min-h-full w-full overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: '#FDF8EF', color: '#5B3A30' }}>
+      <Backdrop />
+      <div
+        className="relative mx-auto flex min-h-[100dvh] flex-col items-center"
+        style={{
+          paddingTop: `calc(env(safe-area-inset-top) + ${u(40)})`,
+          paddingBottom: `calc(env(safe-area-inset-bottom) + ${u(34)})`,
+        }}
+      >
+        {/* 헤더: 폭만 화면을 따라 넓어진다 */}
+        <div className="w-full" style={{ maxWidth: u(560), padding: `0 ${u(20)}` }}>
+          <Header avatar={me?.user?.avatar || 'happy'} frame={me?.user?.frame} onProfile={openProfile} onDict={() => openDict()} onShop={openShop} onSettings={openSettings} />
+        </div>
 
-      <div className="mt-4 grid grid-cols-[1.12fr_1fr] grid-rows-[auto_auto] gap-3">
-        <motion.div {...pop(0)} className="row-span-2"><MissionCard today={noWords ? { ...today, new_target: 0 } : today} empty={noWords} onStart={study(missionMode)} /></motion.div>
-        <motion.div {...pop(1)}><StreakCard streak={h.streak} onClick={soon('연속 학습은 곧 열려요')} /></motion.div>
-        <motion.div {...pop(2)}><LevelCard level={h.level} onClick={soon('리포트는 P5')} /></motion.div>
+        {/* 카드 3장 — 고정 비율 */}
+        <div className="flex" style={{ marginTop: u(44), gap: u(11) }}>
+          <motion.div {...pop(0)}><DailyCard daily={daily} onPress={study('review')} /></motion.div>
+          <div className="flex flex-col" style={{ gap: u(9) }}>
+            <motion.div {...pop(1)}><StreakCard days={h.streak?.days ?? 0} onPress={openStreak} /></motion.div>
+            <motion.div {...pop(2)}><StatsCard weak={h.stats?.weak_count ?? 0} onPress={openStats} /></motion.div>
+          </div>
+        </div>
+
+        {/* 로고 영역 — 남는 세로 공간 */}
+        <div className="relative flex w-full flex-1 items-center justify-center" style={{ minHeight: u(270), width: u(356) }}>
+          {h.gift?.ends_at && (
+            <div className="absolute" style={{ top: u(10), right: u(8) }}>
+              <GiftBadge endsAt={h.gift.ends_at} onPress={soon('선물은 곧 열려요')} />
+            </div>
+          )}
+          <motion.img
+            src={logo}
+            alt="HeyVoca"
+            draggable={false}
+            className="pointer-events-none select-none"
+            style={{ width: u(222), marginTop: u(14) }}
+            initial={{ scale: 0.9, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ duration: 0.3, delay: 0.25, ease: 'easeOut' }}
+          />
+        </div>
+
+        {/* 하단 버튼 — 위가 메인 */}
+        <div className="flex flex-col items-center" style={{ gap: u(14) }}>
+          <BigButton label="단어 학습" icon={checklist} iconW={40} tone="orange" fontSize={27} onPress={study('review')} />
+          <BigButton label="신규 단어 학습" icon={book} iconW={46} tone="mint" fontSize={23} onPress={study('plant')} />
+        </div>
       </div>
-
-      <div className="relative flex flex-1 items-center justify-center py-2">
-        <Hero cheerText={cheerText} cleared={today.cleared} />
-        <PeekHey onTap={onPeek} />
-      </div>
-
-      {!checking && <BottomCtas today={today} empty={noWords} onReview={study('review')} onNew={study('plant')} />}
     </div>
   )
 }

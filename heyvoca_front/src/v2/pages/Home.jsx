@@ -15,5 +15,5 @@ export default function Home() {
     if (homeError?.status === 401 || meError?.status === 401) navigate('/login', { replace: true })
   }, [homeError, meError, navigate])
 
-  return <HomeScreen home={home} me={me} openSettingsOnMount={params.get('open') === 'settings'} />
+  return <HomeScreen home={home} me={me} openSettingsOnMount={params.get('open') === 'settings'} openOnMount={params.get('open')} />
 }

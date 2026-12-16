@@ -555,10 +555,194 @@
         "mailbox": 420,
         "gift": 360
       }
+    },
+    "home_icons": {
+      "style": "style_home",
+      "refs": [
+        "refs/home_icons_ref.png"
+      ],
+      "prompt": "Layout: 4 columns x 2 rows grid, same order as the reference, each icon centered in its own cell with generous empty space between cells, none touching. Row 1: (1) cute pink-cream bunny face with long ears, dot eyes, open smiling mouth, pink cheeks (face only, no frame, no square background); (2) pink calendar with two rings, white page with a grid of small pink squares and a curled bottom-right corner; (3) orange-yellow fireball flame with a yellow star inside (no sparkles); (4) small bar chart with four bars (pink, yellow, green, purple) on a baseline and a brown zigzag up-trend arrow above (no checkmark). Row 2: (5) yellow gift box with red ribbon and big red bow; (6) open book with lined cream pages on a pink cover, with a yellow pencil writing on the right page; (7) spiral notepad checklist with three check marks (two green, one pink) and grey lines, a yellow star at bottom-right; (8) orange-tan twin-bell alarm clock with white face and brown hands. Remove all the colored square backgrounds from the reference: fully transparent background, no text."
+    },
+    "streak_icons": {
+      "style": "style_home",
+      "refs": [
+        "refs/streak_icons_ref.png"
+      ],
+      "prompt": "Layout: 3 columns x 2 rows grid, same order as the reference, each icon centered in its own cell with generous empty space, none touching. Row 1: (1) orange flame with a lighter yellow-orange inner flame and a bold white check mark in the center; (2) round-cornered lavender purple gift box with pink ribbon and big pink bow, two small yellow four-point sparkles on the box (NO flame on it); (3) pink gift box with yellow ribbon and yellow bow, small pale yellow stars on the box (NO flame on it). Row 2: (4) yellow gift box with white daisy flowers and a small green sprout printed on it, pink ribbon and big pink bow (NO glow, NO rays); (5) small simple orange flame with a yellow inner flame, no check mark; (6) golden yellow shield badge with an orange flame emblem in the middle. Fully transparent background, no text, no shadows on the ground."
+    },
+    "streak_scene": {
+      "style": "style_home",
+      "refs": [
+        "refs/streak_scene_ref.png"
+      ],
+      "prompt": "Redraw this single wide scene in the same composition and same cute style, crisp and high resolution: a raised wooden garden bed full of vegetables (carrots, tomatoes on stakes, lettuce, cabbage, a pumpkin, turnips, small sprouts), the same cute pink-cream bunny wearing a tan safari hat with a sprout, sitting in the bed happily holding a small grey watering can with water drops, little sparkles and a pink flower floating above; on the left a wooden signpost board decorated with white and pink flowers and a leaf — the sign board must be COMPLETELY BLANK with NO text or letters; on the right a wooden mailbox on a post with a letter and pink flowers on top; two separate soft green grass ground patches under the left sign and under the right mailbox, and a thin grass strip under the garden bed. Keep the full scene horizontally spread like the reference. Fully transparent background (no cream background, no pattern)."
+    },
+    "settings_icons": {
+      "style": "style_home",
+      "refs": [
+        "refs/settings_icons_ref.png"
+      ],
+      "prompt": "Layout: 4 columns x 3 rows grid, same order as the reference, each item centered in its own cell with generous empty space, none touching. Row 1: (1) rounded-square light green app tile with a dark green double music note; (2) rounded-square light orange tile with an orange speaker and sound waves; (3) rounded-square light lavender tile with a purple smartphone and vibration lines; (4) green two-leaf sprout growing from a brown soil mound. Row 2: (5) paper note with grey text lines and a yellow pencil; (6) yellow watering can; (7) tan artist paint palette with green, blue, red and yellow paint dots; (8) white fluffy cloud with slate grey outline. Row 3: (9) dark slate blue graduation cap with gold tassel; (10) tan-brown gear; (11) decorative sprig: pink tulip on a green leafy stem curving to the right with a white daisy at the lower right (only the plants, no background panel); (12) decorative sprig: pink five-petal flower on top of a green leafy stem (only the plants, no background panel). Fully transparent background, no text, no colored square backgrounds except the three app tiles in row 1."
+    },
+    "settings_scene": {
+      "style": "style_home",
+      "refs": [
+        "refs/settings_scene_ref.png"
+      ],
+      "prompt": "Redraw this single wide low footer scene in the same composition and same cute style, crisp and high resolution, spread horizontally across the whole width: on the far left a small wooden signpost board (COMPLETELY BLANK board, NO text); the same cute pink-cream bunny in a tan safari hat with a sprout, sitting and cheering, with a small grey watering can sprinkling water next to it; a low wooden garden bed with carrots, lettuce and two pink flowers; a terracotta pot with a sprout; on the far right a wooden mailbox on a post with a letter and pink flowers on top; a few sparkles. NO hamster, NO other animals besides the one bunny. Under everything a soft sandy beige ground strip with a few small grass tufts that spans the full width edge to edge. Fully transparent background above the ground."
+    },
+    "profile_avatars": {
+      "style": "style_home",
+      "refs": [
+        "refs/profile_bunny_ref.png"
+      ],
+      "prompt": "Character sheet of the SAME cute pink-cream bunny shown in the reference (same face shape, long ears with pink inner, dot eyes, pink cheeks, dark warm brown outline). Layout: 4 columns x 4 rows grid, each a head-and-shoulders bunny avatar centered in its own cell, all the same size, generous empty space, none touching. Row 1: happy open-mouth smile; gentle closed-eye smile; wink with tongue out; heart eyes. Row 2: shy blushing with paw on cheek; surprised round mouth; sleepy with tiny zzz; determined with a small sweat drop. Row 3: laughing with closed eyes; teary but smiling; cool with tiny sparkle; thinking with paw under chin. Row 4 costumes: wearing a tan safari hat with a small green sprout (like the logo); wearing a white chef hat; wearing a small gold crown; wearing round glasses and a tiny green beret. Fully transparent background, no tiles, no text."
+    },
+    "profile_badges": {
+      "style": "style_home",
+      "refs": [
+        "refs/profile_badges_ref.png"
+      ],
+      "prompt": "Six achievement medal badges in the same layout as the reference: 3 columns x 2 rows, each a scalloped rosette medallion with a thick colored scalloped ring, a cream inner circle with tiny sparkles, and a ribbon banner across the bottom. The ribbon banners must be COMPLETELY BLANK (no text, no numbers). Replace every hamster with the SAME cute pink-cream bunny from the reference image on the right. Row 1: (1) red-coral rosette, bunny wearing a small gold crown holding a book; (2) purple rosette with a pink calendar (no animal); (3) orange rosette, bunny holding a yellow pencil. Row 2: (4) sky-blue rosette, bunny waving with a determined face; (5) yellow rosette, bunny with round glasses reading an open book; (6) green rosette, bunny hugging a big carrot. Generous space between badges. Fully transparent background, no text."
+    },
+    "profile_icons": {
+      "style": "style_home",
+      "refs": [
+        "refs/home_icons_ref.png"
+      ],
+      "prompt": "Eight small game UI icons in the same cute sticker style as the reference (soft pastel colors, dark warm brown outline). Layout: 4 columns x 2 rows grid, each icon centered in its own cell with generous space, none touching. Row 1: (1) small round cream badge with a brown pencil (edit button); (2) orange carrot with green leaves; (3) light blue water drop; (4) yellow star. Row 2: (5) light blue diamond gem; (6) closed green notebook with a small sprout on the cover; (7) gold trophy cup; (8) light tan wooden watering can. Fully transparent background, no text."
+    },
+    "dict_mascots": {
+      "style": "style_home",
+      "refs": [
+        "refs/dict_mascot_ref.png"
+      ],
+      "prompt": "Three separate full-body scenes in a single row (3 columns x 1 row), same poses and props as the three reference scenes on the top row, but replace every hamster with the SAME cute pink-cream bunny shown at the bottom of the reference (long ears with pink inner, dot eyes, pink cheeks, dark warm brown outline). (1) bunny standing and waving happily, next to a small terracotta pot with a green sprout and a big magnifying glass leaning beside it (NO speech bubble); (2) bunny head-and-shoulders peeking up, holding a big magnifying glass up to one eye, curious; (3) bunny standing, puzzled, holding a magnifying glass, with two small brown question marks floating around the head and an empty terracotta pot beside it. Each scene centered in its own third with generous empty space, none touching. Fully transparent background, no ground, no text."
+    },
+    "dict_icons": {
+      "style": "style_home",
+      "refs": [
+        "refs/home_icons_ref.png"
+      ],
+      "prompt": "Six small game UI icons in the same cute sticker style as the reference (soft pastel colors, dark warm brown outline). Layout: 3 columns x 2 rows grid, each icon centered in its own cell with generous space, none touching. Row 1: (1) magnifying glass with light blue lens and wooden tan handle; (2) cute tan camera with a round lens; (3) pink microphone on a small stand. Row 2: (4) light orange speaker with sound waves; (5) tiny green two-leaf sprout (no pot, no soil); (6) small market stall storefront with a pink and cream striped awning. Fully transparent background, no text."
+    },
+    "dict_bunny": {
+      "style": "style_bunny",
+      "refs": [
+        "refs/bunny_hat_poses_ref.png"
+      ],
+      "prompt": "Three separate full-body bunny poses in one row (3 columns x 1 row), each centered in its own third with generous empty space, none touching, no frames, no cards, no labels. (1) GREETING: bunny standing, waving one paw high happily, holding a thick closed orange dictionary book with a small green sprout on the cover under the other arm, two tiny yellow sparkles near the paw; (2) SEARCHING: bunny standing in three-quarter view, leaning forward and looking curiously through a big round magnifying glass held in front of its face (eye enlarged through the lens), focused; (3) PUZZLED: bunny standing holding an open book with blank pages, head tilted, one paw scratching the side of its helmet, a sweat drop, two small brown question marks floating above the head. Fully transparent background, no ground shadow, no text."
+    },
+    "profile_stat_icons": {
+      "style": "style_home",
+      "refs": [
+        "refs/topright_icons_ref.png"
+      ],
+      "prompt": "IGNORE the 'redraw' instruction: draw SIX NEW small game UI icons in exactly the same sticker style as the three reference icons (book, market stall, gear): same chunky rounded shapes, same soft pastel colors, same dark warm brown outline thickness, same subtle flat shading. Layout: 3 columns x 2 rows grid, each icon centered in its own cell with very generous space, none touching. Row 1: (1) yellow lightning bolt with a small pink star at its side (answer combo); (2) small pink calendar with two rings and three tiny green rising bars drawn on its white page (weekly amount); (3) plump orange-red flame with a yellow core (streak). Row 2: (4) open book with a mint-green cover and cream pages, a tiny sprout on top (learned words); (5) gold crown with three points, pink gem in the middle (perfect); (6) round cream badge with a light brown question mark and a tiny sparkle (coming soon). Fully transparent background, no text."
+    },
+    "settings_props": {
+      "style": "style_scene",
+      "refs": [
+        "refs/settings_scene_cur.png"
+      ],
+      "prompt": "Redraw ONLY the objects of this wide footer scene, keeping the exact same objects, designs, sizes and left-to-right arrangement, spread across the full width: wooden signpost with a COMPLETELY BLANK board (no text), the pink-cream bunny in the tan safari hat sitting and cheering with the small grey watering can, the low wooden garden bed with carrots, lettuce and pink flowers, the terracotta pot with a sprout, the wooden mailbox with letter and pink flowers, a few sparkles. REMOVE the ground: NO sand strip, NO grass line, NO horizon, NO dirt band. Each object stands on its own with only a small soft pale-brown oval contact shadow under it, all objects' bottoms aligned on the same invisible baseline near the bottom of the image. Fully transparent background everywhere else, no text."
+    },
+    "ground_edge": {
+      "style": "style_scene",
+      "refs": [
+        "refs/settings_scene_cur.png"
+      ],
+      "prompt": "A single long horizontal ground border strip spanning the FULL width edge to edge, in the same style as the reference footer ground: the top edge of a warm sandy beige field (#FADAA3) seen from the side, with a gently wavy top outline drawn in a soft darker sand line, small green grass tufts and a few tiny pebbles sitting along the top edge at irregular spacing. Below the edge the strip is the plain sand color filling to the bottom of the strip. The strip occupies only the vertical middle third of the image; above and below it is fully transparent. The left and right ends must match so it tiles seamlessly horizontally. No objects, no characters, no text."
+    },
+    "ground_tile": {
+      "style": "style_scene",
+      "refs": [
+        "refs/settings_scene_cur.png"
+      ],
+      "prompt": "A seamless tileable flat ground texture filling the WHOLE image edge to edge (no transparency, no border): warm sandy beige soil base color #FADAA3, with sparse scattered tiny details in the same cute flat style: small rounded pebbles in slightly darker sand tones, tiny light dots, a few very small pale green grass tufts, small curved dashes. Details are small, sparse and evenly but irregularly distributed with lots of empty sand between them, low contrast so it stays calm behind text. Nothing cut off at the edges. No objects, no characters, no text."
+    },
+    "shop_header": {
+      "style": "style_bunny",
+      "refs": [
+        "refs/bunny_hat_poses_ref.png"
+      ],
+      "prompt": "One wide shop header illustration centered in the image, spanning about 90% of the width: a cute shop-front awning with rounded scalloped bottom edge, alternating coral-pink (#F59A8E) and cream (#FFF1E0) vertical stripes, thick warm brown outline, gently curved; in the middle of the awning a big rounded-rectangle cream signboard with two small brown nail dots on the left and right ends, the signboard face COMPLETELY BLANK (NO text, no letters); the same pink-cream bunny in the tan safari helmet peeking over the top edge of the signboard, both front paws resting on the top of the board, happy open smile; two small yellow four-point sparkles on either side of the bunny; a tiny green sprout and a small carrot decoration at each end of the awning. Front view, symmetric. Fully transparent background, no ground, no text."
+    },
+    "shop_items": {
+      "style": "style_home",
+      "refs": [
+        "refs/shop_items_plan_ref.png"
+      ],
+      "prompt": "IGNORE the 'redraw 8 icons' instruction: draw SIX separate shop item illustrations in the same cute sticker style as the item icons in the reference (soft pastel colors, warm dark-brown outline, subtle flat shading). Layout 3 columns x 2 rows, each centered in its own cell with generous space, none touching, no card backgrounds. Row 1: (1) orange-red flame with a small tan-and-gold shield in front of it (streak protection); (2) yellow lightning bolt with a small tan-and-gold shield (combo protection); (3) round magnifying glass with brown handle, a small green sprout visible inside the lens (hint). Row 2: (4) yellow ticket with a white angel wing on it (ad-free pass); (5) small round glass potion bottle with cork, pink liquid and a tiny sprout inside (weak-word recovery potion); (6) closed blank mint-green notebook with a cream label, a yellow pencil lying across it and a tiny sprout on the corner (empty vocabulary book). Fully transparent background, no text."
+    },
+    "shop_books": {
+      "style": "style_home",
+      "refs": [
+        "refs/topright_icons_ref.png"
+      ],
+      "prompt": "IGNORE the 'redraw' instruction: draw FOUR separate small vocabulary book cover icons in the same sticker style as the reference icons (chunky rounded shapes, soft pastel colors, dark warm brown outline). Layout 4 columns x 1 row, each centered in its own cell with generous space, none touching. Each is a thick closed book standing slightly angled, with a cream label on the cover and a small emblem: (1) pink book with a small house and sun emblem (daily life); (2) sky-blue book with a small graduation cap emblem (exams); (3) mint-green book with a small briefcase emblem (business); (4) lavender book with a small star emblem (themes). No letters. Fully transparent background, no text."
+    },
+    "shop_header2": {
+      "style": "style_bunny",
+      "refs": [
+        "refs/shop_header_cur.png"
+      ],
+      "prompt": "Redraw this exact shop header (same awning shape, same coral-pink and cream scalloped stripes, same blank cream signboard with two nail dots, same bunny in tan safari helmet peeking over the board with paws on top, same two yellow sparkles), keeping composition, colors and proportions identical, BUT replace both carrots and their small sprouts at the left and right ends of the awning with: a small green two-leaf sprout growing out of a tiny round brown seed on each end, plus one tiny brown seed beside it. NO carrots anywhere. Signboard face completely blank, no text. Fully transparent background."
+    },
+    "learn_bunny": {
+      "style": "style_bunny",
+      "refs": [
+        "refs/bunny_hat_poses_ref.png"
+      ],
+      "prompt": "Two separate full-body bunny poses in one row (2 columns x 1 row), each centered in its own half with generous empty space, none touching, no frames, no cards, no labels. (1) CHEERING: bunny jumping happily with both paws raised high, eyes closed smiling widely, mouth open, a few small colorful confetti pieces (pink, yellow, mint) and two tiny yellow sparkles around it; (2) COMFORTING: bunny standing, gentle warm smile, one paw raised in a small friendly wave, the other paw holding a small orange notebook against its chest with a tiny green sprout on the cover, one small yellow sparkle near its head. Fully transparent background, no ground shadow, no text."
+    },
+    "learn_icons": {
+      "style": "style_home",
+      "refs": [
+        "refs/topright_icons_ref.png"
+      ],
+      "prompt": "IGNORE the 'redraw' instruction: draw THREE NEW small game UI icons in exactly the same sticker style as the three reference icons (book, market stall, gear): same chunky rounded shapes, same soft pastel colors, same dark warm brown outline thickness, same subtle flat shading. Layout: 3 columns x 1 row, each icon centered in its own cell with very generous space, none touching. (1) round light-lavender speech bubble with a big cream question mark inside (I don't know); (2) yellow light bulb with a cream glass highlight and small orange rays (hint); (3) small green sprout with two leaves growing from a tiny brown seed (progress). Fully transparent background, no text."
+    },
+    "result_sticker": {
+      "style": "style_bunny",
+      "refs": [
+        "refs/bunny_hat_poses_ref.png"
+      ],
+      "prompt": "Two separate big celebration STICKER illustrations in one row (2 columns x 1 row), each centered in its own half with generous empty space, none touching, no labels. Each sticker has a thick clean WHITE sticker outline around the whole silhouette (like a die-cut sticker). (1) PERFECT: the bunny with the safari hat, eyes happily closed, mouth wide open laughing, both paws raised high, two small orange 'excitement' burst marks beside the head; in front of its belly a big plump glossy yellow star, and a wide pink ribbon banner with folded ends wrapping across the bottom in front of the star; (2) GOOD TRY: the same bunny smiling warmly with one paw giving a thumbs up and the other holding a small terracotta pot with a green sprout, two small yellow sparkle marks beside the head; a wide mint-green ribbon banner with folded ends across the bottom in front. Fully transparent background, no text on the ribbons, no ground shadow."
+    },
+    "learn_guides": {
+      "style": "style_bunny",
+      "refs": [
+        "refs/bunny_hat_poses_ref.png"
+      ],
+      "prompt": "Four separate illustrations in one row (4 columns x 1 row), each centered in its own quarter with generous empty space, none touching, no labels. All show the same cute bunny with the safari hat, full body, small and round. (1) DO YOU KNOW: the bunny tilting its head curiously, one paw on its chin, holding up a big cream flash card with a large orange question mark on it; (2) REAL SENTENCES: the bunny happily reading a big open green book, a small cream speech bubble with three dots floating above the book; (3) REVIEW MISTAKES: the bunny determined with a small fist pump, holding a little watering can and watering a slightly drooping green sprout in a terracotta pot, small water drops; (4) COMBO: the bunny jumping with joy, both paws up, surrounded by a cheerful orange-yellow flame shape behind it and small yellow sparkles. Fully transparent background, no text, no letters, no ground shadow."
+    },
+    "shop_books2": {
+      "style": "style_home",
+      "dir": "shop",
+      "cols": 4,
+      "rows": 2,
+      "keys": [
+        "bk_basic",
+        "bk_suneung",
+        "bk_toeic",
+        "bk_travel",
+        "bk_food",
+        "bk_medical",
+        "bk_edu",
+        "bk_jlpt"
+      ],
+      "refs": [
+        "refs/shop_books_ref.png"
+      ],
+      "prompt": "IGNORE the 'redraw' instruction: draw EIGHT NEW separate vocabulary book cover icons in EXACTLY the same sticker style, shape, angle, thickness and outline as the four books in the reference (a thick closed book standing slightly angled, cream label on the cover with a small emblem). Each book a different pastel color. Layout 4 columns x 2 rows, each centered in its own cell with generous empty space, none touching. Row 1: (1) light yellow book with a small green sprout emblem (basics); (2) coral-orange book with a small pencil and exam paper emblem (school exam); (3) navy-blue book with a small headphones emblem (TOEIC listening test); (4) sky-cyan book with a small airplane emblem (travel). Row 2: (5) peach book with a small rice bowl with chopsticks emblem (food); (6) white-and-red book with a small first-aid cross emblem (medical); (7) brown-tan book with a small apple on a stack of books emblem (education); (8) cherry-pink book with a small cherry blossom flower emblem (Japanese). No letters, no text anywhere. Fully transparent background."
     }
   },
   "style2": "Mobile casual puzzle-game UI sticker illustration, THICK dark plum-brown outline (#6B3F55, never black), soft gradient shading with a glossy top-face highlight, plump chunky 3D-looking volumetric shapes, warm pastel palette (pink, carrot orange, leaf green, cream), clearly NOT a flat simple line icon. Transparent background, no text, no letters, no ground shadow, no background elements.",
   "style3": "Mobile casual puzzle-game UI sticker icon, VERY SIMPLE: a single object, minimal detail, only 2-3 flat-ish color areas with soft glossy shading and exactly ONE small white highlight, THICK dark plum-brown outline (#6B3F55, never black), chunky rounded friendly shapes, still readable when shrunk to 24 pixels, palette of pink, cream and leaf green with small accents. No carrots anywhere. Transparent background, no text, no letters, no ground shadow, no background elements.",
   "style_flat": "Completely FLAT 2D vector sticker illustration. Every area is one solid flat color: NO gradients, NO gloss, NO highlights, NO 3D shading, NO reflections, no drop shadow (at most one tiny very pale flat shade patch). Bold UNIFORM-width outline in plum brown #6B3F55 (never black) with rounded line ends, same line weight everywhere. Eyes are small solid dark oval dots (no big shiny anime eyes, no eye highlights), very tiny nose and mouth, flat pink oval blush cheeks, optional two short whisker lines per side. Head is a soft squishy blob slightly wider than tall; body is very small (1.5 to 2 heads tall total); extremely simple, drawable with a few lines, easy to animate. Original character. Palette: cream fur, flat pink inner ears, flat orange overalls (suspender pants), flat leaf-green neck scarf. No carrots. Fully transparent background, no text, no letters, no ground shadow, no background elements.",
-  "style_flat_prop": "Completely FLAT 2D vector sticker illustration of game props. Every area is one solid flat color: NO gradients, NO gloss, NO highlights, NO white shine dots, NO 3D volume shading, NO drop shadow (at most one tiny very pale flat shade patch). Bold UNIFORM-width outline in plum brown #6B3F55 (never black) with rounded line ends, same line weight on every object. Extremely simple shapes with very few inner lines. Flat warm palette: light wood tan, cream, leaf green, flat pink, flat orange accents. NO carrots, no characters, no animals, no faces, no text, no letters, no ground, no grass patch, no background elements. Fully transparent background."
+  "style_flat_prop": "Completely FLAT 2D vector sticker illustration of game props. Every area is one solid flat color: NO gradients, NO gloss, NO highlights, NO white shine dots, NO 3D volume shading, NO drop shadow (at most one tiny very pale flat shade patch). Bold UNIFORM-width outline in plum brown #6B3F55 (never black) with rounded line ends, same line weight on every object. Extremely simple shapes with very few inner lines. Flat warm palette: light wood tan, cream, leaf green, flat pink, flat orange accents. NO carrots, no characters, no animals, no faces, no text, no letters, no ground, no grass patch, no background elements. Fully transparent background.",
+  "style_home": "Clean high-resolution redraw of the 8 reference icons, keeping EXACTLY the same design, shapes, proportions, colors and cute kawaii sticker style (soft pastel colors, dark warm brown #5A3A2E uniform outline, very subtle soft shading allowed as in the reference). Do NOT redesign or reinterpret.",
+  "style_bunny": "Flat 2D vector kawaii sticker illustration in EXACTLY the same art style and character design as the reference sheet: soft pink-cream bunny with long upright ears (pink inner), tan safari pith helmet with a brown band, small dark dot eyes, tiny smiling mouth, pink oval cheeks, cream belly patch, uniform warm dark-brown outline (#5A3A2E), soft flat pastel colors, very subtle shading only as in the reference. Same proportions (big head, small chubby body). Do not change the character.",
+  "style_scene": "Flat 2D vector kawaii sticker illustration in exactly the same art style as the reference: soft pastel colors, uniform warm dark-brown outline (#5A3A2E), very subtle flat shading only. Do not change any character or object design."
 }

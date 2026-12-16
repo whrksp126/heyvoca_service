@@ -11,13 +11,8 @@ from app.services.v2.responses import ok, fail
 @v2_bp.route('/me', methods=['GET'])
 @auth_required
 def me():
-    user = User.query.filter_by(id=UUID(g.user_id)).first()
-    if user is None:
-        return fail('user_not_found', '사용자를 찾을 수 없어요.', 404)
-    lv = compute_level(user.id)
-    return ok({
-        'user': {'id': str(user.id), 'nickname': user.username or user.name, 'profile_image': None},
-        'gem_cnt': user.gem_cnt,
-        'level': lv['level'],
-        'score_breakdown': lv['score_breakdown'],
-    })
+    from app.services.v2.account import build_me, AccountError
+    try:
+        return ok(build_me(UUID(g.user_id)))
+    except AccountError as e:
+        return fail(e.code, e.message, e.status)

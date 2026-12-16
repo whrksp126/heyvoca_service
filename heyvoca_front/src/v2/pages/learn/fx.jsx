@@ -1,0 +1,112 @@
+// 학습 화면 연출 — MOTION_SOUND_HAPTIC.md §4 를 헤이보카 결로 옮긴 것.
+// 도장: 2.2배에서 찍히듯 내려앉음(150ms) + 정답이면 별 8개 링 / 오답: 좌우 흔들림 / 콤보 단어 / 종이조각
+import { motion } from 'framer-motion'
+import { u } from '../home/scale'
+
+export const TONES = {
+  idle: ['#FFFDF8', '#E3D3BC', '#5B3A30'],
+  pick: ['#FFF1E2', '#F5A867', '#C9663F'],
+  good: ['#EAF6E5', '#8FCB83', '#3F7F35'],
+  bad: ['#FCE9E6', '#E89B92', '#C4503F'],
+  miss: ['#FFF4F1', '#EDB6AE', '#B4483A'], // 카드 맞추기 — 틀렸던 기록(다시 고를 수 있음)
+  show: ['#FFF7E0', '#E8C97A', '#94701C'],
+  hint: ['#FFF8D6', '#F2CF5B', '#94701C'],
+}
+
+const Check = ({ color, size }) => (
+  <svg viewBox="0 0 16 16" aria-hidden style={{ width: u(size), height: u(size) }}><path d="M3 8.5 L6.5 12 L13 4.5" stroke={color} strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+)
+const Cross = ({ color, size }) => (
+  <svg viewBox="0 0 16 16" aria-hidden style={{ width: u(size), height: u(size) }}><path d="M4 4 L12 12 M12 4 L4 12" stroke={color} strokeWidth="2.6" strokeLinecap="round" /></svg>
+)
+
+/** 별 8개가 둥글게 퍼졌다 사라진다(약 0.5s) */
+export function StarBurst({ color = '#F7C948', r = 30, size = 9 }) {
+  return (
+    <span aria-hidden className="pointer-events-none absolute left-1/2 top-1/2" style={{ width: 0, height: 0 }}>
+      {Array.from({ length: 8 }, (_, i) => {
+        const a = (i / 8) * Math.PI * 2 + 0.2
+        return (
+          <motion.svg key={i} viewBox="0 0 20 20" className="absolute" style={{ width: u(size), height: u(size), left: u(-size / 2), top: u(-size / 2) }}
+            initial={{ x: 0, y: 0, scale: 0.3, opacity: 1 }}
+            animate={{ x: `calc(${u(Math.cos(a) * r)})`, y: `calc(${u(Math.sin(a) * r)})`, scale: [0.3, 1.1, 0.6], opacity: [1, 1, 0] }}
+            transition={{ duration: 0.55, ease: 'easeOut' }}>
+            <path d="M10 0 C11 7 13 9 20 10 C13 11 11 13 10 20 C9 13 7 11 0 10 C7 9 9 7 10 0 Z" fill={i % 2 ? '#fff' : color} stroke={i % 2 ? color : 'none'} strokeWidth="1.5" />
+          </motion.svg>
+        )
+      })}
+    </span>
+  )
+}
+
+/** 오른쪽 위 모서리 도장 — 찍히듯 등장. 카드 글자를 밀지 않도록 카드 밖으로 걸친다 */
+export function Stamp({ kind, label }) {
+  const [bg, edge, ink] = TONES[kind] || TONES.pick
+  const text = label || (kind === 'good' ? '정답!' : kind === 'bad' || kind === 'miss' ? '오답' : kind === 'show' ? '정답' : '선택')
+  const big = kind === 'good' || kind === 'bad'
+  return (
+    <motion.span className="pointer-events-none absolute z-[2] flex items-center whitespace-nowrap font-hv"
+      initial={{ scale: big ? 2.2 : 1.5, opacity: 0, rotate: -7 }} animate={{ scale: 1, opacity: 1, rotate: -7 }}
+      transition={{ duration: big ? 0.16 : 0.12, ease: [0.3, 1.4, 0.6, 1] }}
+      style={{ top: u(-15), right: u(-7), gap: u(2), padding: `${u(1.5)} ${u(6)} ${u(1.5)} ${u(4)}`, borderRadius: u(6), background: bg, border: `${u(2)} solid ${edge}`, boxShadow: `inset 0 0 0 ${u(1.5)} #fff, 0 ${u(2)} ${u(4)} rgba(120,90,60,.15)`, fontSize: u(12), color: ink }}>
+      {kind === 'bad' || kind === 'miss' ? <Cross color={ink} size={10} /> : <Check color={ink} size={12} />}{text}
+      {kind === 'good' && <StarBurst />}
+    </motion.span>
+  )
+}
+
+/** 틀렸을 때 좌우로 흔든다 — n 이 바뀔 때마다 한 번 */
+export function Shake({ n, children, className = '', style }) {
+  return (
+    <motion.div key={n} className={className} style={style}
+      animate={n ? { x: [0, -8, 8, -6, 6, -3, 0] } : undefined} transition={{ duration: 0.36 }}>
+      {children}
+    </motion.div>
+  )
+}
+
+// 콤보 단어 — 연속 정답 '개수'에 묶인다(3부터). 색은 단계표 그대로, 글자는 흰 외곽선.
+export const COMBO = [
+  null, null, null,
+  { t: 'Nice!', c: '#60B448' },
+  { t: 'Great!', c: '#54B4E4' },
+  { t: 'Perfect!', c: '#FC8400' },
+  { t: 'Excellent!', c: '#9060D8' },
+  { t: 'Amazing!', c: '#F0549C' },
+]
+export const comboOf = (n) => COMBO[Math.min(n, COMBO.length - 1)]
+
+export function ComboWord({ n }) {
+  const c = comboOf(n)
+  if (!c) return null
+  return (
+    <motion.div key={n} className="pointer-events-none absolute inset-x-0 z-[5] flex flex-col items-center" style={{ bottom: u(4) }}
+      initial={{ opacity: 1 }} animate={{ opacity: [1, 1, 0] }} transition={{ duration: 1.6, times: [0, 0.75, 1] }}>
+      <motion.span className="font-hv" style={{ fontSize: u(40), lineHeight: 1, color: c.c, WebkitTextStroke: `${u(7)} #fff`, paintOrder: 'stroke fill', filter: `drop-shadow(0 ${u(3)} 0 rgba(120,90,60,.18))` }}
+        initial={{ scale: 0.45 }} animate={{ scale: [0.45, 1.1, 1] }} transition={{ duration: 0.19, times: [0, 0.35, 1] }}>
+        {c.t}
+      </motion.span>
+      <span className="font-hv" style={{ marginTop: u(2), fontSize: u(14), color: c.c, WebkitTextStroke: `${u(4)} #fff`, paintOrder: 'stroke fill' }}>{n}연속 정답</span>
+    </motion.div>
+  )
+}
+
+// 파스텔 종이조각 — 위에서 흩날려 떨어진다(결과 화면·8연속 이상)
+const PASTEL = ['#FFB5A7', '#FCD5CE', '#FFE29A', '#B5E2D0', '#A8D8F0', '#CDB4DB', '#FFC8DD', '#BDE0A8']
+export function Confetti({ count = 46, seed = 1 }) {
+  let s = seed
+  const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280 }
+  const bits = Array.from({ length: count }, (_, i) => ({
+    i, x: rnd() * 100, d: 1.6 + rnd() * 1.4, delay: rnd() * 0.5, w: 6 + rnd() * 6, h: 9 + rnd() * 8, rot: rnd() * 360, sway: (rnd() - 0.5) * 80, c: PASTEL[i % PASTEL.length], round: rnd() > 0.7,
+  }))
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 z-[3] overflow-hidden">
+      {bits.map((b) => (
+        <motion.span key={b.i} className="absolute" style={{ left: `${b.x}%`, top: u(-20), width: u(b.w), height: u(b.round ? b.w : b.h), borderRadius: b.round ? '50%' : u(2), background: b.c }}
+          initial={{ y: 0, x: 0, rotate: b.rot, opacity: 1 }}
+          animate={{ y: '105dvh', x: `calc(${u(b.sway)})`, rotate: b.rot + 540, opacity: [1, 1, 0.9, 0] }}
+          transition={{ duration: b.d, delay: b.delay, ease: [0.25, 0.4, 0.6, 1] }} />
+      ))}
+    </div>
+  )
+}

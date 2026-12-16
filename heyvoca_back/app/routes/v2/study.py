@@ -23,7 +23,13 @@ def _body():
 @auth_required
 def study_start():
     b = _body()
-    return _run(lambda uid: svc.start_session(uid, b.get('mode'), b.get('count'), bool(b.get('force'))))
+    return _run(lambda uid: svc.start_session(uid, b.get('mode'), b.get('count'), bool(b.get('force')), b.get('ids')))
+
+
+@v2_bp.route('/study/new-candidates', methods=['GET'])
+@auth_required
+def study_new_candidates():
+    return _run(svc.new_candidates)
 
 
 @v2_bp.route('/study/sessions/current', methods=['GET'])
@@ -50,3 +56,10 @@ def study_answer(sid):
 @auth_required
 def study_complete(sid):
     return _run(lambda uid: svc.complete_session(uid, str(sid)))
+
+
+@v2_bp.route('/study/sessions/<uuid:sid>/records', methods=['POST'])
+@auth_required
+def study_record(sid):
+    b = _body()
+    return _run(lambda uid: svc.record_answer(uid, str(sid), b))

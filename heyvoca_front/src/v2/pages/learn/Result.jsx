@@ -1,0 +1,300 @@
+import { useEffect, useMemo, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { feel, useCountUp } from '../../lib/feel'
+import Backdrop from '../home/Backdrop'
+import { INK, Slab, outlined } from '../home/HomeParts'
+import { u, UNIT_STYLE } from '../home/scale'
+import { Confetti, TONES } from './fx'
+import stickerPerfect from '../../assets/hv/learn/sticker_perfect@2x.webp'
+import stickerGood from '../../assets/hv/learn/sticker_good@2x.webp'
+import icSprout from '../../assets/hv/learn/ic_sprout@2x.webp'
+import gemIcon from '../../assets/hv/profile/ic_gem@2x.webp'
+
+const SUB = '#8C7466'
+const PASTEL = ['#FFB5A7', '#FFE29A', '#B5E2D0', '#A8D8F0', '#CDB4DB', '#FFC8DD', '#BDE0A8', '#FFD0A0']
+
+const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+
+/** 단어별 집계 → 특별 표시(취약 · 완벽 암기 · 힌트 도움). 평범한 단어는 표시 없음. */
+function summarize(answers) {
+  const map = new Map()
+  answers.forEach((a) => (a.items || []).forEach(({ w, ok }) => {
+    const r = map.get(w.word) || { w, seen: 0, wrong: 0, hinted: false }
+    r.seen += 1
+    if (!ok) r.wrong += 1
+    if (a.hint) r.hinted = true
+    map.set(w.word, r)
+  }))
+  return [...map.values()].map((r) => {
+    const ok = r.wrong === 0
+    let badge = null
+    if (!ok) badge = 'weak'
+    else if (r.hinted) badge = 'hint'
+    else if (r.seen >= 2) badge = 'master'
+    return { ...r, ok, badge }
+  })
+}
+
+const BADGE = {
+  weak: { label: '취약', bg: '#FFE3DE', edge: '#F0A99C', ink: '#C24A3A' },
+  master: { label: '완벽 암기', bg: '#FFF1C7', edge: '#EEC562', ink: '#A96B0C' },
+  hint: { label: '힌트 도움', bg: '#E1F3F4', edge: '#9FD3D6', ink: '#2F7F84' },
+  learned: { label: '새로 배움', bg: '#E3F4E6', edge: '#A6D5AE', ink: '#3F7F48' },
+  known: { label: '이미 알아요', bg: '#FFF1C7', edge: '#EEC562', ink: '#A96B0C' },
+}
+
+/* ---------------- 1. 축하 — 마지막 문제 화면 위에 어둡게 덮고 스티커 ---------------- */
+
+/** 가운데에서 사방으로 터졌다가 떨어지는 종이조각 */
+function Burst({ count = 46 }) {
+  const bits = useMemo(() => {
+    let s = 7
+    const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280 }
+    return Array.from({ length: count }, (_, i) => {
+      const ang = rnd() * Math.PI * 2
+      const dist = 90 + rnd() * 120
+      return { i, dx: Math.cos(ang) * dist, dy: Math.sin(ang) * dist * 0.8 - 30, fall: 260 + rnd() * 260, w: 7 + rnd() * 6, h: 10 + rnd() * 7, rot: rnd() * 360, d: 1.5 + rnd() * 0.9, c: PASTEL[i % PASTEL.length], round: rnd() > 0.72 }
+    })
+  }, [count])
+  return (
+    <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 z-[2]">
+      {bits.map((b) => (
+        <motion.span key={b.i} className="absolute" style={{ width: u(b.w), height: u(b.round ? b.w : b.h), borderRadius: b.round ? '50%' : u(2.5), background: b.c }}
+          initial={{ x: 0, y: 0, scale: 0.3, rotate: b.rot, opacity: 0 }}
+          animate={{ x: [0, u(b.dx), u(b.dx * 1.15)], y: [0, u(b.dy), u(b.dy + b.fall)], scale: 1, rotate: b.rot + 420, opacity: [1, 1, 0] }}
+          transition={{ duration: b.d, delay: 0.32, times: [0, 0.28, 1], ease: 'easeOut' }} />
+      ))}
+    </div>
+  )
+}
+
+function Cheer({ perfect, title, summary, onContinue }) {
+  const [canGo, setCanGo] = useState(false)
+  useEffect(() => {
+    const t1 = setTimeout(() => feel.pop(), 60)
+    const t2 = setTimeout(() => (perfect ? feel.fanfare() : feel.reward()), 320)
+    const t3 = setTimeout(() => setCanGo(true), 1700)
+    return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3) }
+  }, [perfect])
+
+  return (
+    <motion.div className="absolute inset-0 flex flex-col items-center overflow-hidden" onClick={() => { if (canGo) { feel.tap(); onContinue() } }}
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.18 } }} transition={{ duration: 0.22 }}
+      style={{ background: 'rgba(38,26,16,.74)', padding: `calc(env(safe-area-inset-top) + ${u(70)}) 0 calc(env(safe-area-inset-bottom) + ${u(26)})` }}>
+      <Confetti count={perfect ? 54 : 30} seed={3} />
+
+      {/* 제목 */}
+      <motion.h1 className="relative z-[4]" initial={{ scale: 0.3, opacity: 0, y: 10 }} animate={{ scale: [0.3, 1.18, 0.96, 1], opacity: 1, y: 0 }} transition={{ duration: 0.38, times: [0, 0.55, 0.8, 1] }}
+        style={{ fontSize: u(48), lineHeight: 1, ...outlined(perfect ? '#E8742E' : '#D98A2B', 9) }}>
+        {title}
+      </motion.h1>
+
+      {/* 스티커 + 뒤 빛 */}
+      <div className="relative flex min-h-0 w-full flex-1 items-center justify-center">
+        <motion.div aria-hidden className="absolute rounded-full"
+          style={{ width: u(380), height: u(380), background: 'radial-gradient(circle, rgba(255,246,214,.62) 0%, rgba(255,226,150,.26) 38%, rgba(255,220,140,0) 68%)' }}
+          initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: [0.4, 1.08, 1], opacity: 1 }} transition={{ delay: 0.25, duration: 0.5 }} />
+        <motion.div aria-hidden className="absolute rounded-full"
+          style={{ width: u(400), height: u(400), background: 'repeating-conic-gradient(rgba(255,236,170,.22) 0 9deg, rgba(255,236,170,0) 9deg 24deg)', maskImage: 'radial-gradient(circle, #000 22%, transparent 66%)', WebkitMaskImage: 'radial-gradient(circle, #000 22%, transparent 66%)' }}
+          initial={{ opacity: 0, rotate: 0 }} animate={{ opacity: 1, rotate: 360 }} transition={{ opacity: { delay: 0.35, duration: 0.4 }, rotate: { duration: 18, repeat: Infinity, ease: 'linear' } }} />
+        <motion.img src={perfect ? stickerPerfect : stickerGood} alt="" draggable={false} className="pointer-events-none relative z-[1] select-none"
+          style={{ width: u(270) }}
+          initial={{ scale: 0.5, opacity: 0, rotate: -6 }}
+          animate={{ scale: [0.5, 1.25, 0.95, 1.05, 1], opacity: 1, rotate: [-6, 3, -1.5, 0, 0] }}
+          transition={{ delay: 0.25, duration: 0.5, times: [0, 0.35, 0.6, 0.8, 1] }} />
+        <Burst count={perfect ? 48 : 30} />
+      </div>
+
+      {/* 요약 한 줄 */}
+      <motion.p className="relative z-[4] whitespace-pre-line text-center" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.75, duration: 0.25 }}
+        style={{ fontSize: u(23), lineHeight: 1.32, color: '#FFE071', textShadow: `0 ${u(2)} 0 rgba(90,50,10,.55)`, padding: `0 ${u(30)}` }}>
+        {summary}
+      </motion.p>
+
+      {/* 계속 — 연출이 끝난 뒤 */}
+      <div className="relative z-[4] flex flex-col items-center" style={{ height: u(108), marginTop: u(22) }}>
+        <AnimatePresence>
+          {canGo && (
+            <motion.div className="flex flex-col items-center" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }}>
+              <Slab label="결과 보기" face="#FD9F76" edge="#D17552" base="#E98660" depth={5} radius={20} onPress={onContinue} style={{ width: u(300), height: u(60) }}>
+                <span className="flex h-full items-center justify-center" style={{ fontSize: u(23), ...outlined('#C9663F', 5) }}>결과 보기</span>
+              </Slab>
+              <motion.span className="hv-body" animate={{ opacity: [0.45, 1, 0.45] }} transition={{ duration: 1.6, repeat: Infinity }}
+                style={{ marginTop: u(14), fontSize: u(13.5), color: 'rgba(255,248,235,.8)' }}>화면을 눌러도 넘어가요</motion.span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </motion.div>
+  )
+}
+
+/* ---------------- 2. 단어 결과 ---------------- */
+
+function Stat({ label, value, suffix = '', delay, format }) {
+  const [go, setGo] = useState(false)
+  useEffect(() => { const t = setTimeout(() => setGo(true), delay * 1000); return () => clearTimeout(t) }, [delay])
+  const v = useCountUp(go ? value : 0, { duration: 600 })
+  return (
+    <motion.div className="flex flex-1 flex-col items-center" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay, duration: 0.22 }}
+      style={{ padding: `${u(10)} 0 ${u(9)}`, borderRadius: u(16), background: '#FFFDF8', border: `${u(2)} solid #E3D3BC`, boxShadow: `0 ${u(3)} 0 #E9DCC8` }}>
+      <span className="hv-body" style={{ fontSize: u(12.5), color: SUB }}>{label}</span>
+      <span className="font-hv" style={{ marginTop: u(2), fontSize: u(24), lineHeight: 1.1, color: INK }}>{format ? format(v) : v}{suffix}</span>
+    </motion.div>
+  )
+}
+
+function Mark({ ok, sprout }) {
+  if (sprout) {
+    return (
+      <span className="flex shrink-0 items-center justify-center rounded-full" style={{ width: u(30), height: u(30), background: '#E8F5EA', border: `${u(2)} solid #B5DDBB` }}>
+        <img src={icSprout} alt="" style={{ width: u(19) }} />
+      </span>
+    )
+  }
+  const [bg, edge, ink] = TONES[ok ? 'good' : 'bad']
+  return (
+    <span className="flex shrink-0 items-center justify-center rounded-full" style={{ width: u(30), height: u(30), background: bg, border: `${u(2)} solid ${edge}` }}>
+      <svg viewBox="0 0 16 16" aria-hidden style={{ width: u(14), height: u(14) }}>
+        {ok ? <path d="M3 8.5 L6.5 12 L13 4.5" stroke={ink} strokeWidth="2.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          : <path d="M4 4 L12 12 M12 4 L4 12" stroke={ink} strokeWidth="2.8" strokeLinecap="round" />}
+      </svg>
+    </span>
+  )
+}
+
+function Badge({ kind, delay }) {
+  const b = BADGE[kind]
+  useEffect(() => { const t = setTimeout(() => feel.pop(), delay * 1000); return () => clearTimeout(t) }, [delay])
+  return (
+    <motion.span className="hv-body shrink-0 whitespace-nowrap" initial={{ scale: 0, rotate: -12 }} animate={{ scale: [0, 1.25, 1], rotate: [-12, 4, -3] }} transition={{ delay, duration: 0.32 }}
+      style={{ fontSize: u(12.5), padding: `${u(4)} ${u(9)}`, borderRadius: u(10), background: b.bg, border: `${u(1.8)} solid ${b.edge}`, color: b.ink, fontWeight: 700 }}>
+      {b.label}
+    </motion.span>
+  )
+}
+
+/** 이번 학습으로 받은 것 — 보석 · 업적 · 오늘 연속 학습(서버 완료 응답) */
+function Rewards({ reward }) {
+  if (!reward) return null
+  const gemUp = Math.max(0, (reward.gem?.after ?? 0) - (reward.gem?.before ?? 0))
+  const chips = []
+  if (reward.streak?.qualified_now) chips.push({ k: 'streak', text: `연속 학습 ${reward.streak.days}일째!`, bg: '#FFF1D6', edge: '#F2C27A', ink: '#B0671B' })
+  ;(reward.achievements || []).forEach((a) => chips.push({ k: `a-${a.type || a.name}`, text: `${a.name} Lv.${a.level} 달성`, bg: '#F1E8FF', edge: '#C7B0EE', ink: '#6E4BB0' }))
+  if (gemUp) chips.push({ k: 'gem', gem: true, text: `+${gemUp}`, bg: '#E8F3FF', edge: '#A9CBEF', ink: '#2F6FB0' })
+  if (!chips.length) return null
+  return (
+    <div className="flex flex-wrap justify-center" style={{ width: u(343), gap: u(6), marginTop: u(12) }}>
+      {chips.map((c, i) => (
+        <motion.span key={c.k} className="hv-body flex items-center" initial={{ scale: 0, y: 8 }} animate={{ scale: [0, 1.15, 1], y: 0 }} transition={{ delay: 0.45 + i * 0.12, duration: 0.32 }}
+          style={{ height: u(30), padding: `0 ${u(11)}`, gap: u(4), borderRadius: u(15), background: c.bg, border: `${u(1.6)} solid ${c.edge}`, fontSize: u(13.5), fontWeight: 700, color: c.ink }}>
+          {c.gem && <img src={gemIcon} alt="" style={{ width: u(16) }} />}{c.gem ? `보석 ${c.text}` : c.text}
+        </motion.span>
+      ))}
+    </div>
+  )
+}
+
+function Words({ mode, answers, seconds, onHome, onNext, known, learned, reward }) {
+  const isNew = mode === 'new'
+  // 신규 학습은 채점 표시 없이 '새로 배움 / 이미 알아요'만
+  const words = isNew
+    ? [...learned.map((w) => ({ w, badge: 'learned' })), ...known.map((w) => ({ w, badge: 'known' }))]
+    : summarize(answers)
+  const total = answers.length
+  const right = answers.filter((a) => a.kind === 'correct').length
+  const rate = total ? Math.round((right / total) * 100) : 0
+  const rowAt = (i) => 0.55 + i * 0.14
+  const [showBtns, setShowBtns] = useState(false)
+  useEffect(() => { const t = setTimeout(() => setShowBtns(true), (0.65 + words.length * 0.14) * 1000); return () => clearTimeout(t) }, [words.length])
+
+  return (
+    <motion.div className="absolute inset-0 flex flex-col overflow-hidden" style={{ background: '#FDF8EF' }}
+      initial={{ x: '100%' }} animate={{ x: 0 }} transition={{ type: 'spring', damping: 30, stiffness: 300 }}>
+      <Backdrop />
+      <div className="relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto" style={{ scrollbarWidth: 'none', padding: `calc(env(safe-area-inset-top) + ${u(54)}) 0 ${u(12)}` }}>
+        <h1 style={{ fontSize: u(30), lineHeight: 1, ...outlined('#E07A3A', 6.5) }}>학습 결과</h1>
+
+        <div className="flex" style={{ width: u(343), gap: u(9), marginTop: u(20) }}>
+          {isNew ? (
+            <>
+              <Stat label="새로 배운 단어" value={learned.length} delay={0.2} />
+              <Stat label="이미 알던 단어" value={known.length} delay={0.28} />
+            </>
+          ) : (
+            <>
+              <Stat label="맞힌 문제" value={right} suffix={` / ${total}`} delay={0.2} />
+              <Stat label="정답률" value={rate} suffix="%" delay={0.28} />
+            </>
+          )}
+          <Stat label="걸린 시간" value={seconds} delay={0.36} format={mmss} />
+        </div>
+        <Rewards reward={reward} />
+
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.42 }}
+          style={{ width: u(343), marginTop: u(14), borderRadius: u(18), background: '#FFFDF8', border: `${u(2)} solid #E3D3BC`, boxShadow: `0 ${u(3)} 0 #E9DCC8`, padding: `${u(12)} ${u(14)} ${u(4)}` }}>
+          <div className="flex items-center justify-between" style={{ marginBottom: u(4) }}>
+            <span style={{ fontSize: u(16) }}>{isNew ? '오늘 심은 새 단어' : '오늘 만난 단어'}</span>
+            <span className="hv-body" style={{ fontSize: u(12.5), color: SUB }}>{isNew ? `${words.length}개` : `${words.filter((x) => x.ok).length} / ${words.length}`}</span>
+          </div>
+          {words.map((r, i) => (
+            <motion.div key={r.w.id ?? r.w.word} className="flex items-center" initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: rowAt(i), duration: 0.2 }}
+              style={{ minHeight: u(58), gap: u(12), padding: `${u(8)} 0`, borderTop: i ? `${u(1.2)} solid #EFE5D6` : 'none' }}>
+              {!isNew && <Mark ok={r.ok} />}
+              <div className="min-w-0 flex-1">
+                <span className="font-hv block truncate" style={{ fontSize: u(17), lineHeight: 1.2, color: INK }}>{r.w.word}</span>
+                <span className="hv-body block truncate" style={{ marginTop: u(3), fontSize: u(13), lineHeight: 1.25, color: SUB }}>{r.w.meaning.split(', ').slice(0, 2).join(', ')}</span>
+              </div>
+              {r.badge && <Badge kind={r.badge} delay={rowAt(i) + 0.12} />}
+            </motion.div>
+          ))}
+        </motion.div>
+      </div>
+
+      <div className="relative mx-auto flex shrink-0" style={{ width: u(343), gap: u(10), padding: `${u(8)} 0 calc(env(safe-area-inset-bottom) + ${u(22)})`, minHeight: u(86) }}>
+        {showBtns && (
+          <>
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
+              <Slab label="홈으로" face="#FFFDF8" edge="#D6C2A4" base="#E6D5BA" depth={5} radius={18} onPress={onHome} style={{ width: u(116), height: u(56) }}>
+                <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: '#7A6253' }}>홈으로</span>
+              </Slab>
+            </motion.div>
+            <motion.div className="flex-1" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06, duration: 0.2 }}>
+              <Slab label="다음 학습" face="#FD9F76" edge="#D17552" base="#E98660" depth={5} radius={18} onPress={onNext} style={{ width: '100%', height: u(56) }}>
+                <span className="flex h-full items-center justify-center" style={{ fontSize: u(22), ...outlined('#C9663F', 4.5) }}>다음 학습 ›</span>
+              </Slab>
+            </motion.div>
+          </>
+        )}
+      </div>
+    </motion.div>
+  )
+}
+
+/**
+ * 학습 결과 — 햄도쿠 스테이지 종료처럼 두 장.
+ *  1) 축하: 마지막 문제 화면을 어둡게 덮고 제목 팝 → 스티커 스프링(0.5→1.25→0.95→1.05→1) + 뒤 빛 + 종이조각 터짐 + 팡파레 → 노란 요약 → 결과 보기
+ *  2) 단어 결과: 왼쪽 채점 표시 · 단어(아래 뜻) · 오른쪽 특별 표시(취약/완벽 암기/힌트 도움) · 홈으로 | 다음 학습
+ */
+export default function Result({ mode, answers, seconds, onHome, onNext, known, learned, reward }) {
+  const [step, setStep] = useState(0)
+  const total = answers.length
+  const right = answers.filter((a) => a.kind === 'correct').length
+  const rate = total ? Math.round((right / total) * 100) : 0
+  const perfect = right === total
+  const isNew = mode === 'new'
+  const title = isNew ? '다 배웠어요!' : perfect ? '완벽해요!' : rate >= 60 ? '잘했어요!' : '수고했어요!'
+  const summary = isNew
+    ? (learned.length ? `새 단어 ${learned.length}개를 배웠어요!${known.length ? `\n이미 알던 단어도 ${known.length}개!` : ''}` : `${known.length}개 모두 이미 알고 있었어요!`)
+    : perfect ? `실수 0회!\n${total}문제를 모두 맞혔어요!` : `${total}문제 중 ${right}문제 정답!\n틀린 단어도 끝까지 복습했어요.`
+  const go = () => setStep(1)
+
+  return (
+    <div className="absolute inset-0 z-[40] font-hv" style={{ ...UNIT_STYLE, color: INK }}>
+      <AnimatePresence>
+        {step === 0 && <Cheer key="cheer" perfect={isNew ? true : perfect} title={title} summary={summary} onContinue={go} />}
+      </AnimatePresence>
+      {step === 1 && <Words mode={mode} answers={answers} seconds={seconds} onHome={onHome} onNext={onNext} known={known} learned={learned} reward={reward} />}
+    </div>
+  )
+}

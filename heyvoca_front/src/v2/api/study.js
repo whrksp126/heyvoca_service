@@ -2,8 +2,10 @@
 import { v2Fetch } from './client'
 import { invalidateQuery } from './query'
 
-export const startStudy = (mode, { force = false } = {}) =>
-  v2Fetch('/study/sessions', 'POST', force ? { mode, force: true } : { mode })
+export const startStudy = (mode, { force = false, ids = null } = {}) =>
+  v2Fetch('/study/sessions', 'POST', { mode, ...(force ? { force: true } : {}), ...(ids?.length ? { ids } : {}) })
+/** GET /v2/study/new-candidates → { total, words[{id, word, meaning, level}] } — 아직 안 심은 단어(담은 순) */
+export const getNewCandidates = () => v2Fetch('/study/new-candidates')
 // GET 쿼리는 params 로 넘긴다(fetchDataAsync 가 URL 뒤에 '?' 를 붙인다)
 export const getCurrentStudy = (mode) => v2Fetch('/study/sessions/current', 'GET', { mode })
 export const getStudy = (sid) => v2Fetch(`/study/sessions/${sid}`)
@@ -27,6 +29,7 @@ export const submitAnswer = (sid, body) =>
   withRetry(() => v2Fetch(`/study/sessions/${sid}/answers`, 'POST', body))
 
 export async function completeStudy(sid) {
+  await chain
   const result = await withRetry(() => v2Fetch(`/study/sessions/${sid}/complete`, 'POST'))
   invalidateStudyData()
   return result
@@ -37,3 +40,13 @@ export function invalidateStudyData() {
   invalidateQuery(['v2', 'home'])
   invalidateQuery(['v2', 'me'])
 }
+
+/** 학습 화면(프론트가 문제를 만드는 방식) — 문제 하나의 채점 결과를 남긴다. 실패해도 학습은 계속한다. */
+// 서버가 세션 단위로 잠그므로 한 줄로 차례대로 보낸다(카드 맞추기는 단어 4개를 한 번에 기록)
+let chain = Promise.resolve()
+export function recordAnswer(sid, body) {
+  chain = chain.then(() => withRetry(() => v2Fetch(`/study/sessions/${sid}/records`, 'POST', body), 5)).catch(() => null)
+  return chain
+}
+/** 보낸 기록이 다 끝날 때까지 기다린다(완료 전에) */
+export const recordsFlushed = () => chain

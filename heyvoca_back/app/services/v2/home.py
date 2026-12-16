@@ -22,6 +22,7 @@ GREAT_MIN_TOTAL = 5      # 정답률 great 판정에 필요한 최소 문제 수
 GREAT_ACCURACY = 0.9
 STREAK_CHEER_DAYS = 3
 WELCOME_BACK_DAYS = 3
+DAILY_TARGET = 10     # 데일리 챌린지: 오늘 학습한 단어 목표
 
 
 def pick_cheer(cleared, last_session, streak_days, days_away):
@@ -110,7 +111,14 @@ def build_home(user_id):
     acc = None
     if last_session and last_session['total']:
         acc = round(last_session['correct'] * 100.0 / last_session['total'])
+    from app.services.v2.account import shields
+    from app.services.v2.stats import weak_count
+    streak['shields'] = shields(user_id)
+    streak['gifts'] = [None] * 7
     return {
+        'daily': {'done': int(new_done) + int(review_done), 'target': DAILY_TARGET},
+        'stats': {'weak_count': weak_count(user_id)},
+        'gift': None,
         'today': {'review_due': review_due, 'review_done': review_done,
                   'new_target': new_target, 'new_done': new_done, 'cleared': cleared},
         'streak': streak,

@@ -15,4 +15,9 @@ export const feel = {
   reward: () => { sfx.reward(); vibe.reward() },
   levelup: () => { sfx.levelup(); vibe.levelup() },
   modalOpen: () => { sfx.modalOpen() },
+  pick: () => { sfx.pick(); vibe.tap() },
+  place: (n) => { sfx.place(n); vibe.tap() },
+  fanfare: () => { sfx.fanfare(); vibe.burst() },
+  pop: () => { sfx.pop() },
+  match: () => { sfx.match(); vibe.correct() },
 }

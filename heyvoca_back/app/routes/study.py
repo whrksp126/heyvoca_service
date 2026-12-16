@@ -1384,6 +1384,9 @@ def get_recommend():
     # force: mode=plant에서 오늘 남은 새 씨앗 한도를 무시할지(사용자가 명시적으로
     # '심기'를 눌렀을 때 프론트가 보낸다). mode=plant가 아니면 의미 없음.
     force = (request.args.get('force') or '').strip().lower() in ('1', 'true', 'yes')
+    # v2(2026-12): 새 단어 고르는 순서 — random(기본) | added(담은 순) | level(쉬운 단어부터) | pick(ids 로 직접)
+    plant_order = (request.args.get('order') or 'random').strip().lower()
+    plant_ids = [int(x) for x in (request.args.get('ids') or '').split(',') if x.strip().isdigit()]
 
     book_ids_raw = request.args.get('book_ids', 'all')
     if book_ids_raw.lower() == 'all' or not book_ids_raw:
@@ -1512,8 +1515,13 @@ def get_recommend():
                 count = min(count, remaining_allowance)
             # daily_limit <= 0 → 무제한 → count 그대로
 
+        if plant_order == 'pick' and plant_ids:
+            chosen = set(plant_ids)
+            new_items_pool = [it for it in new_items_pool if it.user_voca_id in chosen]
+            count = len(new_items_pool)  # 직접 고른 단어는 한도와 상관없이 그대로
         result = compose_plant(
             new_items_pool, count, user_stats=user_stats, allowed_types=allowed_types,
+            order=plant_order,
         )
     else:
         # ── AI 추천 모드 판정 + 신규 일일 cap 산출 ──
