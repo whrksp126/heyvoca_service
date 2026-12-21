@@ -168,11 +168,12 @@ function MeaningCard({ w, tone = 'idle' }) {
 
 /* ---------------- 사지선다(뜻 고르기) ---------------- */
 
-export const McQuestion = forwardRef(function McQuestion({ q, graded, result, onReady, onSpeak, recall, autoSpeak }, ref) {
+export const McQuestion = forwardRef(function McQuestion({ q, graded, result, onReady, onSpeak, recall, autoSpeak, onCover, onUnknownNow }, ref) {
   const [pick, setPick] = useState(null)
   const m2w = q.dir === 'm2w' // 뜻 보고 단어 고르기 — 보기가 단어
   // 실험실 '먼저 떠올려 보기' — 보기를 가려 두고, 뜻을 떠올린 뒤 연다
   const [covered, setCovered] = useState(!!recall)
+  useEffect(() => { onCover?.(covered && !graded); return () => onCover?.(false) }, [covered, graded]) // eslint-disable-line react-hooks/exhaustive-deps
   const showPos = !m2w && q.options.every((o) => o.pos)
   const [out, setOut] = useState(new Set()) // 힌트로 지운 보기
 
@@ -180,14 +181,14 @@ export const McQuestion = forwardRef(function McQuestion({ q, graded, result, on
     grade: () => (pick === q.answer ? { kind: 'correct', items: [{ w: q.word, ok: true }] } : { kind: 'wrong', items: [{ w: q.word, ok: false, picked: q.options[pick]?.id }] }),
     unknown: () => { setPick(null); setCovered(false); return { kind: 'unknown', items: [{ w: q.word, ok: false }] } },
     hint: () => {
-      if (covered) { setCovered(false); return '보기를 열었어요' }
+      if (covered) return false
       if (out.size > 0) return false
       const cand = q.options.map((_, i) => i).filter((i) => i !== q.answer && i !== pick)
       setOut(new Set([cand[0]]))
       return '틀린 보기 하나를 지웠어요'
     },
     // 키보드 — 1~4 로 보기 고르기
-    key: (k) => { const i = Number(k) - 1; if (i >= 0 && i < q.options.length) { if (covered) setCovered(false); choose(i) } },
+    key: (k) => { if (covered) return; const i = Number(k) - 1; if (i >= 0 && i < q.options.length) choose(i) },
   }), [pick, q, out, covered]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const choose = (i) => {
@@ -207,12 +208,18 @@ export const McQuestion = forwardRef(function McQuestion({ q, graded, result, on
       <div className="relative flex flex-col" style={{ marginTop: u(20), gap: u(13) }}>
         {covered && !graded && (
           <div className="absolute z-[2] flex flex-col items-center justify-center text-center" style={{ inset: `${u(-4)} ${u(-4)}`, borderRadius: u(18), background: 'rgba(var(--hv-page-rgb),.86)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', border: `${u(2)} dashed ${LINE}` }}>
-            <p className="font-hv" style={{ fontSize: u(19), color: INK }}>{m2w ? '먼저 단어를 떠올려 보세요' : '먼저 뜻을 떠올려 보세요'}</p>
-            <p className="hv-body" style={{ marginTop: u(6), fontSize: u(13.5), color: SUB }}>떠올렸으면 보기를 열어 확인해요</p>
-            <button type="button" onClick={() => { feel.pick(); setCovered(false) }} className="font-hv"
-              style={{ marginTop: u(16), height: u(46), padding: `0 ${u(26)}`, borderRadius: u(14), background: 'var(--c-FD9F76,#FD9F76)', border: `${u(1.8)} solid var(--c-D17552,#D17552)`, boxShadow: `0 ${u(3)} 0 var(--c-E98660,#E98660)`, fontSize: u(17), color: '#fff' }}>
-              보기 열기
-            </button>
+            <p className="font-hv" style={{ fontSize: u(19), color: INK }}>{m2w ? '이 뜻의 단어, 바로 떠오르나요?' : '이 단어의 뜻, 바로 떠오르나요?'}</p>
+            <p className="hv-body break-keep" style={{ marginTop: u(7), padding: `0 ${u(18)}`, fontSize: u(13), lineHeight: 1.5, color: SUB }}>바로 떠오르지 않으면 아직 모르는 단어예요.<br />보기를 보고 짐작하지 말고 솔직하게 골라 주세요.</p>
+            <div className="flex" style={{ marginTop: u(16), gap: u(10) }}>
+              <button type="button" onClick={() => { feel.pick(); setCovered(false); onUnknownNow?.() }} className="font-hv"
+                style={{ height: u(46), width: u(128), borderRadius: u(14), background: 'var(--c-FFFDF8,#FFFDF8)', border: `${u(1.8)} solid var(--c-D6C2A4,#D6C2A4)`, boxShadow: `0 ${u(3)} 0 var(--c-E6D5BA,#E6D5BA)`, fontSize: u(17), color: 'var(--c-7A6253,#7A6253)' }}>
+                모르겠어요
+              </button>
+              <button type="button" onClick={() => { feel.pick(); setCovered(false) }} className="font-hv"
+                style={{ height: u(46), width: u(128), borderRadius: u(14), background: 'var(--c-FD9F76,#FD9F76)', border: `${u(1.8)} solid var(--c-D17552,#D17552)`, boxShadow: `0 ${u(3)} 0 var(--c-E98660,#E98660)`, fontSize: u(17), color: '#fff' }}>
+                알아요
+              </button>
+            </div>
           </div>
         )}
         {q.options.map((o, i) => {

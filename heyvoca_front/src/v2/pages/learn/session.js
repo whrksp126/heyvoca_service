@@ -50,12 +50,13 @@ function retryOf(q, w, round, pool) {
 }
 
 /** 단어 학습 일반 유형 — 뜻 고르기 → 철자 → 카드 맞추기(4개) → 뜻 고르기·철자 번갈아 */
-function reviewMain(words, dp) {
+// 실험실 '먼저 떠올려 보기'가 켜져 있으면 카드 맞추기는 빼고(떠올려 보기와 맞지 않는 유형) 뜻 고르기·철자만
+function reviewMain(words, dp, noMatch = false) {
   const out = []
   let i = 0
   const solo = (w) => (out.filter((q) => q.type !== 'match').length % 2 ? spellQ(w) : mcQ(w, words, 0, dp.next()))
   while (i < words.length) {
-    if (i === 2 && words.length - i >= 4) { out.push(matchQ(words.slice(i, i + 4), dp.next())); i += 4; continue }
+    if (!noMatch && i === 2 && words.length - i >= 4) { out.push(matchQ(words.slice(i, i + 4), dp.next())); i += 4; continue }
     out.push(solo(words[i])); i += 1
   }
   return out
@@ -94,7 +95,7 @@ export function reviewDirector(words, opts) {
   return {
     mode: 'review',
     words,
-    initial: () => reviewMain(words, dp).map((q) => Q(q, 'main')),
+    initial: () => reviewMain(words, dp, !!opts?.recall).map((q) => Q(q, 'main')),
     after(item, r, hit) {
       if (item.kind !== 'q') return []
       return b.common(item, r, hit)

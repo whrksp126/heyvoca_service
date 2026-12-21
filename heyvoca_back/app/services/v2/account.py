@@ -257,8 +257,7 @@ def save_settings(user_id, body):
         lang = normalize_lang(body['learning_lang'])
         if lang is None:
             raise AccountError('invalid_lang', '지원하지 않는 언어예요.')
-        if lang != 'en' and not u.multi_lang_enabled:
-            raise AccountError('lab_off', '실험실에서 다른 언어 학습하기를 먼저 켜 주세요.', 409)
+        # 학습 언어는 2026-12-22 정식 기능 — 실험실 켜기 없이 영어·일본어 모두 고를 수 있다
         u.learning_lang = lang
     db.session.commit()
     return build_settings(user_id)

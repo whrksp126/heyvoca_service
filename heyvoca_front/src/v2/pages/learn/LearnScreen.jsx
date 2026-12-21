@@ -30,6 +30,11 @@ import Result from './Result'
 
 const SUB = 'var(--c-8C7466,#8C7466)'
 import SpriteActor, { preloadSprites } from '../common/SpriteActor'
+import heySearch from '../../assets/hv/dict/hey_search@2x.webp'
+import heyWave from '../../assets/hv/dict/hey_wave@2x.webp'
+import heyPuzzled from '../../assets/hv/dict/hey_puzzled@2x.webp'
+// 움직이는 토끼(스프라이트)는 정답·오답 피드백과 학습 결과에만 — 대기·빈 화면·그만두기는 겹치지 않는 그림 한 장
+const STILL = { search: heySearch, wave: heyWave, puzzled: heyPuzzled }
 import icUnknown from '../../assets/hv/learn/ic_unknown@2x.webp'
 import icHint from '../../assets/hv/learn/ic_hint@2x.webp'
 import icComboShield from '../../assets/hv/shop/it_combo@2x.webp'
@@ -133,13 +138,13 @@ function FeedbackZone({ fb }) {
  * 아래 왼쪽 자리 — 채점 전: 모르겠어요·힌트 / 채점 뒤: 버튼이 내려가고 토끼가 아래에서 올라온다.
  * 토끼는 버튼 줄 아래쪽을 기준으로 잘려서(overflow-hidden) 땅에서 솟는 것처럼 보인다.
  */
-function LeftSlot({ fb, onUnknown, onHint, buttons = true, noHint = false, hintLeft }) {
+function LeftSlot({ fb, onUnknown, onHint, buttons = true, noHint = false, hintLeft, locked = false }) {
   return (
     <div className="relative shrink-0" style={{ width: u(118), height: u(54) }}>
       <AnimatePresence initial={false}>
         {!fb && buttons && (
-          <motion.div key="btns" className="absolute inset-0 flex" style={{ gap: u(10) }}
-            initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 30, transition: { duration: 0.14 } }}>
+          <motion.div key="btns" className="absolute inset-0 flex" style={{ gap: u(10), pointerEvents: locked ? 'none' : 'auto', filter: locked ? 'grayscale(1)' : 'none', transition: 'filter .2s' }} aria-disabled={locked}
+            initial={{ opacity: 0, y: 12 }} animate={{ opacity: locked ? 0.45 : 1, y: 0 }} exit={{ opacity: 0, y: 30, transition: { duration: 0.14 } }}>
             <SquareBtn label="모르겠어요" icon={icUnknown} onPress={onUnknown} />
             {!noHint && <SquareBtn label="힌트" icon={icHint} onPress={onHint} badge={hintLeft} />}
           </motion.div>
@@ -299,7 +304,7 @@ function ConfirmLeave({ close, onLeave }) {
         </div>
       )}>
       <div className="flex flex-col items-center text-center" style={{ padding: `${u(4)} 0 ${u(6)}` }}>
-        <SpriteActor name="comfort" height={128} />
+        <img src={heyPuzzled} alt="" draggable={false} className="pointer-events-none select-none object-contain" style={{ height: u(124), width: 'auto' }} />
         <p className="hv-body break-keep" style={{ marginTop: u(10), fontSize: u(14.5), lineHeight: 1.5, color: SUB }}>지금까지 푼 문제는 기록돼요.<br />남은 문제는 이어서 풀 수 없어요.</p>
       </div>
     </SheetFrame>
@@ -333,22 +338,22 @@ function MoreSheet({ close, onReport, onLeave, onQuiz }) {
 function Waiting({ phase, mode, reason, onHome, onRetry, onMore, onShop }) {
   const isNew = mode === 'new'
   const T = {
-    loading: { title: isNew ? '새 단어를 고르는 중' : mode === 'sentence' ? '예문을 고르는 중' : '오늘 볼 단어를 고르는 중', sub: '잠깐만 기다려 주세요', art: 'cheer' },
+    loading: { title: isNew ? '새 단어를 고르는 중' : mode === 'sentence' ? '예문을 고르는 중' : '오늘 볼 단어를 고르는 중', sub: '잠깐만 기다려 주세요', art: 'search' },
     empty: reason === 'daily_limit_or_no_words'
-      ? { title: '오늘 새 단어는 다 배웠어요', sub: '내일 또 새 단어를 준비해 둘게요.\n단어장에 단어를 더 담아도 좋아요.', art: 'cheer' }
+      ? { title: '오늘 새 단어는 다 배웠어요', sub: '내일 또 새 단어를 준비해 둘게요.\n단어장에 단어를 더 담아도 좋아요.', art: 'wave' }
       : isNew
-        ? { title: '배울 새 단어를 다 배웠어요', sub: '단어장의 단어를 모두 배웠어요!\n상점에서 새 단어장을 골라 볼까요?', art: 'cheer' }
+        ? { title: '배울 새 단어를 다 배웠어요', sub: '단어장의 단어를 모두 배웠어요!\n상점에서 새 단어장을 골라 볼까요?', art: 'wave' }
         : reason === 'no_sentence'
-          ? { title: '예문이 있는 단어가 없어요', sub: '단어 학습을 조금 더 한 뒤\n실전 예문에 도전해 봐요.', art: 'comfort' }
-          : { title: '지금 복습할 단어가 없어요', sub: '신규 단어 학습으로\n새 단어부터 배워 볼까요?', art: 'comfort' },
-    error: { title: '학습을 불러오지 못했어요', sub: reason || '잠시 뒤 다시 시도해 주세요.', art: 'comfort' },
+          ? { title: '예문이 있는 단어가 없어요', sub: '단어 학습을 조금 더 한 뒤\n실전 예문에 도전해 봐요.', art: 'puzzled' }
+          : { title: '지금 복습할 단어가 없어요', sub: '신규 단어 학습으로\n새 단어부터 배워 볼까요?', art: 'wave' },
+    error: { title: '학습을 불러오지 못했어요', sub: reason || '잠시 뒤 다시 시도해 주세요.', art: 'puzzled' },
   }[phase]
   return (
     <div className="relative flex h-[100dvh] w-full flex-col items-center justify-center overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: INK }}>
       <Backdrop />
       <motion.div className="relative flex flex-col items-center text-center" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
         <motion.div animate={phase === 'loading' ? { y: [0, -8, 0] } : {}} transition={{ repeat: Infinity, duration: 0.9 }}>
-          <SpriteActor key={phase + T.title} name={T.art} height={T.art === 'cheer' ? 168 : 158} />
+          <img src={STILL[T.art]} alt="" draggable={false} className="pointer-events-none select-none object-contain" style={{ height: u(160), width: 'auto' }} />
         </motion.div>
         <p style={{ marginTop: u(14), fontSize: u(22) }}>{T.title}</p>
         <p className="hv-body whitespace-pre-line" style={{ marginTop: u(8), fontSize: u(14.5), lineHeight: 1.5, color: SUB }}>{T.sub}</p>
@@ -564,7 +569,8 @@ export default function LearnScreen() {
     setPhase('loading'); setReward(null); setAnswers([]); setStreak(0); setRun(0); runRef.current = 0; setComboFlash(null); setResult(null); setReady(false); setDoneN(0); setOrbs([]); doneIds.current = new Set()
     hintUsed.current = false; chainOk.current = {}; firstIdRef.current = null
     try {
-      try { optsRef.current = (await getSettings())?.study || {} } catch { optsRef.current = {} }
+      try { const st = await getSettings(); optsRef.current = { ...(st?.study || {}), recall: !!(st?.lab?.recall_first || recall) } } catch { optsRef.current = { recall } }
+      if (import.meta.env.DEV && params.get('recall') === '1') optsRef.current.recall = true // 확인용: 먼저 떠올려 보기 켜기
       if (import.meta.env.DEV && params.get('listen') === 'all') optsRef.current._listenAll = true // 확인용: 모든 문제를 듣기로
       // 설정 '매번 직접 고르기' — 먼저 고르는 화면
       if (mode === 'new' && !ids && optsRef.current.new_order === 'pick') {
@@ -892,6 +898,7 @@ export default function LearnScreen() {
   useBackHandler(() => { if (phase === 'play') askLeave(); else leave() })
 
   const common = { ref: qref, q, graded, result, onReady: setReady, onSpeak: speak, autoSpeak }
+  const [covered, setCovered] = useState(false) // 먼저 떠올려 보기 — 보기를 가린 동안 모르겠어요·힌트 버튼 잠금
   // 개발 확인용 — 자동 풀이 스크립트가 지금 문제를 읽는다(빌드에는 들어가지 않음)
   if (import.meta.env.DEV && typeof window !== 'undefined') window.__hvLearn = { item, q, graded, phase }
   const totalWords = dirRef.current?.words?.length || 0
@@ -942,7 +949,7 @@ export default function LearnScreen() {
               {item.kind === 'info' && <InfoSlide w={item.w} onSpeak={speak} />}
               {isQ && (
                 <FitBox>
-                  {q.type === 'mc' && <McQuestion key={item.id} {...common} recall={recall && !q.pretest} />}
+                  {q.type === 'mc' && <McQuestion key={item.id} {...common} recall={(recall || !!optsRef.current.recall) && !q.pretest} onCover={setCovered} onUnknownNow={doUnknown} />}
                   {q.type === 'match' && <MatchQuestion {...common} onDone={settle} onPairOk={onPairOk} onPair={onPair} />}
                   {q.type === 'spell' && <SpellQuestion {...common} />}
                   {q.type === 'sentence' && <SentenceQuestion {...common} />}
@@ -956,7 +963,7 @@ export default function LearnScreen() {
 
           {/* 아래 — (모르겠어요 · 힌트 | 토끼) · 채점/다음 */}
           <div className="relative z-[1] mx-auto flex shrink-0 items-end" style={{ width: u(343), gap: u(10), padding: `${u(6)} 0 ${showKeys ? u(12) : `calc(env(safe-area-inset-bottom) + ${u(22)})`}` }}>
-            {isQ && <LeftSlot fb={fb} onUnknown={unknown} onHint={hint} buttons={isQ} noHint={!!q?.pretest} hintLeft={hintLeft} />}
+            {isQ && <LeftSlot fb={fb} onUnknown={unknown} onHint={hint} buttons={isQ} noHint={!!q?.pretest} hintLeft={hintLeft} locked={covered && q?.type === 'mc' && !graded} />}
             <MainBtn label={mainLabel} on={mainOn} arrow={graded || item.kind === 'guide'} onPress={mainPress} />
           </div>
 

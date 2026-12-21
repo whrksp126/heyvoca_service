@@ -11,7 +11,7 @@ DEFAULTS = {
     # 학습 설정(2026-12): 새 단어 고르는 순서 · 문제 방향 · 듣기 문제 · 문제 자동 읽기
     'new_order': 'random', 'quiz_dir': 'mix', 'quiz_listen': True, 'auto_speak': True,
     # 실전 예문 학습(홈 동그란 버튼) 켜기·끄기(2026-12-21, '예문 보기' 대신)
-    'sentence_study': True,
+    'sentence_study': False,   # 가입 기본 꺼짐(2026-12-22)
 }
 NEW_ORDERS = {'random', 'added', 'level', 'pick'}
 QUIZ_DIRS = {'w2m', 'm2w', 'mix'}

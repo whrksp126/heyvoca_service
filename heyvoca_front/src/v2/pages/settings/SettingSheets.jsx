@@ -1,4 +1,5 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
+import { WIDGET_KINDS, getWidgetKind, setWidgetKind } from '../../lib/widget'
 import { useOverlay } from '../../overlay'
 import { useSettings, saveSettings } from '../../api'
 import { registerDeviceToken } from '../../api/settings'
@@ -219,8 +220,7 @@ export function AccountSheet({ close }) {
 }
 
 /**
- * 실험실 — 먼저 떠올려 보기 · 다른 언어 학습하기(베타). 예전 /lab/settings 와 같은 두 가지.
- * 다른 언어 학습하기를 끄면 서버가 학습 언어를 영어로 되돌린다.
+ * 실험실 — 먼저 떠올려 보기. 학습 언어(영어·일본어)는 2026-12-22 정식 기능으로 옮겨 설정 '일반'에 있다.
  */
 export function LabSheet({ close }) {
   const st = useSettings().data
@@ -232,8 +232,7 @@ export function LabSheet({ close }) {
   }
   return (
     <SheetFrame title="실험실" close={close}>
-      <ToggleRow title="먼저 떠올려 보기" desc="보기를 보기 전에 답을 먼저 떠올려 봐요" on={!!lab.recall_first} onChange={(v) => set('recall_first', v)} />
-      <ToggleRow title="다른 언어 학습하기 (베타)" desc="일본어도 공부할 수 있어요" on={!!lab.multi_lang} onChange={(v) => set('multi_lang', v)} last />
+      <ToggleRow title="먼저 떠올려 보기" desc="보기를 보기 전에 답을 먼저 떠올려 봐요. 바로 떠오르지 않으면 솔직하게 '모르겠어요'를 눌러요" on={!!lab.recall_first} onChange={(v) => set('recall_first', v)} last />
       <Note>실험 중인 기능이에요. 언제든 끌 수 있어요.</Note>
     </SheetFrame>
   )
@@ -298,9 +297,9 @@ export function LangSheet({ close }) {
 }
 
 /** 문항 하나 — 제목 · 설명이 있는 고르는 칸(세로 목록) */
-function OptRow({ selected, onPress, title, desc }) {
+function OptRow({ selected, onPress, title, desc, disabled }) {
   return (
-    <Choice selected={selected} onPress={onPress} style={{ padding: `${u(11)} ${u(14)}`, alignItems: 'flex-start' }}>
+    <Choice selected={selected} onPress={onPress} disabled={disabled} style={{ padding: `${u(11)} ${u(14)}`, alignItems: 'flex-start' }}>
       <span className="flex w-full flex-col">
         <span style={{ fontSize: u(16.5), color: INK }}>{title}</span>
         {desc && <span className="hv-body" style={{ marginTop: u(2), fontSize: u(12.5), lineHeight: 1.45, color: SUB }}>{desc}</span>}
@@ -355,6 +354,23 @@ export function QuizSheet({ close, onChange }) {
         <ToggleRow title="듣기 문제" desc="소리만 듣고 뜻을 고르는 문제도 섞어 나와요" on={q.quiz_listen !== false} onChange={(v) => save({ study: { quiz_listen: v } })} />
         <ToggleRow title="문제 자동 읽기" desc="문제가 나오면 단어 · 뜻 · 문장을 바로 읽어 줘요" on={q.auto_speak !== false} onChange={(v) => save({ study: { auto_speak: v } })} last />
       </div>
+    </SheetFrame>
+  )
+}
+
+/** 홈 화면 위젯 — 위젯에 보여 줄 내용 고르기(지금은 연속 기록만, 나머지는 준비 중) */
+export function WidgetSheet({ close }) {
+  const [cur, setCur] = useState(getWidgetKind)
+  const pick = (k) => { setWidgetKind(k); setCur(k) }
+  return (
+    <SheetFrame title="홈 화면 위젯" close={close}>
+      <div className="flex flex-col" style={{ gap: u(10), paddingTop: u(4) }}>
+        {WIDGET_KINDS.map((w) => (
+          <OptRow key={w.id} selected={cur === w.id} disabled={!w.ready} onPress={() => w.ready && pick(w.id)}
+            title={w.ready ? w.name : `${w.name} (준비 중)`} desc={w.sub} />
+        ))}
+      </div>
+      <Note>휴대폰 홈 화면을 길게 눌러 위젯에서 ‘헤이보카’를 추가해요.<br />고른 내용이 위젯에 보여요.</Note>
     </SheetFrame>
   )
 }

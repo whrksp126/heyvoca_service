@@ -9,7 +9,8 @@ import Backdrop from '../home/Backdrop'
 import { INK } from '../home/HomeParts'
 import { u, UNIT_STYLE } from '../home/scale'
 import { RoundBtn, IcBack } from '../common/TopBar'
-import { DailyNewSheet, NotifySheet, ThemeSheet, AccountSheet, LabSheet, LangSheet, LANGS, Flag, NewOrderSheet, NEW_ORDERS, QuizSheet, QUIZ_DIRS } from './SettingSheets'
+import { WIDGET_KINDS, getWidgetKind } from '../../lib/widget'
+import { DailyNewSheet, NotifySheet, ThemeSheet, AccountSheet, LabSheet, LangSheet, LANGS, Flag, WidgetSheet, NewOrderSheet, NEW_ORDERS, QuizSheet, QUIZ_DIRS } from './SettingSheets'
 import { getNativeEnv } from '../../../utils/nativeBridge'
 import tileMusic from '../../assets/hv/settings/tile_music@2x.webp'
 import tileSpeaker from '../../assets/hv/settings/tile_speaker@2x.webp'
@@ -28,7 +29,8 @@ const BASE = 'var(--c-EEDDC2,#EEDDC2)'
 const HEAD = 'var(--c-FCEDCE,#FCEDCE)'
 const LINE = 'var(--c-E6DCC9,#E6DCC9)'
 const SUB = 'var(--c-8C7466,#8C7466)'
-const SAND = 'var(--c-F5CE93,#F5CE93)'
+// 하단 땅은 그림(테마와 무관) — 땅 색·그 위 글자는 테마를 타지 않는 고정색
+const SAND = '#F5CE93'
 const THEME = { cream: '기본 크림', blossom: '봄 벚꽃', mint: '새싹 민트', sky: '맑은 하늘', night: '밤 농장' }
 
 const Img = ({ src, w, style, className = '' }) => (
@@ -199,29 +201,26 @@ export default function SettingsPage({ close }) {
         {/* 일반 */}
         <Panel style={{ width: u(343), marginTop: u(14) }}>
           <SectionHead title="일반" />
-          <SwitchRow title="실전 예문 학습" sub="홈에 실전 예문 버튼을 보여 줘요" on={st?.study?.sentence !== false} onChange={(v) => { saveSettings({ study: { sentence: v } }).catch(() => ov.toast('저장하지 못했어요')) }} />
+          <SwitchRow title="실전 예문 학습" sub="홈에 실전 예문 버튼을 보여 줘요" on={st?.study?.sentence === true} onChange={(v) => { saveSettings({ study: { sentence: v } }).catch(() => ov.toast('저장하지 못했어요')) }} />
+          <Row title="학습 언어" value={LANGS.find((l) => l.id === (st?.learning_lang || 'en'))?.name || '영어'} extra={<Flag id={st?.learning_lang || 'en'} w={26} />} onPress={sheet(LangSheet, '학습 언어')} />
           <Row title="알림 설정" sub="학습 유도 알림 · 혜택 · 이벤트" value={st?.notify?.study || st?.notify?.marketing ? '켜짐' : '꺼짐'} onPress={sheet(NotifySheet, '알림 설정')} />
-          <Row title="화면 테마" value={THEME[st?.theme] || '기본 크림'} onPress={sheet(ThemeSheet, '화면 테마')} last />
+          <Row title="화면 테마" value={THEME[st?.theme] || '기본 크림'} onPress={sheet(ThemeSheet, '화면 테마')} />
+          <Row title="홈 화면 위젯" value={WIDGET_KINDS.find((w) => w.id === getWidgetKind())?.name} onPress={sheet(WidgetSheet, '홈 화면 위젯')} last />
         </Panel>
 
         {/* 학습 — 신규 단어 학습 · 단어 학습 설정을 한 판에 */}
         <Panel style={{ width: u(343), marginTop: u(12) }}>
           <SectionHead title="학습" />
-          <Row title="신규 학습 단어 개수" value={`하루 ${st?.daily_new ?? 20}개`} onPress={sheet(DailyNewSheet, '신규 학습 단어 개수')} />
+          <Row title="신규 학습 단어 개수" value={`하루 ${st?.daily_new ?? 5}개`} onPress={sheet(DailyNewSheet, '신규 학습 단어 개수')} />
           <Row title="새 단어 순서" value={NEW_ORDERS.find((o) => o.id === (st?.study?.new_order || 'random'))?.short} onPress={sheet(NewOrderSheet, '새 단어 고르는 순서')} />
           <Row title="단어 학습 문제 유형" sub={`듣기 문제 ${st?.study?.quiz_listen === false ? '꺼짐' : '켜짐'} · 자동 읽기 ${st?.study?.auto_speak === false ? '꺼짐' : '켜짐'}`}
             value={QUIZ_DIRS.find((o) => o.id === (st?.study?.quiz_dir || 'mix'))?.short} onPress={sheet(QuizSheet, '문제 유형')} last />
         </Panel>
 
-        {/* 실험실 — 먼저 떠올려 보기 · 다른 언어 학습하기 */}
+        {/* 실험실 — 먼저 떠올려 보기 */}
         <Panel style={{ width: u(343), marginTop: u(12) }}>
           <SectionHead title="실험실" />
-          <Row title="실험 기능" sub="먼저 떠올려 보기 · 다른 언어 학습하기"
-            value={[st?.lab?.recall_first, st?.lab?.multi_lang].filter(Boolean).length ? `${[st?.lab?.recall_first, st?.lab?.multi_lang].filter(Boolean).length}개 켜짐` : '꺼짐'}
-            onPress={sheet(LabSheet, '실험실')} last={!st?.lab?.multi_lang} />
-          {st?.lab?.multi_lang && (
-            <Row title="학습 언어" value={LANGS.find((l) => l.id === (st?.learning_lang || 'en'))?.name || '영어'} extra={<Flag id={st?.learning_lang || 'en'} w={26} />} onPress={sheet(LangSheet, '학습 언어')} last />
-          )}
+          <Row title="먼저 떠올려 보기" sub="보기를 보기 전에 답을 먼저 떠올려 봐요" value={st?.lab?.recall_first ? '켜짐' : '꺼짐'} onPress={sheet(LabSheet, '실험실')} last />
         </Panel>
 
         {/* 계정 */}
@@ -248,15 +247,15 @@ export default function SettingsPage({ close }) {
           <div aria-hidden style={{ height: u(34), backgroundImage: `url(${groundEdge})`, backgroundRepeat: 'repeat-x', backgroundSize: `auto ${u(34)}`, backgroundPosition: 'center bottom' }} />
           <div className="relative flex flex-col items-center"
             style={{ backgroundColor: SAND, backgroundImage: `url(${groundTile})`, backgroundRepeat: 'repeat', backgroundSize: `${u(300)} auto`, backgroundPosition: 'center top', paddingTop: u(10), paddingBottom: `calc(env(safe-area-inset-bottom) + ${u(14)})` }}>
-            <div className="hv-body flex items-center" style={{ gap: u(10), fontSize: u(14.5), fontWeight: 500, color: 'var(--c-5B4338,#5B4338)' }}>
+            <div className="hv-body flex items-center" style={{ gap: u(10), fontSize: u(14.5), fontWeight: 500, color: '#5B4338' }}>
               <button type="button" onClick={() => openExternalUrl('mailto:ceo@ghmate.com?subject=%5B%ED%97%A4%EC%9D%B4%EB%B3%B4%EC%B9%B4%5D%20%EB%AC%B8%EC%9D%98')}>고객지원</button>
-              <span style={{ color: 'var(--c-CDB28C,#CDB28C)' }}>|</span>
+              <span style={{ color: '#B8976A' }}>|</span>
               <button type="button" onClick={() => openExternalUrl('https://heyvoca.ghmate.com/privacy-policy')}>개인정보처리방침</button>
-              <span style={{ color: 'var(--c-CDB28C,#CDB28C)' }}>|</span>
+              <span style={{ color: '#B8976A' }}>|</span>
               <button type="button" onClick={() => openExternalUrl('https://heyvoca.ghmate.com/terms-of-service')}>이용약관</button>
             </div>
-            <span className="hv-body" style={{ marginTop: u(4), fontSize: u(13.5), color: 'var(--c-7A6253,#7A6253)' }}>{appVersion()}</span>
-            <span className="hv-body" style={{ marginTop: u(2), fontSize: u(11.5), color: 'var(--c-9A8170,#9A8170)' }}>Sound effects obtained from https://www.zapsplat.com</span>
+            <span className="hv-body" style={{ marginTop: u(4), fontSize: u(13.5), color: '#6E5546' }}>{appVersion()}</span>
+            <span className="hv-body" style={{ marginTop: u(2), fontSize: u(11.5), color: '#7E6656' }}>Sound effects obtained from https://www.zapsplat.com</span>
           </div>
         </div>
       </div>

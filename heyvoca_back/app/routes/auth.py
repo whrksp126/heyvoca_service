@@ -188,6 +188,7 @@ def google_oauth_app():
                 book_cnt = 3,
                 gem_cnt = 0,
                 set_goal_cnt = 3,
+                daily_new_limit = 5,   # 새 단어 학습 기본 5개(2026-12-22)
                 last_logged_at = None
             )
             db.session.add(user)
@@ -282,6 +283,7 @@ def dev_login():
                 book_cnt=3,
                 gem_cnt=1000, # 개발 편의를 위해 보석 넉넉히 지급
                 set_goal_cnt=3,
+                daily_new_limit=5,
                 last_logged_at=None
             )
             # 개발용 계정임을 표시하기 위한 로직이 필요하다면 추가 (현재는 별도 플래그 없음)
@@ -426,6 +428,7 @@ def apple_oauth_app():
                 book_cnt = 3,
                 gem_cnt = 0,
                 set_goal_cnt = 3,
+                daily_new_limit = 5,   # 새 단어 학습 기본 5개(2026-12-22)
                 last_logged_at = datetime.now(tz=KST)
             )
             db.session.add(user)
@@ -1068,7 +1071,8 @@ def login():
             code='',
             book_cnt=3,
             gem_cnt=0,
-            set_goal_cnt=3
+            set_goal_cnt=3,
+            daily_new_limit=5
         )
         db.session.add(user)
         try:

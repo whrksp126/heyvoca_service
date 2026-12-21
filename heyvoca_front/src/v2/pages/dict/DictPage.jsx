@@ -338,33 +338,32 @@ function DetailView({ d, onAdd, onSpeak, onAllExamples, onStore }) {
         </Panel>
       )}
 
-      {/* 내 학습 상태 */}
+      {/* 내 학습 상태 — 상태는 오른쪽 칩 하나로, 그 아래엔 필요한 것만(담긴 단어장 / 추가 버튼) */}
       <Panel>
-        <div className="flex flex-col" style={{ padding: `${u(13)} ${u(14)} ${u(14)}`, gap: u(8) }}>
-          <span style={{ fontSize: u(16) }}>내 학습 상태</span>
-          <div className="flex flex-wrap" style={{ gap: u(6) }}>
-            {mine.in_book ? <Tag tone="green">보유</Tag> : <Tag>미보유</Tag>}
-            {mine.in_book && (status === 'learning' ? <Tag tone="green">학습 중</Tag> : <Tag>미학습</Tag>)}
+        <div className="flex flex-col" style={{ padding: `${u(13)} ${u(14)} ${u(14)}`, gap: u(9) }}>
+          <div className="flex items-center justify-between">
+            <span style={{ fontSize: u(16) }}>내 학습 상태</span>
+            {!mine.in_book ? <Tag>미보유</Tag> : status === 'learning' ? <Tag tone="green">학습 중</Tag> : <Tag>미학습</Tag>}
           </div>
-          {mine.books?.map((b) => <Tag key={b}><Img src={icNotebook} w={13} />{b}</Tag>)}
-          {mine.store_books?.map((b) => (
+          {mine.in_book && mine.books?.length > 0 && (
+            <div className="flex flex-wrap" style={{ gap: u(6) }}>
+              {mine.books.map((b) => <Tag key={b}><Img src={icNotebook} w={13} />{b}</Tag>)}
+            </div>
+          )}
+          {mine.in_book && status !== 'learning' && <span className="hv-body" style={{ fontSize: u(12.5), color: SUB }}>신규 단어 학습에서 처음 만나게 돼요</span>}
+          {!mine.in_book && mine.store_books?.map((b) => (
             <button key={b} type="button" onClick={onStore} className="hv-body flex items-center rounded-[10px] text-left"
               style={{ height: u(34), padding: `0 ${u(10)}`, gap: u(6), fontSize: u(13), background: 'var(--c-FBF4E8,#FBF4E8)', border: `${u(1.2)} solid var(--c-E7D7BF,#E7D7BF)`, color: 'var(--c-5B4338,#5B4338)' }}>
               <Img src={icStore} w={17} /><span className="flex-1">서점 ‘{b}’ 팩에 포함됨</span><Chevron />
             </button>
           ))}
-          <span className="hv-body" style={{ fontSize: u(12), color: SUB }}>{!mine.in_book ? '단어장에 추가하면 복습 일정에 맞춰 다시 보여 드려요' : status === 'learning' ? '복습 일정에 맞춰 다시 보여 드려요' : '신규 단어 학습에서 처음 만나게 돼요'}</span>
-          <div style={{ marginTop: u(2) }}>
-            {mine.in_book ? (
-              <div className="flex items-center justify-center" style={{ width: u(311), height: u(48), borderRadius: u(16), background: 'var(--c-E6EFE9,#E6EFE9)', border: `${u(2)} solid var(--c-C6DACD,#C6DACD)`, fontSize: u(17), color: 'var(--c-7C9A88,#7C9A88)' }}>내 단어장에 있어요</div>
-            ) : (
-              <Slab label="내 단어장에 추가" face="var(--c-A4E7DC,#A4E7DC)" edge="var(--c-86C5BA,#86C5BA)" base="var(--c-8FD3C7,#8FD3C7)" depth={5} radius={16} onPress={onAdd} style={{ width: u(311), height: u(52) }}>
-                <span className="flex h-full items-center justify-center" style={{ gap: u(6), fontSize: u(18), ...outlined('var(--c-6AAEA3,#6AAEA3)', 4.5) }}>
-                  <span style={{ display: 'inline-flex', filter: 'drop-shadow(0 0 1px var(--c-6AAEA3,#6AAEA3))' }}><Plus /></span>내 단어장에 추가
-                </span>
-              </Slab>
-            )}
-          </div>
+          {!mine.in_book && (
+            <Slab label="내 단어장에 추가" face="var(--c-A4E7DC,#A4E7DC)" edge="var(--c-86C5BA,#86C5BA)" base="var(--c-8FD3C7,#8FD3C7)" depth={5} radius={16} onPress={onAdd} style={{ width: u(311), height: u(52), marginTop: u(2) }}>
+              <span className="flex h-full items-center justify-center" style={{ gap: u(6), fontSize: u(18), ...outlined('var(--c-6AAEA3,#6AAEA3)', 4.5) }}>
+                <span style={{ display: 'inline-flex', filter: 'drop-shadow(0 0 1px var(--c-6AAEA3,#6AAEA3))' }}><Plus /></span>내 단어장에 추가
+              </span>
+            </Slab>
+          )}
         </div>
       </Panel>
     </div>

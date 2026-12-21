@@ -4,6 +4,7 @@ import { getArtUrl } from '../../components'
 import { u } from './scale'
 import AvatarFrame from '../profile/AvatarFrame'
 import { frameOf } from '../profile/avatars'
+import { Flag } from '../settings/SettingSheets'
 import calendar from '../../assets/hv/home/calendar@2x.webp'
 import fireball from '../../assets/hv/home/fireball@2x.webp'
 import chart from '../../assets/hv/home/chart@2x.webp'
@@ -69,10 +70,10 @@ export function Slab({ face, edge, base, depth = 5, radius = 18, onPress, classN
 }
 
 /** 헤더 — 좌 프로필 / 우 사전·상점·설정 (아이콘 그림은 기존 것) */
-export function Header({ avatar, frame, costume, onProfile, onDict, onShop, onSettings }) {
+export function Header({ avatar, frame, costume, lang, onProfile, onDict, onShop, onSettings }) {
   return (
     <div className="flex items-center justify-between">
-      <ProfileButton avatar={avatar} frame={frame} costume={costume} onPress={onProfile} />
+      <ProfileButton avatar={avatar} frame={frame} costume={costume} lang={lang} onPress={onProfile} />
       <div className="flex items-center" style={{ gap: u(9) }}>
         <RoundButton label="사전" icon="dict" onPress={onDict} />
         <RoundButton label="상점" icon="shop" onPress={onShop} />
@@ -83,13 +84,19 @@ export function Header({ avatar, frame, costume, onProfile, onDict, onShop, onSe
 }
 
 /** 좌측 상단 프로필 — 프로필 화면과 같은 평평한 액자(고른 아바타·프레임) */
-function ProfileButton({ avatar, frame, costume, onPress }) {
+/** 오른쪽 아래 작은 국기 = 지금 학습 언어(영어·일본어) */
+function ProfileButton({ avatar, frame, costume, lang, onPress }) {
   const { pressed, handlers } = usePress(onPress, { minMs: 90 })
   return (
     <button type="button" aria-label="프로필" {...handlers}
       className="relative flex select-none touch-manipulation transition-transform duration-[80ms]"
       style={{ borderRadius: u(12), boxShadow: `0 ${u(3)} ${u(8)} rgba(150,110,70,.16)`, transform: pressed ? 'scale(.92)' : 'none' }}>
       <AvatarFrame avatar={avatar} costume={costume} frame={frameOf(frame)} size={56} />
+      {lang && (
+        <span className="pointer-events-none absolute flex" style={{ right: u(-7), bottom: u(-5), borderRadius: u(4), boxShadow: `0 ${u(1.5)} ${u(3)} rgba(90,60,40,.28)` }}>
+          <Flag id={lang} w={22} />
+        </span>
+      )}
     </button>
   )
 }
@@ -152,7 +159,7 @@ export function DailyCard({ today, onPress }) {
   const left = useUntilMidnight()
   const t = today || {}
   return (
-    <Slab label="데일리 챌린지" face="var(--c-F8CCCF,#F8CCCF)" edge="var(--c-E2959C,#E2959C)" base="var(--c-EDA9AF,#EDA9AF)" radius={18} onPress={onPress} style={{ width: u(182), height: u(172) }}>
+    <Slab label="데일리 챌린지" className="hv-card-lock hv-cd-daily" face="var(--c-F8CCCF,#F8CCCF)" edge="var(--c-E2959C,#E2959C)" base="var(--c-EDA9AF,#EDA9AF)" radius={18} onPress={onPress} style={{ width: u(182), height: u(172) }}>
       <span className="flex h-full flex-col items-center" style={{ padding: `${u(11)} ${u(10)} ${u(11)}` }}>
         <span className="flex items-center justify-center self-stretch" style={{ gap: u(5) }}>
           <Img src={calendar} w={27} />
@@ -175,16 +182,20 @@ export function DailyCard({ today, onPress }) {
   )
 }
 
-export function StreakCard({ days, onPress }) {
+/** 오늘 아직 학습 전이면 불꽃이 꺼진 모습(회색·살짝 투명, 반짝이 없음) — 학습하면 다시 타오른다 */
+export function StreakCard({ days, lit = true, onPress }) {
   return (
-    <Slab label="연속 학습" face="var(--c-FDE29B,#FDE29B)" edge="var(--c-E8B665,#E8B665)" base="var(--c-F2C46F,#F2C46F)" radius={16} onPress={onPress} style={{ width: u(163), height: u(76) }}>
+    <Slab label="연속 학습" className="hv-card-lock hv-cd-streak" face="var(--c-FDE29B,#FDE29B)" edge="var(--c-E8B665,#E8B665)" base="var(--c-F2C46F,#F2C46F)" radius={16} onPress={onPress} style={{ width: u(163), height: u(76) }}>
       <span className="relative flex h-full items-center" style={{ paddingLeft: u(14), gap: u(10) }}>
         <span className="relative" style={{ width: u(42), height: u(46) }}>
-          <Img src={fireball} w={42} h={46} />
-          <Sparkle size={9} style={{ left: u(-6), top: u(-1) }} />
-          <Sparkle size={8} style={{ right: u(-6), bottom: u(0) }} />
+          <span className="block" style={{ filter: lit ? 'none' : 'grayscale(1) brightness(1.08)', opacity: lit ? 1 : 0.5, transition: 'filter .4s, opacity .4s' }}><Img src={fireball} w={42} h={46} /></span>
+          {lit && <Sparkle size={9} style={{ left: u(-6), top: u(-1) }} />}
+          {lit && <Sparkle size={8} style={{ right: u(-6), bottom: u(0) }} />}
         </span>
-        <span style={{ fontSize: u(22), color: INK }}>{days}일 연속</span>
+        <span className="flex flex-col" style={{ gap: u(3) }}>
+          <span style={{ fontSize: u(22), lineHeight: 1, color: INK }}>{days}일 연속</span>
+          {!lit && <span className="hv-body" style={{ fontSize: u(11.5), lineHeight: 1, color: 'var(--c-B08A3E,#B08A3E)', fontWeight: 700 }}>오늘 불을 붙여요</span>}
+        </span>
       </span>
     </Slab>
   )
@@ -200,7 +211,7 @@ const MiniBars = () => (
 
 export function StatsCard({ weak, onPress }) {
   return (
-    <Slab label="보카 통계" face="var(--c-D8CDF7,#D8CDF7)" edge="var(--c-A796D1,#A796D1)" base="var(--c-B9A8E6,#B9A8E6)" radius={16} onPress={onPress} style={{ width: u(163), height: u(88) }}>
+    <Slab label="보카 통계" className="hv-card-lock hv-cd-stats" face="var(--c-D8CDF7,#D8CDF7)" edge="var(--c-A796D1,#A796D1)" base="var(--c-B9A8E6,#B9A8E6)" radius={16} onPress={onPress} style={{ width: u(163), height: u(88) }}>
       <span className="flex h-full flex-col items-center" style={{ padding: `${u(9)} ${u(8)} ${u(9)}` }}>
         <span className="flex items-center" style={{ gap: u(4) }}>
           <Img src={chart} w={56} />

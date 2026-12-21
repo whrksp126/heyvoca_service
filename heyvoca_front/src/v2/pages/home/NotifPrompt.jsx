@@ -5,7 +5,7 @@ import { registerDeviceToken } from '../../api/settings'
 import { checkNotificationPermissionGranted } from '../../../utils/osFunction'
 import { askPermission } from '../settings/SettingSheets'
 import { SheetFrame } from '../common/Sheet'
-import SpriteActor from '../common/SpriteActor'
+import heyHello from '../../assets/hv/dict/hey_hello@2x.webp'
 import { Slab, outlined, INK } from './HomeParts'
 import { u } from './scale'
 
@@ -34,7 +34,7 @@ function NotifPromptSheet({ close }) {
         </div>
       )}>
       <div className="flex flex-col items-center text-center" style={{ paddingTop: u(14) }}>
-        <SpriteActor name="comfort" height={150} />
+        <img src={heyHello} alt="" draggable={false} className="pointer-events-none select-none object-contain" style={{ height: u(146), width: 'auto' }} />
         <h2 style={{ marginTop: u(12), fontSize: u(23), lineHeight: 1.3, color: INK }}>복습 시간을<br />알려 드릴까요?</h2>
         <p className="hv-body break-keep" style={{ marginTop: u(8), fontSize: u(14.5), lineHeight: 1.55, color: SUB }}>
           오후 1시와 저녁 9시에 오늘 남은 학습량을<br />살짝 알려 드려요. 잊기 전에 다시 보면 오래 기억나요!

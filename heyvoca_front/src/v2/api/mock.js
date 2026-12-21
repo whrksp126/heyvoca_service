@@ -95,7 +95,7 @@ const store = {
     { id: 'my1', title: '나만의 단어장 1', cover: 'it_emptybook', seed: 43, count: 9 },
     { id: 'my2', title: '오답 노트', cover: 'it_emptybook', seed: 47, count: 12 },
   ],
-  settings: { daily_new: 20, show_examples: true, notify: { study: true, marketing: false, has_device: false }, theme: 'cream', learning_lang: 'en', lab: { recall_first: false, multi_lang: false }, study: { new_order: 'random', quiz_dir: 'mix', quiz_listen: true, auto_speak: true } },
+  settings: { daily_new: 5, show_examples: true, notify: { study: true, marketing: false, has_device: false }, theme: 'cream', learning_lang: 'en', lab: { recall_first: false, multi_lang: false }, study: { new_order: 'random', quiz_dir: 'mix', quiz_listen: true, auto_speak: true, sentence: false } },
 }
 
 const me = () => ({

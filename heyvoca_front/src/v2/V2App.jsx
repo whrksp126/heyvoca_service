@@ -1,3 +1,4 @@
+import IdleSaver from './pages/common/IdleSaver'
 import { useEffect, useRef } from 'react'
 import { Routes, Route, Navigate, useSearchParams, useLocation, useNavigate } from 'react-router-dom'
 import './styles/tokens.css'
@@ -147,6 +148,7 @@ export default function V2App() {
       <OverlayProvider>
         <BackBridge />
         <ThemeSync />
+        <IdleSaver />
         <Routes>
           <Route path="/v2" element={<Home />} />
           <Route path="/v2/study" element={<Study />} />

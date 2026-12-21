@@ -104,3 +104,10 @@ html[data-hv-overlay]:not([data-hv-overlay="0"]) .hv-app-root .pointer-events-au
 :root[data-hv-theme='blossom'] { --hv-page: #FDF1F3; --hv-page-rgb: 253, 241, 243; --hv-pat-seed: #F4D3DA; --hv-pat-seed-in: #F9E3E8; --hv-pat-sprout: #F7D9E0; --hv-pat-dot: #F6DFE4; }
 :root[data-hv-theme='mint'] { --hv-page: #F1F8F2; --hv-page-rgb: 241, 248, 242; --hv-pat-seed: #CFE6D4; --hv-pat-seed-in: #E0EFE3; --hv-pat-sprout: #C5E3CC; --hv-pat-dot: #DCEDE0; }
 :root[data-hv-theme='sky'] { --hv-page: #EFF5FC; --hv-page-rgb: 239, 245, 252; --hv-pat-seed: #D3E2F3; --hv-pat-seed-in: #E2ECF7; --hv-pat-sprout: #CFE6E4; --hv-pat-dot: #DDE8F4; }
+
+/* 홈 세 카드(데일리 챌린지·연속 학습·보카 통계) — 테마가 바뀌어도 면·테두리·바닥·안쪽 글자가 한 벌로 맞게.
+   밝은 테마는 원래 카드 색 한 벌을 그대로 쓰고, 밤 농장은 같은 색 계열을 어둡게 낮춘 한 벌을 쓴다. */
+:root:not([data-hv-theme='night']) .hv-card-lock{--c-F8CCCF:#F8CCCF;--c-E2959C:#E2959C;--c-EDA9AF:#EDA9AF;--c-FDE29B:#FDE29B;--c-E8B665:#E8B665;--c-F2C46F:#F2C46F;--c-D8CDF7:#D8CDF7;--c-A796D1:#A796D1;--c-B9A8E6:#B9A8E6;--c-A45F64:#A45F64;--c-CF6F7A:#CF6F7A;--c-B98287:#B98287;--c-4E9A45:#4E9A45;--c-5FBF86:#5FBF86;--c-A58FD3:#A58FD3;--c-B08A3E:#B08A3E;--c-5B3A30:#5B3A30;--hv-glass-rgb:255, 255, 255}
+:root[data-hv-theme='night'] .hv-cd-daily{--c-F8CCCF:#5E3B49;--c-EDA9AF:#4C2E3B;--c-E2959C:#3F2531;--c-A45F64:#F1B9C3;--c-B98287:#C79AA5;--c-CF6F7A:#C25E6E;--hv-glass-rgb:120, 72, 90}
+:root[data-hv-theme='night'] .hv-cd-streak{--c-FDE29B:#5E4B22;--c-F2C46F:#4C3C1A;--c-E8B665:#3F3115;--c-B08A3E:#E8C57A}
+:root[data-hv-theme='night'] .hv-cd-stats{--c-D8CDF7:#47406F;--c-B9A8E6:#39335C;--c-A796D1:#2F2A4D;--c-A58FD3:#7C6BB8}

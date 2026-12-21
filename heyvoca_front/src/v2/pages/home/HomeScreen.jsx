@@ -18,6 +18,7 @@ import logo from '../../assets/hv/home/logo@2x.webp'
 import checklist from '../../assets/hv/home/checklist@2x.webp'
 import book from '../../assets/hv/home/book@2x.webp'
 import icSentence from '../../assets/hv/learn/ic_sentence_study@2x.webp'
+import { pushWidget } from '../../lib/widget'
 
 /** 실전 예문 학습 — 로고 오른쪽 아래 동그란 버튼(배운 단어의 예문으로 문장 완성) */
 function SentenceButton({ onPress, off }) {
@@ -48,10 +49,13 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
   const ov = useOverlay()
   const navigate = useNavigate()
   const h = home || MOCK_HOME
+  // 홈 화면 위젯(앱) — 연속 기록이 바뀔 때마다 보낸다
+  useEffect(() => { if (home) pushWidget(home) }, [home?.streak?.days, home?.streak?.studied_today]) // eslint-disable-line react-hooks/exhaustive-deps
   // 한 번도 배운 단어가 없으면 단어 학습(복습)은 잠근다 — 신규 단어 학습부터
   const reviewReady = h.review_ready !== false
   // 설정 '실전 예문 학습'을 끄면 홈의 동그란 버튼을 숨긴다
-  const sentenceOn = useSettings().data?.study?.sentence !== false
+  const settingsData = useSettings().data
+  const sentenceOn = settingsData?.study?.sentence === true
 
   const study = (mode) => () => navigate(`/v2/study?mode=${mode}`, { state: { fromHome: true } })
   const openSettings = () => ov.openFullSheet(({ close }) => <SettingsPage close={close} />, { title: '설정', bare: true })
@@ -90,14 +94,14 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
       >
         {/* 헤더: 폭만 화면을 따라 넓어진다 */}
         <div className="w-full" style={{ maxWidth: u(560), padding: `0 ${u(20)}` }}>
-          <Header avatar={me?.user?.avatar || 'happy'} frame={me?.user?.frame} costume={me?.user?.costume} onProfile={openProfile} onDict={() => openDict()} onShop={openShop} onSettings={openSettings} />
+          <Header lang={settingsData?.learning_lang || 'en'} avatar={me?.user?.avatar || 'happy'} frame={me?.user?.frame} costume={me?.user?.costume} onProfile={openProfile} onDict={() => openDict()} onShop={openShop} onSettings={openSettings} />
         </div>
 
         {/* 카드 3장 — 고정 비율 */}
         <div className="flex" style={{ marginTop: u(44), gap: u(11) }}>
           <motion.div {...pop(0)}><DailyCard today={h.today} onPress={reviewReady ? study('review') : study('plant')} /></motion.div>
           <div className="flex flex-col" style={{ gap: u(9) }}>
-            <motion.div {...pop(1)}><StreakCard days={h.streak?.days ?? 0} onPress={openStreak} /></motion.div>
+            <motion.div {...pop(1)}><StreakCard days={h.streak?.days ?? 0} lit={!!h.streak?.studied_today} onPress={openStreak} /></motion.div>
             <motion.div {...pop(2)}><StatsCard weak={h.stats?.weak_count ?? 0} onPress={openStats} /></motion.div>
           </div>
         </div>
