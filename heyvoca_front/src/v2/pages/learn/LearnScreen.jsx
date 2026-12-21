@@ -29,8 +29,7 @@ import { ComboWord, comboOf } from './fx'
 import Result from './Result'
 
 const SUB = '#8C7466'
-import heyCheer from '../../assets/hv/learn/hey_cheer@2x.webp'
-import heyComfort from '../../assets/hv/learn/hey_comfort@2x.webp'
+import SpriteActor, { preloadSprites } from '../common/SpriteActor'
 import icUnknown from '../../assets/hv/learn/ic_unknown@2x.webp'
 import icHint from '../../assets/hv/learn/ic_hint@2x.webp'
 import icComboShield from '../../assets/hv/shop/it_combo@2x.webp'
@@ -152,7 +151,7 @@ function LeftSlot({ fb, onUnknown, onHint, buttons = true, noHint = false, hintL
             <motion.div key={fb.good ? 'g' : 'b'} className="absolute flex justify-center" style={{ left: 0, right: 0, bottom: 0 }}
               initial={{ y: '105%' }} animate={{ y: 0 }} exit={{ y: '105%', transition: { duration: 0.15 } }}
               transition={{ delay: 0.06, type: 'spring', damping: 14, stiffness: 260 }}>
-              <Img src={fb.good ? heyCheer : heyComfort} w={fb.good ? 116 : 104} />
+              <SpriteActor name={fb.good ? 'cheer' : 'comfort'} height={150} />
             </motion.div>
           )}
         </AnimatePresence>
@@ -299,7 +298,7 @@ function ConfirmLeave({ close, onLeave }) {
         </div>
       )}>
       <div className="flex flex-col items-center text-center" style={{ padding: `${u(4)} 0 ${u(6)}` }}>
-        <Img src={heyComfort} w={92} />
+        <SpriteActor name="comfort" height={126} />
         <p className="hv-body break-keep" style={{ marginTop: u(10), fontSize: u(14.5), lineHeight: 1.5, color: SUB }}>지금까지 푼 문제는 기록돼요.<br />남은 문제는 이어서 풀 수 없어요.</p>
       </div>
     </SheetFrame>
@@ -333,22 +332,22 @@ function MoreSheet({ close, onReport, onLeave, onQuiz }) {
 function Waiting({ phase, mode, reason, onHome, onRetry, onMore, onShop }) {
   const isNew = mode === 'new'
   const T = {
-    loading: { title: isNew ? '새 단어를 고르는 중' : mode === 'sentence' ? '예문을 고르는 중' : '오늘 볼 단어를 고르는 중', sub: '잠깐만 기다려 주세요', art: heyCheer },
+    loading: { title: isNew ? '새 단어를 고르는 중' : mode === 'sentence' ? '예문을 고르는 중' : '오늘 볼 단어를 고르는 중', sub: '잠깐만 기다려 주세요', art: 'cheer' },
     empty: reason === 'daily_limit_or_no_words'
-      ? { title: '오늘 새 단어는 다 배웠어요', sub: '내일 또 새 단어를 준비해 둘게요.\n단어장에 단어를 더 담아도 좋아요.', art: heyCheer }
+      ? { title: '오늘 새 단어는 다 배웠어요', sub: '내일 또 새 단어를 준비해 둘게요.\n단어장에 단어를 더 담아도 좋아요.', art: 'cheer' }
       : isNew
-        ? { title: '배울 새 단어를 다 배웠어요', sub: '단어장의 단어를 모두 배웠어요!\n상점에서 새 단어장을 골라 볼까요?', art: heyCheer }
+        ? { title: '배울 새 단어를 다 배웠어요', sub: '단어장의 단어를 모두 배웠어요!\n상점에서 새 단어장을 골라 볼까요?', art: 'cheer' }
         : reason === 'no_sentence'
-          ? { title: '예문이 있는 단어가 없어요', sub: '단어 학습을 조금 더 한 뒤\n실전 예문에 도전해 봐요.', art: heyComfort }
-          : { title: '지금 복습할 단어가 없어요', sub: '신규 단어 학습으로\n새 단어부터 배워 볼까요?', art: heyComfort },
-    error: { title: '학습을 불러오지 못했어요', sub: reason || '잠시 뒤 다시 시도해 주세요.', art: heyComfort },
+          ? { title: '예문이 있는 단어가 없어요', sub: '단어 학습을 조금 더 한 뒤\n실전 예문에 도전해 봐요.', art: 'comfort' }
+          : { title: '지금 복습할 단어가 없어요', sub: '신규 단어 학습으로\n새 단어부터 배워 볼까요?', art: 'comfort' },
+    error: { title: '학습을 불러오지 못했어요', sub: reason || '잠시 뒤 다시 시도해 주세요.', art: 'comfort' },
   }[phase]
   return (
     <div className="relative flex h-[100dvh] w-full flex-col items-center justify-center overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: '#FDF8EF', color: INK }}>
       <Backdrop />
       <motion.div className="relative flex flex-col items-center text-center" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
         <motion.div animate={phase === 'loading' ? { y: [0, -8, 0] } : {}} transition={{ repeat: Infinity, duration: 0.9 }}>
-          <Img src={T.art} w={132} />
+          <SpriteActor key={phase + T.title} name={T.art} height={160} />
         </motion.div>
         <p style={{ marginTop: u(14), fontSize: u(22) }}>{T.title}</p>
         <p className="hv-body whitespace-pre-line" style={{ marginTop: u(8), fontSize: u(14.5), lineHeight: 1.5, color: SUB }}>{T.sub}</p>
@@ -607,6 +606,7 @@ export default function LearnScreen() {
     }
   }, [mode]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { start(false) }, [start])
+  useEffect(() => { preloadSprites() }, [])
 
   const item = queue[pos] || { kind: 'none', id: 'none' }
   const q = item.kind === 'q' ? item.q : null

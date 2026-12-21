@@ -906,6 +906,50 @@
         "walk6"
       ],
       "prompt": "A game-style 2D WALK CYCLE sprite sheet of exactly the same character as the first reference: the cute pink bunny with the safari hat hugging an open orange book to its chest, walking to the RIGHT in side three-quarter view. 6 frames arranged 3 columns x 2 rows, read left-to-right then top-to-bottom, forming one smooth looping walk cycle: (1) contact - right foot forward touching the ground, (2) down - body slightly lower, weight on front foot, (3) passing - back foot passing under body, body highest, (4) contact - left foot forward, (5) down, (6) passing. IDENTICAL character size, proportions, colors, hat, book and outline in every frame; only the legs, feet, ears and a tiny body bob change. Each frame centered in its own cell with the feet on the same baseline near the bottom of the cell, generous empty space around, frames never touching. No motion puffs, no dust, no ground, no shadow, no text, fully transparent background."
+    },
+    "fx_cheer": {
+      "style": "style_bunny",
+      "refs": [
+        "refs/hey_cheer.png",
+        "refs/bunny_hat_poses_ref.png"
+      ],
+      "dir": "learn",
+      "cols": 4,
+      "rows": 2,
+      "prompt": "A game-style 2D sprite sheet animation of exactly the same character as the first reference: the cute pink bunny with the safari hat, front view, celebrating a CORRECT answer with a joyful jump. Frames: (1) anticipation crouch, knees bent, arms down, eyes squeezed happily ^^. (2) springing up, body stretched tall, both arms thrown up high, big open happy mouth. (3) peak of the jump, arms and legs spread wide like a star, ears flying up, big grin, two tiny yellow sparkles next to the head. (4) landing, knees bent, arms out to the sides for balance, ears swinging down. (5) small happy bounce, one fist pumped up, winking. (6) settling, both paws clasped together in front of the chest, happy. (7) REST POSE: standing on both feet, both paws raised to shoulder height in a cheerful pose, ears upright, eyes OPEN as small dark dots, gentle smile. (8) EXACTLY the same image as frame 7, pixel-identical pose, body, ears, arms and props, the ONLY difference is the eyes are closed as two short curved lines (a blink). IDENTICAL character size, proportions, colors, safari hat, outline thickness and drawing style in every frame. Each frame centered in its own cell, feet on the same baseline near the bottom of the cell, generous empty space around, frames never touching. 8 frames arranged 4 columns x 2 rows, read left-to-right then top-to-bottom. No ground, no shadow, no text, no motion lines, no effects outside the character unless stated, fully transparent background."
+    },
+    "fx_comfort": {
+      "style": "style_bunny",
+      "refs": [
+        "refs/hey_comfort.png",
+        "refs/bunny_hat_poses_ref.png"
+      ],
+      "dir": "learn",
+      "cols": 4,
+      "rows": 2,
+      "prompt": "A game-style 2D sprite sheet animation of exactly the same character as the first reference: the cute pink bunny with the safari hat holding the orange book with a sprout, front view, reacting to a WRONG answer: first a little sad, then kindly comforting and encouraging. Frames: (1) small surprised flinch, ears straight up, round eyes, small 'o' mouth, book held to chest. (2) ears drooping down, sad teary eyes, small frown, shoulders slumped, book hugged. (3) head tilted to one side, sympathetic soft eyes, ears still lowered. (4) ears rising back up, gentle reassuring smile, free paw raised to the cheek. (5) encouraging pose, free paw making a small fist 'you can do it', determined cheerful face. (6) settling, free paw lowering, warm smile. (7) REST POSE: standing on both feet, holding the orange book in one arm against the chest, the free paw raised in a gentle friendly wave, ears upright, eyes OPEN as small dark dots, gentle smile. (8) EXACTLY the same image as frame 7, pixel-identical pose, body, ears, arms and props, the ONLY difference is the eyes are closed as two short curved lines (a blink). IDENTICAL character size, proportions, colors, safari hat, outline thickness and drawing style in every frame. Each frame centered in its own cell, feet on the same baseline near the bottom of the cell, generous empty space around, frames never touching. 8 frames arranged 4 columns x 2 rows, read left-to-right then top-to-bottom. No ground, no shadow, no text, no motion lines, no effects outside the character unless stated, fully transparent background."
+    },
+    "fx_perfect": {
+      "style": "style_bunny",
+      "refs": [
+        "refs/sticker_perfect.png",
+        "refs/bunny_hat_poses_ref.png"
+      ],
+      "dir": "learn",
+      "cols": 4,
+      "rows": 2,
+      "prompt": "A game-style 2D sprite sheet animation of exactly the same character as the first reference (the cute pink bunny with the safari hat and a big glossy yellow star), drawn as a die-cut sticker with the same thick WHITE sticker outline around the whole character in every frame, but WITHOUT any ribbon or banner. The bunny is celebrating a PERFECT score. Frames: (1) crouching, hugging the big star to the chest, eyes squeezed happily. (2) leaping up, thrusting the star high above the head with both arms. (3) peak, star held high overhead, legs kicked up, huge open-mouth grin, ears flying. (4) landing, knees bent, star swinging down in front. (5) happy wiggle, star held to one side, body leaning, laughing with eyes closed ^^. (6) settling, star held in both paws in front of the chest. (7) REST POSE: standing on both feet, holding the big yellow star in both paws in front of the belly, ears upright, eyes OPEN as small dark dots, gentle smile. (8) EXACTLY the same image as frame 7, pixel-identical pose, body, ears, arms and props, the ONLY difference is the eyes are closed as two short curved lines (a blink). IDENTICAL character size, proportions, colors, safari hat, outline thickness and drawing style in every frame. Each frame centered in its own cell, feet on the same baseline near the bottom of the cell, generous empty space around, frames never touching. 8 frames arranged 4 columns x 2 rows, read left-to-right then top-to-bottom. No ground, no shadow, no text, no motion lines, no effects outside the character unless stated, fully transparent background."
+    },
+    "fx_good": {
+      "style": "style_bunny",
+      "refs": [
+        "refs/sticker_good.png",
+        "refs/bunny_hat_poses_ref.png"
+      ],
+      "dir": "learn",
+      "cols": 4,
+      "rows": 2,
+      "prompt": "A game-style 2D sprite sheet animation of exactly the same character as the first reference (the cute pink bunny with the safari hat holding a small terracotta pot with a green sprout), drawn as a die-cut sticker with the same thick WHITE sticker outline around the whole character in every frame, but WITHOUT any ribbon or banner. The bunny is happily congratulating after finishing a study session. Frames: (1) crouching, hugging the sprout pot, eyes squeezed happily. (2) hopping up, pot held up proudly with one paw, other paw thrown up. (3) peak of the hop, ears flying, big open-mouth smile, the sprout leaves bouncing. (4) landing, knees bent. (5) proud pose giving a big thumbs up with the free paw, winking. (6) settling, thumbs up lowering slightly. (7) REST POSE: standing on both feet, holding the sprout pot in one arm and giving a thumbs up with the other paw, ears upright, eyes OPEN as small dark dots, gentle smile. (8) EXACTLY the same image as frame 7, pixel-identical pose, body, ears, arms and props, the ONLY difference is the eyes are closed as two short curved lines (a blink). IDENTICAL character size, proportions, colors, safari hat, outline thickness and drawing style in every frame. Each frame centered in its own cell, feet on the same baseline near the bottom of the cell, generous empty space around, frames never touching. 8 frames arranged 4 columns x 2 rows, read left-to-right then top-to-bottom. No ground, no shadow, no text, no motion lines, no effects outside the character unless stated, fully transparent background."
     }
   },
   "style2": "Mobile casual puzzle-game UI sticker illustration, THICK dark plum-brown outline (#6B3F55, never black), soft gradient shading with a glossy top-face highlight, plump chunky 3D-looking volumetric shapes, warm pastel palette (pink, carrot orange, leaf green, cream), clearly NOT a flat simple line icon. Transparent background, no text, no letters, no ground shadow, no background elements.",

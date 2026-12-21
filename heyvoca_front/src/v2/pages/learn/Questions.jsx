@@ -84,7 +84,7 @@ function useHeight() {
  * 듣기 문제 — 글자를 흐리게 가려 두고, 누르면 보여 준다(채점되면 저절로 열린다).
  * 고르는 판(Tile) 안에 있어도 이 부분을 누르면 고르기가 아니라 '보기'만 한다.
  */
-function Veil({ open, children, onOpen, className = '', style }) {
+function Veil({ open, children, onOpen, className = '', style, pad = 8, labelLeft = false }) {
   const [shown, setShown] = useState(false)
   const on = open || shown
   const stop = (e) => e.stopPropagation()
@@ -92,9 +92,11 @@ function Veil({ open, children, onOpen, className = '', style }) {
     <span className={`relative inline-block max-w-full ${className}`} style={style}
       onPointerDown={on ? undefined : stop} onPointerUp={on ? undefined : (e) => { stop(e); feel.pick(); setShown(true); onOpen?.() }}
       onClick={on ? undefined : stop}>
-      <span style={{ filter: on ? 'none' : `blur(${u(7)})`, opacity: on ? 1 : 0.75, transition: 'filter .25s, opacity .25s', userSelect: on ? 'auto' : 'none' }}>{children}</span>
+      {/* 누르는 자리 — 글자보다 넉넉하게(위아래·양옆 pad 만큼 더) */}
+      {!on && <span aria-hidden className="absolute" style={{ inset: `-${u(pad)}`, cursor: 'pointer' }} />}
+      <span className="block" style={{ filter: on ? 'none' : `blur(${u(7)})`, opacity: on ? 1 : 0.75, transition: 'filter .25s, opacity .25s', userSelect: on ? 'auto' : 'none' }}>{children}</span>
       {!on && (
-        <span aria-label="눌러서 보기" className="hv-body absolute inset-0 flex items-center justify-center whitespace-nowrap" style={{ fontSize: u(12), color: '#A08672', fontWeight: 700, cursor: 'pointer' }}>
+        <span aria-label="눌러서 보기" className={`hv-body pointer-events-none absolute inset-0 flex items-center whitespace-nowrap ${labelLeft ? 'justify-start' : 'justify-center'}`} style={{ fontSize: u(12), color: '#A08672', fontWeight: 700, paddingLeft: labelLeft ? u(14) : 0 }}>
           눌러서 보기
         </span>
       )}
@@ -144,8 +146,8 @@ function WordCard({ w, onSpeak, tone = 'idle', listen }) {
   return (
     <BigCard tone={tone} className="flex items-center" style={{ height: u(150), padding: `0 ${u(18)} 0 ${u(20)}` }}>
       {listen && tone === 'idle' && <ListenBadge />}
-      <div className="min-w-0 flex-1">
-        {listen ? <Veil open={tone !== 'idle'}><div>{body}</div></Veil> : body}
+      <div className={listen ? 'flex min-w-0 flex-1 items-center self-stretch' : 'min-w-0 flex-1'} style={listen ? { marginRight: u(10) } : undefined}>
+        {listen ? <Veil open={tone !== 'idle'} pad={0} labelLeft className="flex h-full w-full items-center" style={{ display: 'flex' }}><div>{body}</div></Veil> : body}
       </div>
       <RoundBtn label="발음 듣기" size={46} onPress={() => onSpeak(w)}><Img src={icSpeaker} w={26} /></RoundBtn>
     </BigCard>
@@ -256,7 +258,7 @@ function MatchCard({ tone, num, text, isWord, onPress, disabled, shake, sound, o
             return (
               <span className="flex w-full items-center" style={{ gap: u(6), paddingLeft: u(10) }}>
                 <MiniSpeaker onPress={onSound} />
-                <span className="min-w-0 flex-1 text-center"><Veil open={false}>{label}</Veil></span>
+                <span className="min-w-0 flex-1 text-center"><Veil open={false} className="w-full" style={{ display: 'block' }} pad={10}>{label}</Veil></span>
               </span>
             )
           })()}
@@ -757,7 +759,7 @@ export const SentenceQuestion = forwardRef(function SentenceQuestion({ q, graded
     return <>{text.slice(0, i)}<b style={{ color: '#C9663F' }}>{text.slice(i, i + word.length)}</b>{text.slice(i + word.length)}</>
   }
 
-  const veil = (el) => (listen ? <Veil open={graded} className="w-full" style={{ display: 'block' }}>{el}</Veil> : el)
+  const veil = (el) => (listen ? <Veil open={graded} className="w-full" style={{ display: 'block' }} pad={8}>{el}</Veil> : el)
   // 줄마다 오른쪽 끝에 스피커. 빈칸 줄은 채점 뒤에야 스피커가 나온다(문장이 완성됐을 때만 들려줌).
   const enRow = (
     <div className="flex" style={{ gap: u(8) }}>

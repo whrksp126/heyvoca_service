@@ -5,8 +5,7 @@ import Backdrop from '../home/Backdrop'
 import { INK, Slab, outlined } from '../home/HomeParts'
 import { u, UNIT_STYLE } from '../home/scale'
 import { Confetti, TONES, unitPx } from './fx'
-import stickerPerfect from '../../assets/hv/learn/sticker_perfect@2x.webp'
-import stickerGood from '../../assets/hv/learn/sticker_good@2x.webp'
+import SpriteActor from '../common/SpriteActor'
 import icSprout from '../../assets/hv/learn/ic_sprout@2x.webp'
 import gemIcon from '../../assets/hv/profile/ic_gem@2x.webp'
 import flame from '../../assets/hv/streak/flame@2x.webp'
@@ -106,11 +105,12 @@ function Cheer({ perfect, title, summary, onContinue, gem }) {
         <motion.div aria-hidden className="absolute rounded-full"
           style={{ width: u(400), height: u(400), background: 'repeating-conic-gradient(rgba(255,236,170,.22) 0 9deg, rgba(255,236,170,0) 9deg 24deg)', maskImage: 'radial-gradient(circle, #000 22%, transparent 66%)', WebkitMaskImage: 'radial-gradient(circle, #000 22%, transparent 66%)', willChange: 'transform' }}
           initial={{ opacity: 0, rotate: 0 }} animate={{ opacity: 1, rotate: 360 }} transition={{ opacity: { delay: 0.35, duration: 0.4 }, rotate: { duration: 18, repeat: Infinity, ease: 'linear' } }} />
-        <motion.img src={perfect ? stickerPerfect : stickerGood} alt="" draggable={false} className="pointer-events-none relative z-[1] select-none"
-          style={{ width: u(270) }}
-          initial={{ scale: 0.5, opacity: 0, rotate: -6 }}
-          animate={{ scale: [0.5, 1.25, 0.95, 1.05, 1], opacity: 1, rotate: [-6, 3, -1.5, 0, 0] }}
-          transition={{ delay: 0.25, duration: 0.5, times: [0, 0.35, 0.6, 0.8, 1] }} />
+        <motion.div className="relative z-[1]"
+          initial={{ scale: 0.5, opacity: 0, y: 30 }}
+          animate={{ scale: [0.5, 1.12, 0.97, 1], opacity: 1, y: 0 }}
+          transition={{ delay: 0.2, duration: 0.45, times: [0, 0.45, 0.75, 1] }}>
+          <SpriteActor name={perfect ? 'perfect' : 'good'} height={300} delay={220} />
+        </motion.div>
         <Burst count={perfect ? 36 : 24} />
       </div>
 
