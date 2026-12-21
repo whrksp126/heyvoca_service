@@ -78,7 +78,8 @@ export function InfoSlide({ w, onSpeak }) {
   useEffect(() => { const t = setTimeout(() => onSpeak(w), 450); return () => clearTimeout(t) }, [w, onSpeak])
   return (
     <div className="flex w-full flex-col">
-      <motion.div className="relative w-full" initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', damping: 20, stiffness: 300 }}
+      {/* 등장은 슬라이드(오른쪽→왼쪽)만 — 카드가 따로 아래에서 올라오면 대각선으로 움직여 보였다 */}
+      <motion.div className="relative w-full"
         style={{ borderRadius: u(20), background: CARD, border: `${u(2)} solid ${LINE}`, boxShadow: `0 ${u(4)} 0 ${SHADE}`, padding: `${u(26)} ${u(18)} ${u(18)} ${u(20)}` }}>
         {/* 새 단어 리본 */}
         <span className="absolute flex items-center hv-body" style={{ left: u(16), top: u(-12), height: u(24), padding: `0 ${u(11)}`, borderRadius: `${u(9)} ${u(9)} ${u(9)} ${u(3)}`, background: '#7FC8A9', boxShadow: `0 ${u(2)} 0 rgba(60,110,90,.25)`, fontSize: u(12.5), color: '#fff', fontWeight: 700 }}>새 단어</span>

@@ -33,3 +33,8 @@ Gold/Premium 으로 다시 받으면 표기를 뺄 수 있다.
 | hint.mp3 | zapsplat_multimedia_ui_ping_chime_bell_ding_notification_001_91173 |
 | shield.mp3 | zapsplat_multimedia_alert_prompt_mallet_marimba_clunk_important_event_104775 |
 | denied.mp3 | zapsplat_multimedia_alert_clicks_taps_notification_002_78051 |
+| tab.mp3 | zapsplat_multimedia_alert_menu_toggle_clicks_001_65500 |
+
+## 콤보 음성(../voice/*.mp3) — 2026-12-21 교체
+Chatterbox TTS(Resemble AI, MIT, 로컬 실행)로 단계마다 감정 강도(exaggeration 0.55→1.3)를 올려 생성 → faster-whisper 로 단어를 정확히 말한 후보만 골라
+앞뒤 무음 자르기·loudnorm(-16 LUFS). 생성 스크립트는 저장소 밖(~/.cache/hv-tts). 출처 표기 불필요.

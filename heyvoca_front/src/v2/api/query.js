@@ -58,3 +58,12 @@ export function useQuery(key, fetcher, { staleTime = 30000, enabled = true } = {
 export function invalidateAll() {
   for (const [k, e] of cache) { cache.set(k, { ...e, ts: 0 }); notify(k) }
 }
+
+/** 화면을 열기 전에 미리 불러 둔다(로딩 화면에서). 이미 있거나 불러오는 중이면 그대로. 실패해도 던지지 않는다. */
+export function prefetchQuery(key, fetcher) {
+  const k = keyOf(key)
+  const e = cache.get(k)
+  if (e?.promise) return e.promise
+  if (e && e.data !== undefined && Date.now() - (e.ts || 0) < 15000) return Promise.resolve()
+  return load(k, fetcher)
+}

@@ -12,6 +12,7 @@ import shieldArt from '../../assets/hv/streak/shield@2x.webp'
 import BuySheet from './BuySheet'
 import GemSheet from './GemSheet'
 import BookWordsPage from '../books/BookWordsPage'
+import { feel } from '../../lib/feel'
 
 const art = import.meta.glob('../../assets/hv/shop/*@2x.webp', { eager: true, query: '?url', import: 'default' })
 const shopArt = (n) => art[`../../assets/hv/shop/${n}@2x.webp`]
@@ -110,7 +111,7 @@ function Tabs({ tab, onChange }) {
       {[['books', '단어장 스토어'], ['items', '학습 아이템']].map(([k, label]) => {
         const on = tab === k
         return (
-          <button key={k} type="button" onClick={() => onChange(k)} className="relative flex-1 select-none touch-manipulation"
+          <button key={k} type="button" onClick={() => { if (k !== tab) feel.tab(); onChange(k) }} className="relative flex-1 select-none touch-manipulation"
             style={{ height: u(42), borderRadius: u(14), background: on ? '#F59A8E' : 'transparent', boxShadow: on ? `inset 0 ${u(-3)} 0 #DE7C70` : 'none', transition: 'background .15s' }}>
             <span style={{ fontSize: u(17), ...(on ? outlined('#D36D61', 4) : { color: '#A48D7C' }) }}>{label}</span>
           </button>

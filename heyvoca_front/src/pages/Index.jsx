@@ -6,6 +6,7 @@ import { useUser } from '../context/UserContext';
 import { useVocabulary } from '../context/VocabularyContext';
 import Splash from '../v2/pages/Splash';
 import postMessageManager from '../utils/postMessageManager';
+import { prefetchV2 } from '../v2/api/prefetch';
 import '../index.css';
 
 const GRACE_DELAY = 420; // 바가 100% 찬 뒤 네비게이트 전 대기(ms)
@@ -65,6 +66,17 @@ const Index = () => {
 
 
 
+  // --- 새 화면(v2) 데이터·화면 코드 미리 받기 — 홈에서 상점·통계 등을 눌러도 바로 보이게 ---
+  const isV2 = typeof localStorage !== 'undefined' && localStorage.getItem('hv2') === '1';
+  const [v2Ready, setV2Ready] = useState(!isV2);
+  useEffect(() => {
+    if (!isV2 || !isLoginChecked || !isLogin) return;
+    let alive = true;
+    const plat = /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'ios' : 'android';
+    prefetchV2(plat).finally(() => { if (alive) setV2Ready(true); });
+    return () => { alive = false; };
+  }, [isV2, isLoginChecked, isLogin]);
+
   // --- 로딩 steps 정의 (로그인 상태일 때만 의미 있음) ---
   const steps = [
     {
@@ -89,7 +101,11 @@ const Index = () => {
     },
     {
       done: !isAchievementCriteriaLoading,
-      label: '마무리하는 중',
+      label: '업적을 불러오는 중',
+    },
+    {
+      done: v2Ready,
+      label: '화면을 준비하는 중',
     },
   ];
 

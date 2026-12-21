@@ -11,9 +11,39 @@
   <style>html { background: #FDF8EF; } html.hv2, html.hv2 body { background: #FDF8EF !important; }</style>
   <!-- 새 화면(v2) 사용자는 앱 CSS 가 붙은 뒤에도 흰 배경으로 바뀌지 않게 -->
   <script>try { if (localStorage.getItem('hv2') === '1') document.documentElement.classList.add('hv2') } catch (e) {}</script>
+  <style>
+    /* 번들(React)이 뜨기 전 첫 화면 — v2 Splash.jsx 와 같은 배치. 앱 회사 로고 뒤 빈 화면을 없앤다 */
+    #hv-boot { position: fixed; inset: 0; z-index: 9998; display: none; flex-direction: column; align-items: center; background: #FDF8EF; color: #5B3A30;
+      --u: min(calc(100vw / 390), calc(100dvh / 780)); font-family: system-ui, -apple-system, sans-serif; }
+    html.boot #hv-boot { display: flex; }
+    #hv-boot .sp { flex: 1; }
+    #hv-boot .wm { width: calc(var(--u) * 230); }
+    #hv-boot .bn { height: calc(var(--u) * 180); margin-top: calc(var(--u) * 26); }
+    #hv-boot .bar { width: calc(var(--u) * 280); margin-bottom: calc(env(safe-area-inset-bottom) + var(--u) * 64); display: flex; flex-direction: column; }
+    #hv-boot .row { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: calc(var(--u) * 8); font-weight: 600; }
+    #hv-boot .msg { font-size: calc(var(--u) * 14); }
+    #hv-boot .pct { font-size: calc(var(--u) * 13); color: #9C8574; }
+    #hv-boot .tr { height: calc(var(--u) * 12); border-radius: calc(var(--u) * 6); background: #EFE3D1; overflow: hidden; }
+    #hv-boot .fl { height: 100%; width: 6%; border-radius: calc(var(--u) * 6); background: #FD9F76; }
+    #hv-boot .gap { height: calc(var(--u) * 42); }
+    .hv-trot { animation: hv-trot .7s ease-in-out infinite; transform-origin: 50% 90%; }
+    @keyframes hv-trot { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(calc(var(--u, 1px) * -10)) rotate(2deg); } }
+  </style>
+  <script>try { if (location.pathname === '/' || location.pathname === '') document.documentElement.classList.add('boot') } catch (e) {}</script>
 </head>
 
 <body>
+  <div id="hv-boot" aria-hidden="true">
+    <div class="sp"></div>
+    <img class="wm" src="/hv/wordmark.webp" alt="" />
+    <img class="bn hv-trot" src="/hv/loading_bunny.webp" alt="" />
+    <div class="sp"></div>
+    <div class="bar"><div class="row"><span class="msg">로그인 상태를 확인하는 중</span><span class="pct">6%</span></div><div class="tr"><div class="fl"></div></div><div class="gap"></div></div>
+  </div>
+  <script>
+    // 첫 화면이 실제로 그려진 뒤 앱에 알린다 — 앱은 회사 로고를 걷고 바로 이 화면을 보여 준다
+    try { if (document.documentElement.classList.contains('boot') && window.ReactNativeWebView) requestAnimationFrame(function () { requestAnimationFrame(function () { window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'webSplashReady', props: {} })) }) }) } catch (e) {}
+  </script>
   <div id="root"></div>
   <script type="module" src="/src/main.jsx"></script>
 </body>

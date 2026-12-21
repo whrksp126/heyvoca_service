@@ -318,6 +318,13 @@ const V2 = {
   'POST /me/avatar': (p) => { if (p?.avatar) store.avatar = p.avatar; if (p?.frame) store.frame = p.frame; if (p?.costume != null) store.costume = p.costume; return me() },
 }
 const V1 = {
+  // 업적 달성 기준(기존 /mainpage/achievement_criteria) — 이름별 레벨 표
+  '/mainpage/achievement_criteria': () => {
+    const T = { 초대왕: ['친구 초대', '명', [1, 2, 3, 5, 7, 10, 15, 20, 30, 50]], 출석왕: ['누적 출석', '일', [1, 7, 14, 30, 50, 100, 150, 200, 300, 365]],
+      노력왕: ['학습', '회', [1, 10, 30, 50, 100, 200, 300, 500, 700, 1000]], 끈기왕: ['연속 학습', '일', [3, 7, 14, 21, 30, 50, 70, 100, 150, 200]],
+      독서왕: ['단어장', '권 완독', [1, 3, 5, 10, 15, 20, 30, 40, 50, 70]], 암기왕: ['단어', '개 암기', [10, 50, 100, 200, 300, 500, 700, 1000, 1500, 2000]] }
+    return Object.fromEntries(Object.entries(T).map(([k, [a, b, vals]]) => [k, vals.map((v, i) => ({ level: i + 1, goal: `${a} ${v}${b}`, target_value: v, reward: (i + 1) * 2 }))]))
+  },
   '/farm/today-tasks': () => ({ seeds_left: scenario() === 'empty' ? 0 : 40 }),
 }
 

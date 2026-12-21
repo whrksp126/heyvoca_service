@@ -4,4 +4,5 @@
 export const BASE_W = 390
 export const BASE_H = 780
 export const u = (n) => `calc(var(--u) * ${n})`
-export const UNIT_STYLE = { '--u': `min(calc(100vw / ${BASE_W}), calc(100dvh / ${BASE_H}))` }
+// 높이는 키보드에 흔들리지 않는 --hv-vh(lib/stableViewport.js) — 없으면 100dvh
+export const UNIT_STYLE = { '--u': `min(calc(100vw / ${BASE_W}), calc(var(--hv-vh, 100dvh) / ${BASE_H}))` }

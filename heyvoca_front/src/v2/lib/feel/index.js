@@ -9,6 +9,7 @@ export * from './motion'
 
 export const feel = {
   tap: () => { sfx.tap(); vibe.tap() },
+  tab: () => { sfx.tab(); vibe.tap() },
   correct: () => { sfx.correct(); vibe.correct() },
   wrong: () => { sfx.wrong(); vibe.wrong() },
   combo: (level, voice) => { sfx.combo(level); if (voice) sfx.comboVoice(voice, 0.12, level); vibe.combo(level) },

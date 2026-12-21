@@ -4,6 +4,8 @@ import usePress from '../../components/usePress'
 import { useOverlay } from '../../overlay'
 import { useDictHome, suggestWords, useDictWord, addToMyBook, useMyBooks, useMe } from '../../api'
 import BookWordsPage from '../books/BookWordsPage'
+import OcrPage from './OcrPage'
+import SpeechSheet from './SpeechSheet'
 import ShopPage from '../shop/ShopPage'
 import { requestDictWordApi } from '../../../api/report'
 import { useBackHandler } from '../../lib/back'
@@ -108,7 +110,7 @@ function BookRow({ cover, title, sub, onPress, last, strong }) {
   )
 }
 
-function HomeView({ recent, books, onPick, onOpenBook }) {
+function HomeView({ recent, books, onPick, onOpenBook, focused }) {
   const few = (books?.books?.length ?? 0) <= 4
   return (
     <div className="flex min-h-0 flex-1 flex-col" style={{ width: u(343) }}>
@@ -125,6 +127,8 @@ function HomeView({ recent, books, onPick, onOpenBook }) {
         ))}
       </div>
 
+      {/* 검색창을 누르면(키보드가 올라오면) 최근 검색어만 — 단어장·마스코트는 숨긴다 */}
+      {!focused && <>
       {/* 내 단어장 — 맨 위는 내 모든 단어, 그 아래 단어장(상점에서 산 것 포함) */}
       <div className="flex items-center justify-between" style={{ marginTop: u(22) }}>
         <span style={{ fontSize: u(16) }}>내 단어장</span>
@@ -151,6 +155,7 @@ function HomeView({ recent, books, onPick, onOpenBook }) {
           </div>
         </div>
       )}
+      </>}
     </div>
   )
 }
@@ -382,7 +387,7 @@ function ToolBtn({ label, src, w, bg, edge, onPress }) {
  *   비었을 때: [돋보기 · 안내 문구 | 사진 · 말]  (다른 방법으로 찾기)
  *   적는 중:  [돋보기 · 글자 · 지우기] [검색]
  */
-function SearchBar({ value, onChange, onSubmit, onClear, onCamera, onMic, inputRef, placeholder = '영어 단어를 찾아보세요' }) {
+function SearchBar({ value, onChange, onSubmit, onClear, onCamera, onMic, inputRef, onFocusChange, placeholder = '영어 단어를 찾아보세요' }) {
   const typing = value.length > 0
   return (
     <form onSubmit={(e) => { e.preventDefault(); onSubmit() }} className="flex items-center" style={{ width: u(343), gap: u(8) }}>
@@ -390,7 +395,7 @@ function SearchBar({ value, onChange, onSubmit, onClear, onCamera, onMic, inputR
         <div aria-hidden className="absolute inset-x-0 bottom-0" style={{ top: u(4), borderRadius: u(16), background: BASE, border: `${u(2)} solid ${EDGE}` }} />
         <div className="relative flex items-center" style={{ height: u(50), borderRadius: u(16), background: '#FFFDF8', border: `${u(2)} solid ${EDGE}`, padding: `0 ${u(8)} 0 ${u(12)}`, gap: u(8) }}>
           <Img src={icSearch} w={19} style={{ opacity: typing ? 1 : 0.75 }} />
-          <input ref={inputRef} value={value} onChange={(e) => onChange(e.target.value)} enterKeyHint="search" autoCapitalize="off" autoCorrect="off" spellCheck={false}
+          <input ref={inputRef} value={value} onChange={(e) => onChange(e.target.value)} onFocus={() => onFocusChange?.(true)} onBlur={() => onFocusChange?.(false)} enterKeyHint="search" autoCapitalize="off" autoCorrect="off" spellCheck={false}
             placeholder={placeholder} aria-label="단어 검색" className="hv-body min-w-0 flex-1 bg-transparent outline-none placeholder:text-[#B5A493]"
             style={{ fontSize: u(16), color: '#3E2E26' }} />
           {typing ? (
@@ -427,6 +432,7 @@ export default function DictPage({ close, initialWord = '' }) {
   const [word, setWord] = useState(initialWord) // 확정 검색어
   const [sug, setSug] = useState({ q: '', items: [], loading: false })
   const inputRef = useRef(null)
+  const [focused, setFocused] = useState(false)
   const detail = useDictWord(word)
 
   // 입력 중 연관 검색어 — 살짝 기다렸다 부른다
@@ -443,7 +449,6 @@ export default function DictPage({ close, initialWord = '' }) {
   const submit = () => { const w = q.trim().toLowerCase(); if (w) pick(w) }
   const change = (v) => { setQ(v); setWord('') }
   const clear = () => { setQ(''); setWord(''); inputRef.current?.focus() }
-  const soon = (m = '곧 열려요') => () => ov.toast(m)
   // 뒤로가기 — 검색 중·검색 결과면 사전 첫 화면으로(다른 화면에서 단어를 들고 들어왔으면 바로 닫는다)
   useBackHandler(() => { setQ(''); setWord(''); inputRef.current?.blur() }, !!q.trim() && !(initialWord && word === initialWord))
   // 단어는 {word, reading, language}, 예문은 글자 — 언어는 글자로 알아본다(일본어면 ja)
@@ -476,7 +481,7 @@ export default function DictPage({ close, initialWord = '' }) {
     body = <SuggestView q={q} items={sug.q === q ? sug.items : sug.items.filter((w) => (w.word || w).startsWith(q.trim().toLowerCase()))} loading={sug.loading} onPick={pick} />
   } else {
     key = 'home'
-    body = <HomeView recent={recent} books={myBooks} onPick={pick} onOpenBook={openBook} />
+    body = <HomeView recent={recent} books={myBooks} onPick={pick} onOpenBook={openBook} focused={focused} />
   }
 
   return (
@@ -500,8 +505,9 @@ export default function DictPage({ close, initialWord = '' }) {
 
       {/* 검색창 */}
       <div className="relative flex shrink-0 justify-center" style={{ padding: `${u(8)} 0 calc(env(safe-area-inset-bottom) + ${u(18)})` }}>
-        <SearchBar value={q} onChange={change} onSubmit={submit} onClear={clear} inputRef={inputRef} placeholder={ja ? '일본어·한국어로 찾아보세요' : '영어·한국어로 찾아보세요'}
-          onCamera={soon('사진으로 찾기는 곧 열려요')} onMic={soon('말로 찾기는 곧 열려요')} />
+        <SearchBar value={q} onChange={change} onSubmit={submit} onClear={clear} inputRef={inputRef} onFocusChange={(f) => setTimeout(() => setFocused(f), f ? 0 : 120)} placeholder={ja ? '일본어·한국어로 찾아보세요' : '영어·한국어로 찾아보세요'}
+          onCamera={() => ov.openFullSheet(({ close: c }) => <OcrPage close={c} learning={ja ? 'ja' : 'en'} onPick={pick} />, { title: '사진으로 찾기', bare: true })}
+          onMic={() => ov.openSheet(({ close: c }) => <SpeechSheet close={c} learning={ja ? 'ja' : 'en'} onPick={pick} />, { title: '말로 찾기', bare: true })} />
       </div>
     </div>
   )

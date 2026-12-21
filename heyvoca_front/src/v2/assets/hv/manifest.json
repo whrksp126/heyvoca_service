@@ -128,5 +128,10 @@
     "guide_bolt": "learn/guide_bolt@2x.webp",
     "ic_sentence_study": "learn/ic_sentence_study@2x.webp",
     "bolt": "learn/bolt@2x.webp"
+  },
+  "entry": {
+    "wordmark": "entry/wordmark@2x.webp",
+    "login_hero": "entry/login_hero@2x.webp",
+    "loading_bunny": "entry/loading_bunny@2x.webp"
   }
 }

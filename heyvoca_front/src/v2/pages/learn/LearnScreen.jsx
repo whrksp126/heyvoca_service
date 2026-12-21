@@ -840,7 +840,9 @@ export default function LearnScreen() {
     return () => clearTimeout(t)
   }, [item.id, phase]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const showKeys = isQ && q.type === 'spell' && !graded
+  // 철자 쓰기 키보드는 채점 뒤에도 그대로 두고 흐리게만 — 사라지며 버튼이 툭 내려앉는 끊김을 없앤다(다음 슬라이드에서 내려간다)
+  const showKeys = isQ && q.type === 'spell'
+  const keysOff = showKeys && graded
   const kana = showKeys && q.word.language === 'ja'
   // 카드 맞추기는 채점 버튼이 없다 — 모든 단어가 채점될 때까지 꺼진 '다음', 끝나면 켜진 '다음'
   const mainLabel = item.kind === 'guide' ? guideCta(item.g) : item.kind === 'info' ? '외웠어요' : graded || q?.type === 'match' ? '다음' : '채점'
@@ -942,10 +944,12 @@ export default function LearnScreen() {
         <MainBtn label={mainLabel} on={mainOn} arrow={graded || item.kind === 'guide'} onPress={mainPress} />
       </motion.div>
 
-      {/* 철자 쓰기 키패드 — 채점 전까지 */}
+      {/* 철자 쓰기 키패드 — 채점 뒤엔 흐리게(누를 수 없음) */}
       <AnimatePresence initial={false}>
         {showKeys && (
-          <motion.div key="keys" className="relative shrink-0" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%', transition: { duration: 0.18 } }} transition={{ type: 'spring', damping: 30, stiffness: 380 }}>
+          <motion.div key="keys" className="relative shrink-0" aria-disabled={keysOff} style={{ pointerEvents: keysOff ? 'none' : 'auto' }}
+            initial={{ y: '100%' }} animate={{ y: 0, opacity: keysOff ? 0.45 : 1 }}
+            exit={{ y: '100%', opacity: 0, transition: { duration: 0.32, ease: [0.4, 0, 0.2, 1] } }} transition={{ type: 'spring', damping: 30, stiffness: 380, opacity: { duration: 0.25 } }}>
             {kana ? <KanaKeypad onType={onType} onBack={onBack} onReplace={onReplace} getLast={getLast} /> : <Keypad onType={onType} onBack={onBack} />}
           </motion.div>
         )}

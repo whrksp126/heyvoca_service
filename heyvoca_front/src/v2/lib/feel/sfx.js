@@ -36,6 +36,8 @@ const softTick = (o) => tone(o, { freq: 700, slideTo: 520, dur: 0.06, type: 'sin
 export const sfx = {
   /** 모든 버튼·탭 — 작은 '뽁'. 가장 자주 들리니 가장 작게. */
   tap: cue('tap', 0.4, softTick),
+  /** 탭 바꾸기 — 나무 '딸깍'. */
+  tab: cue('tab', 0.45, softTick),
   /** 정답 — 마림바 '띠링'. */
   correct: cue('correct', 0.95, softTick),
   /** 오답 — 낮고 부드러운 마림바(혼내지 않게). */
@@ -59,7 +61,8 @@ export const sfx = {
   /** 콤보 음성 — 'nice'·'great' … 단계가 오를수록 조금 더 높고 크게(최대 +3반음). */
   comboVoice(name, delay = 0.12, level = 3) {
     const k = Math.min(Math.max(level, 3), 10) - 3
-    play((o) => { playSample(o, `v_${name}`, { gain: 1.05 + k * 0.05, rate: Math.pow(2, (k * 0.45) / 12), start: delay }) })
+    // 목소리 자체가 단계마다 더 신나게 녹음돼 있어 음높이는 거의 그대로(부자연스러운 변조 없이) — 크기만 조금씩
+    play((o) => { playSample(o, `v_${name}`, { gain: 0.95 + k * 0.04, rate: Math.pow(2, (k * 0.12) / 12), start: delay }) })
   },
   /** 보상(보석) 등장 — 맑은 종. */
   reward: cue('gemAppear', 0.9),

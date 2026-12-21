@@ -4,7 +4,9 @@ import { pushStatusBarOverride } from '../../utils/statusBarManager'
 import Backdrop from './home/Backdrop'
 import { Slab } from './home/HomeParts'
 import { u, UNIT_STYLE } from './home/scale'
-import logo from '../assets/hv/home/logo@2x.webp'
+import wordmark from '../assets/hv/entry/wordmark@2x.webp'
+import hero from '../assets/hv/entry/login_hero@2x.webp'
+import trot from '../assets/hv/entry/loading_bunny@2x.webp'
 import googleLogo from '../../assets/images/google_logo.png'
 import { openExternalUrl } from '../../utils/osFunction'
 import '../styles/tokens.css'
@@ -25,6 +27,7 @@ const AppleMark = () => (
 export default function LoginView({ onGoogle, onApple, showApple, children }) {
   const still = useReducedMotion()
   useEffect(() => pushStatusBarOverride('dark-content'), [])
+  useEffect(() => { document.getElementById('hv-boot')?.remove() }, [])
   const T = 'https://heyvoca.ghmate.com/terms-of-service'
   const P = 'https://heyvoca.ghmate.com/privacy-policy'
   return (
@@ -32,10 +35,12 @@ export default function LoginView({ onGoogle, onApple, showApple, children }) {
       <Backdrop />
       <div style={{ flex: 1 }} />
 
-      <motion.img src={logo} alt="HeyVoca" draggable={false} className="pointer-events-none relative select-none" style={{ width: u(270) }}
-        initial={still ? false : { opacity: 0, scale: 0.8, y: 16 }} animate={{ opacity: 1, scale: 1, y: [16, -6, 0] }} transition={{ duration: 0.55, ease: 'easeOut' }} />
-      <motion.p className="relative hv-body text-center" style={{ marginTop: u(14), fontSize: u(16), fontWeight: 600, color: SUB }}
-        initial={still ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.25 }}>
+      <motion.img src={wordmark} alt="HeyVoca" draggable={false} className="pointer-events-none relative select-none" style={{ width: u(250) }}
+        initial={still ? false : { opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: 'easeOut' }} />
+      <motion.img src={hero} alt="" draggable={false} className="pointer-events-none relative select-none" style={{ height: u(250), marginTop: u(22) }}
+        initial={still ? false : { opacity: 0, scale: 0.85, y: 20 }} animate={{ opacity: 1, scale: 1, y: [20, -6, 0] }} transition={{ delay: 0.12, duration: 0.6, ease: 'easeOut' }} />
+      <motion.p className="relative hv-body text-center" style={{ marginTop: u(16), fontSize: u(16), fontWeight: 600, color: SUB }}
+        initial={still ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}>
         매일 조금씩, 단어가 자라는 시간
       </motion.p>
 
@@ -71,10 +76,13 @@ export default function LoginView({ onGoogle, onApple, showApple, children }) {
 /** 로그인 처리 중 — 같은 배경에 로고만(진행 바 없음) */
 export function LoginBusy() {
   useEffect(() => pushStatusBarOverride('dark-content'), [])
+  useEffect(() => { document.getElementById('hv-boot')?.remove() }, [])
   return (
     <div className="fixed inset-0 z-[100] mx-auto flex flex-col items-center justify-center font-hv" style={{ ...UNIT_STYLE, background: '#FDF8EF', maxWidth: 'var(--app-max-w)' }}>
       <Backdrop />
-      <img src={logo} alt="HeyVoca" draggable={false} className="pointer-events-none relative select-none" style={{ width: u(236) }} />
+      <img src={wordmark} alt="HeyVoca" draggable={false} className="pointer-events-none relative select-none" style={{ width: u(220) }} />
+      <motion.img src={trot} alt="" draggable={false} className="pointer-events-none relative select-none" style={{ height: u(170), marginTop: u(20) }}
+        animate={{ y: [0, -10, 0], rotate: [-2, 2, -2] }} transition={{ duration: 0.7, repeat: Infinity, ease: 'easeInOut' }} />
       <motion.p className="relative hv-body" style={{ marginTop: u(18), fontSize: u(14), fontWeight: 600, color: SUB }}
         animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.4, repeat: Infinity }}>
         로그인하는 중

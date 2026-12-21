@@ -9,6 +9,7 @@ import { INK, Slab, outlined } from '../home/HomeParts'
 import { u, UNIT_STYLE } from '../home/scale'
 import { RoundBtn, IcBack } from '../common/TopBar'
 import AvatarSheet, { AvatarFrame } from './AvatarSheet'
+import AchievementSheet from './AchievementSheet'
 import { frameOf } from './avatars'
 import icEdit from '../../assets/hv/profile/ic_edit@2x.webp'
 
@@ -155,7 +156,7 @@ const num = (v) => (v == null ? '–' : Number(v).toLocaleString())
 export default function ProfilePage({ close }) {
   const ov = useOverlay()
   const p = useProfile().data
-  const soon = (m = '곧 열려요') => () => ov.toast(m)
+  const openAch = (focus) => ov.openSheet(({ close: c }) => <AchievementSheet items={ach.items} focus={focus} close={c} />, { title: '업적 달성 기준', bare: true })
   const user = p?.user || {}
   const frame = frameOf(user.frame)
   const st = p?.stats || {}
@@ -219,10 +220,10 @@ export default function ProfilePage({ close }) {
         {/* 나의 업적 */}
         <div className="flex items-end justify-between" style={{ width: u(343), marginTop: u(22), padding: `0 ${u(4)}` }}>
           <span style={{ fontSize: u(18) }}>나의 업적 <span className="hv-body" style={{ fontSize: u(13), color: SUB }}>(달성 {ach.done} / {ach.total})</span></span>
-          <LinkBtn onPress={soon()}>달성 기준</LinkBtn>
+          <LinkBtn onPress={() => openAch()}>달성 기준</LinkBtn>
         </div>
         <div className="grid grid-cols-3" style={{ width: u(343), marginTop: u(10), rowGap: u(12), justifyItems: 'center' }}>
-          {ach.items.map((it) => <Badge key={it.key} item={it} onPress={soon(`${it.name} · ${achDesc(it)}`)} />)}
+          {ach.items.map((it) => <Badge key={it.key} item={it} onPress={() => openAch(it.key)} />)}
         </div>
       </div>
     </div>

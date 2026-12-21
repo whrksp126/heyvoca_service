@@ -8,6 +8,9 @@ import Splash from './pages/Splash'
 import { OverlayProvider, useOverlay } from './overlay'
 import { runBackHandler } from './lib/back'
 import { bgm, unlockAudio } from './lib/feel'
+import { installStableViewport } from './lib/stableViewport'
+
+installStableViewport()
 
 /** 스플래시 미리보기(/v2/splash?p=0.6) — 실제 스플래시는 첫 화면(pages/Index.jsx)에서 나온다 */
 function SplashPreview() {

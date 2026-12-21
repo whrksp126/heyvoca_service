@@ -7,6 +7,7 @@ import { u, UNIT_STYLE } from '../home/scale'
 import { RoundBtn, BROWN } from '../common/TopBar'
 import { AVATARS, FRAMES, COSTUMES, lookOf } from './avatars'
 import AvatarFrame, { AvatarLook } from './AvatarFrame'
+import { feel } from '../../lib/feel'
 
 export { AvatarFrame }
 
@@ -79,7 +80,7 @@ export default function AvatarSheet({ avatar, frame, costume, close }) {
         {/* 탭 */}
         <div className="mx-auto flex rounded-full" style={{ width: u(320), padding: u(3), background: '#F1E6D3', boxShadow: `inset 0 ${u(2)} 0 rgba(120,90,60,.1)` }}>
           {TABS.map(([k, label]) => (
-            <button key={k} type="button" onClick={() => setTab(k)} className="flex-1 rounded-full transition-colors"
+            <button key={k} type="button" onClick={() => { if (k !== tab) feel.tab(); setTab(k) }} className="flex-1 rounded-full transition-colors"
               style={{ height: u(32), fontSize: u(15), color: tab === k ? INK : '#9C8574', background: tab === k ? '#fff' : 'transparent', boxShadow: tab === k ? `0 ${u(2)} 0 #E2D4BE` : 'none' }}>
               {label}
             </button>

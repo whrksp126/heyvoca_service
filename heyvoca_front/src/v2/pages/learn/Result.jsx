@@ -4,7 +4,7 @@ import { feel, useCountUp } from '../../lib/feel'
 import Backdrop from '../home/Backdrop'
 import { INK, Slab, outlined } from '../home/HomeParts'
 import { u, UNIT_STYLE } from '../home/scale'
-import { Confetti, TONES } from './fx'
+import { Confetti, TONES, unitPx } from './fx'
 import stickerPerfect from '../../assets/hv/learn/sticker_perfect@2x.webp'
 import stickerGood from '../../assets/hv/learn/sticker_good@2x.webp'
 import icSprout from '../../assets/hv/learn/ic_sprout@2x.webp'
@@ -53,19 +53,21 @@ function Burst({ count = 46 }) {
   const bits = useMemo(() => {
     let s = 7
     const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280 }
+    const k = unitPx()
     return Array.from({ length: count }, (_, i) => {
       const ang = rnd() * Math.PI * 2
       const dist = 90 + rnd() * 120
-      return { i, dx: Math.cos(ang) * dist, dy: Math.sin(ang) * dist * 0.8 - 30, fall: 260 + rnd() * 260, w: 7 + rnd() * 6, h: 10 + rnd() * 7, rot: rnd() * 360, d: 1.5 + rnd() * 0.9, c: PASTEL[i % PASTEL.length], round: rnd() > 0.72 }
+      const dx = Math.cos(ang) * dist, dy = Math.sin(ang) * dist * 0.8 - 30, fall = 260 + rnd() * 260, rot = rnd() * 360
+      return { i, x1: dx * k, y1: dy * k, x2: dx * 1.15 * k, y2: (dy + fall) * k, w: 7 + rnd() * 6, h: 10 + rnd() * 7, rot, d: 1.5 + rnd() * 0.9, c: PASTEL[i % PASTEL.length], round: rnd() > 0.72 }
     })
   }, [count])
+  // CSS 애니메이션(transform·opacity)만 — 약한 폰에서도 메인 스레드가 막히지 않게
   return (
     <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 z-[2]">
       {bits.map((b) => (
-        <motion.span key={b.i} className="absolute" style={{ width: u(b.w), height: u(b.round ? b.w : b.h), borderRadius: b.round ? '50%' : u(2.5), background: b.c }}
-          initial={{ x: 0, y: 0, scale: 0.3, rotate: b.rot, opacity: 0 }}
-          animate={{ x: [0, u(b.dx), u(b.dx * 1.15)], y: [0, u(b.dy), u(b.dy + b.fall)], scale: 1, rotate: b.rot + 420, opacity: [1, 1, 0] }}
-          transition={{ duration: b.d, delay: 0.32, times: [0, 0.28, 1], ease: 'easeOut' }} />
+        <span key={b.i} className="hv-bit" style={{ width: u(b.w), height: u(b.round ? b.w : b.h), borderRadius: b.round ? '50%' : u(2.5), background: b.c,
+          '--x1': `${b.x1}px`, '--y1': `${b.y1}px`, '--x2': `${b.x2}px`, '--y2': `${b.y2}px`, '--r0': `${b.rot}deg`, '--rm': `${b.rot + 150}deg`, '--r1': `${b.rot + 420}deg`,
+          animation: `hv-burst ${b.d}s linear .32s both` }} />
       ))}
     </div>
   )
@@ -87,7 +89,7 @@ function Cheer({ perfect, title, summary, onContinue, gem }) {
     <motion.div className="absolute inset-0 flex flex-col items-center overflow-hidden" onClick={() => { if (canGo) { feel.tap(); onContinue() } }}
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.18 } }} transition={{ duration: 0.22 }}
       style={{ background: 'rgba(38,26,16,.74)', padding: `calc(env(safe-area-inset-top) + ${u(70)}) 0 calc(env(safe-area-inset-bottom) + ${u(26)})` }}>
-      <Confetti count={perfect ? 54 : 30} seed={3} />
+      <Confetti count={perfect ? 40 : 26} seed={3} />
       {hasGem && <GemFly before={gem.before} n={gem.n} start={gemGo} onDone={() => setCanGo(true)} />}
 
       {/* 제목 */}
@@ -102,14 +104,14 @@ function Cheer({ perfect, title, summary, onContinue, gem }) {
           style={{ width: u(380), height: u(380), background: 'radial-gradient(circle, rgba(255,246,214,.62) 0%, rgba(255,226,150,.26) 38%, rgba(255,220,140,0) 68%)' }}
           initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: [0.4, 1.08, 1], opacity: 1 }} transition={{ delay: 0.25, duration: 0.5 }} />
         <motion.div aria-hidden className="absolute rounded-full"
-          style={{ width: u(400), height: u(400), background: 'repeating-conic-gradient(rgba(255,236,170,.22) 0 9deg, rgba(255,236,170,0) 9deg 24deg)', maskImage: 'radial-gradient(circle, #000 22%, transparent 66%)', WebkitMaskImage: 'radial-gradient(circle, #000 22%, transparent 66%)' }}
+          style={{ width: u(400), height: u(400), background: 'repeating-conic-gradient(rgba(255,236,170,.22) 0 9deg, rgba(255,236,170,0) 9deg 24deg)', maskImage: 'radial-gradient(circle, #000 22%, transparent 66%)', WebkitMaskImage: 'radial-gradient(circle, #000 22%, transparent 66%)', willChange: 'transform' }}
           initial={{ opacity: 0, rotate: 0 }} animate={{ opacity: 1, rotate: 360 }} transition={{ opacity: { delay: 0.35, duration: 0.4 }, rotate: { duration: 18, repeat: Infinity, ease: 'linear' } }} />
         <motion.img src={perfect ? stickerPerfect : stickerGood} alt="" draggable={false} className="pointer-events-none relative z-[1] select-none"
           style={{ width: u(270) }}
           initial={{ scale: 0.5, opacity: 0, rotate: -6 }}
           animate={{ scale: [0.5, 1.25, 0.95, 1.05, 1], opacity: 1, rotate: [-6, 3, -1.5, 0, 0] }}
           transition={{ delay: 0.25, duration: 0.5, times: [0, 0.35, 0.6, 0.8, 1] }} />
-        <Burst count={perfect ? 48 : 30} />
+        <Burst count={perfect ? 36 : 24} />
       </div>
 
       {/* 요약 한 줄 */}
@@ -285,7 +287,7 @@ function AchieveSlide({ a, onContinue }) {
         style={{ fontSize: u(42), lineHeight: 1, ...outlined('#8E5CC4', 8) }}>업적 달성!</motion.h1>
       <div className="relative flex min-h-0 w-full flex-1 items-center justify-center">
         <motion.div aria-hidden className="absolute rounded-full"
-          style={{ width: u(360), height: u(360), background: 'repeating-conic-gradient(rgba(255,236,170,.2) 0 9deg, rgba(255,236,170,0) 9deg 24deg)', maskImage: 'radial-gradient(circle, #000 22%, transparent 66%)', WebkitMaskImage: 'radial-gradient(circle, #000 22%, transparent 66%)' }}
+          style={{ width: u(360), height: u(360), background: 'repeating-conic-gradient(rgba(255,236,170,.2) 0 9deg, rgba(255,236,170,0) 9deg 24deg)', maskImage: 'radial-gradient(circle, #000 22%, transparent 66%)', WebkitMaskImage: 'radial-gradient(circle, #000 22%, transparent 66%)', willChange: 'transform' }}
           initial={{ opacity: 0 }} animate={{ opacity: 1, rotate: 360 }} transition={{ opacity: { delay: 0.3 }, rotate: { duration: 18, repeat: Infinity, ease: 'linear' } }} />
         <motion.div aria-hidden className="absolute rounded-full" style={{ width: u(240), height: u(240), background: 'radial-gradient(circle, rgba(255,246,214,.55) 0%, rgba(255,226,150,.2) 42%, rgba(255,220,140,0) 70%)' }}
           initial={{ scale: 0.3 }} animate={{ scale: 1 }} transition={{ delay: 0.2, duration: 0.45 }} />

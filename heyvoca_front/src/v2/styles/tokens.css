@@ -63,8 +63,28 @@
 
 /* 오버레이가 열려 있으면 아래 화면은 스크롤되지 않는다 — 시트 안 스크롤이 끝에 닿아도 아래로 번지지 않게.
    (data-hv-overlay = 열린 모달·시트·풀시트 수, OverlayProvider 가 매긴다) */
-.hv-root, .hv-root * { overscroll-behavior: contain; }
+/* overscroll-behavior 는 스크롤 컨테이너에만 — overflow:hidden 상자(사용자 스크롤 불가)에 걸리면 Chrome 이
+   거기서 스크롤 체인을 끊어 바깥 시트·페이지가 손가락으로 전혀 스크롤되지 않는다(2026-12-21 기기 확인) */
+.hv-root, .hv-root .overflow-y-auto, .hv-root .overflow-auto, .hv-root .overflow-y-scroll, .hv-root .overflow-x-auto { overscroll-behavior: contain; }
 /* touch-action 은 조상에서 막으면 자손(시트) 터치 스크롤까지 막히므로 쓰지 않는다 — 아래 화면은 overflow·pointer-events 로만 잠근다 */
 html[data-hv-overlay]:not([data-hv-overlay="0"]) .hv-app-root { overflow: hidden !important; }
 html[data-hv-overlay]:not([data-hv-overlay="0"]) .hv-app-root > *:not(.hv-overlay-layer) { pointer-events: none; }
 html[data-hv-overlay]:not([data-hv-overlay="0"]) .hv-app-root .pointer-events-auto { pointer-events: auto; }
+
+/* 종이조각 — CSS 애니메이션(transform·opacity 만)이라 메인 스레드를 쓰지 않는다. 값은 JS 가 px 로 넣는다 */
+.hv-bit { position: absolute; will-change: transform, opacity; backface-visibility: hidden; animation-fill-mode: both; }
+@keyframes hv-fall {
+  0% { transform: translate3d(0, 0, 0) rotate(var(--r0)); opacity: 1; }
+  80% { opacity: .9; }
+  100% { transform: translate3d(var(--dx), var(--dy), 0) rotate(var(--r1)); opacity: 0; }
+}
+@keyframes hv-burst {
+  0% { transform: translate3d(0, 0, 0) scale(.3) rotate(var(--r0)); opacity: 1; animation-timing-function: cubic-bezier(.15, .7, .35, 1); }
+  28% { transform: translate3d(var(--x1), var(--y1), 0) scale(1) rotate(var(--rm)); opacity: 1; animation-timing-function: cubic-bezier(.45, 0, .8, .6); }
+  100% { transform: translate3d(var(--x2), var(--y2), 0) scale(1) rotate(var(--r1)); opacity: 0; }
+}
+@keyframes hv-star {
+  0% { transform: translate3d(0, 0, 0) scale(.3); opacity: 1; }
+  45% { transform: translate3d(calc(var(--x) * .8), calc(var(--y) * .8), 0) scale(1.1); opacity: 1; }
+  100% { transform: translate3d(var(--x), var(--y), 0) scale(.6); opacity: 0; }
+}

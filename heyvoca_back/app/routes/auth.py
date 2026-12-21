@@ -1217,7 +1217,7 @@ def test_token_status():
 # -------------------
 @auth_bp.route('/withdraw', methods=['DELETE'])
 @jwt_required
-@limiter.limit("3 per hour")
+# 횟수 제한 없음(2026-12-21) — 본인 토큰으로만 자기 계정을 지우므로 막을 이유가 없고, 삭제·재가입 반복 테스트를 막았다
 def withdraw():
     """회원 탈퇴 API - 사용자 관련 모든 데이터 삭제"""
     try:

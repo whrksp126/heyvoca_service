@@ -871,6 +871,22 @@
         "grow_burst"
       ],
       "prompt": "Six separate illustrations in a 3 columns x 2 rows grid, each centered in its own cell with generous empty space, none touching, no labels, same cute flat art style, outline and colors as the reference scene. (1) a cute small mint-green metal watering can with a long spout pointing to the LEFT, round body, a curved handle on the right, a tiny pink flower sticker on the body, standing upright, side view; (2) the SAME watering can tilted forward about 40 degrees so the spout points down-left, pouring, with a short burst of water coming out of the rose head at the spout tip; (3) a soft falling water shower: a narrow fan of many small light blue water droplets and short streaks falling straight down, wider at the bottom, light blue with a slightly darker blue outline, no can; (4) a small light blue water splash on the ground: a flat little puddle with three tiny droplets jumping up; (5) the same splash but bigger with five droplets jumping higher in an arc; (6) a cheerful growth burst effect: a ring of small bright green leaves, yellow four-point sparkles and tiny white stars bursting outward in a circle, empty center. Fully transparent background, no text, no letters, no ground except in (4) and (5)."
+    },
+    "entry_art": {
+      "style": "style_bunny",
+      "refs": [
+        "refs/bunny_hat_poses_ref.png",
+        "refs/home_logo_ref.png"
+      ],
+      "dir": "entry",
+      "cols": 3,
+      "rows": 1,
+      "keys": [
+        "wordmark",
+        "login_hero",
+        "loading_bunny"
+      ],
+      "prompt": "Three separate illustrations in one row (3 columns x 1 row), each centered in its own third with generous empty space, none touching, same cute flat 2D art style, thick dark brown outline and soft pastel colors as the references. (1) WORDMARK ONLY: redraw just the rounded white sign plate with the word 'HeyVoca' exactly as in the second reference logo (pink 'Hey', orange 'Voca', small green carrot leaf on the V, chunky rounded letters, dark brown outline), WITHOUT the bunny and without paws, the whole plate fully visible, wide horizontal shape; spell exactly H-e-y-V-o-c-a. (2) LOGIN HERO: the same cute pink bunny with the safari hat from the first reference, full body, sitting happily on a short stack of three colorful books, waving one paw hello, holding a small terracotta pot with a fresh green sprout in the other arm, two tiny sparkles, no ground except the books. (3) LOADING: the same bunny with the safari hat, full body, side three-quarter view, happily trotting to the right while hugging an open book to its chest, ears bouncing, small motion puffs behind its feet, cheerful. Fully transparent background, no other text, no ground shadow."
     }
   },
   "style2": "Mobile casual puzzle-game UI sticker illustration, THICK dark plum-brown outline (#6B3F55, never black), soft gradient shading with a glossy top-face highlight, plump chunky 3D-looking volumetric shapes, warm pastel palette (pink, carrot orange, leaf green, cream), clearly NOT a flat simple line icon. Transparent background, no text, no letters, no ground shadow, no background elements.",
