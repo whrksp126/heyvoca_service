@@ -14,6 +14,7 @@ import { newDirector, reviewDirector, sentenceDirector, rebuildFrom } from './se
 import { canSentence } from './build'
 import { getItems, spendItem, forfeitCombo } from '../../api/items'
 import { buyShop } from '../../api/shop'
+import GemSheet from '../shop/GemSheet'
 import { QuizSheet } from '../settings/SettingSheets'
 import { FeelToggles } from '../settings/SettingsPage'
 import { GuideSlide, InfoSlide, guideCta } from './Slides'
@@ -223,6 +224,28 @@ function ComboSaveSheet({ n, owned, onSave, onGiveUp }) {
       )}>
       <div className="flex justify-center" style={{ padding: `${u(6)} 0 ${u(10)}` }}>
         <Img src={icComboShield} w={96} />
+      </div>
+    </SheetFrame>
+  )
+}
+
+/** 모르겠어요·힌트 — 잘못 눌렀을 수 있으니 한 번 더 묻는다 */
+function AskSheet({ title, icon, text, yes, close, onYes }) {
+  return (
+    <SheetFrame title={title} close={close}
+      footer={(
+        <div className="flex justify-center" style={{ gap: u(10) }}>
+          <Slab label="취소" face="#FFFDF8" edge="#D6C2A4" base="#E6D5BA" depth={5} radius={16} onPress={close} style={{ width: u(120), height: u(52) }}>
+            <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: '#7A6253' }}>취소</span>
+          </Slab>
+          <Slab label={yes} face="#FD9F76" edge="#D17552" base="#E98660" depth={5} radius={16} onPress={onYes} style={{ width: u(180), height: u(52) }}>
+            <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...outlined('#C9663F', 4) }}>{yes}</span>
+          </Slab>
+        </div>
+      )}>
+      <div className="flex flex-col items-center text-center" style={{ padding: `${u(4)} 0 ${u(6)}` }}>
+        <Img src={icon} w={72} />
+        <p className="hv-body whitespace-pre-line break-keep" style={{ marginTop: u(10), fontSize: u(14.5), lineHeight: 1.55, color: SUB }}>{text}</p>
       </div>
     </SheetFrame>
   )
@@ -484,6 +507,9 @@ export default function LearnScreen() {
   const [answers, setAnswers] = useState([]) // 문제별 채점 결과(결과 화면용)
   const hintUsed = useRef(false) // 이 문제에서 힌트를 썼는지(결과 화면 '힌트 도움' 표시용)
   const [run, setRun] = useState(0) // 이번 학습의 연속 정답 — Nice!·Awesome! 피드백
+  const runRef = useRef(0)
+  runRef.current = run
+  const [comboFlash, setComboFlash] = useState(null) // { n, id } — 머리 진행 칸 옆에 잠깐 뜨는 Nice!·Awesome!
   const [streak, setStreak] = useState(0) // 전역 연속 정답(서버 user_combo) — 3부터 콤보 단어, 5·10·20… 안내 슬라이드
   const [phase, setPhase] = useState('loading') // loading | empty | error | play | done
   const [empty, setEmpty] = useState(null)
@@ -522,7 +548,7 @@ export default function LearnScreen() {
   const comboHit = useRef(0) // 이번 채점으로 넘어선 콤보 축하 기준(5·10·20…) — 다음 슬라이드 앞에 안내
   const firstIdRef = useRef(null)
   const start = useCallback(async (force = false, ids = null) => {
-    setPhase('loading'); setReward(null); setAnswers([]); setStreak(0); setRun(0); setResult(null); setReady(false); setDoneN(0); setOrbs([]); doneIds.current = new Set()
+    setPhase('loading'); setReward(null); setAnswers([]); setStreak(0); setRun(0); runRef.current = 0; setComboFlash(null); setResult(null); setReady(false); setDoneN(0); setOrbs([]); doneIds.current = new Set()
     hintUsed.current = false; chainOk.current = {}; firstIdRef.current = null
     try {
       try { optsRef.current = (await getSettings())?.study || {} } catch { optsRef.current = {} }
@@ -637,24 +663,37 @@ export default function LearnScreen() {
   const openQuiz = () => ov.openSheet(({ close }) => <QuizSheet close={close} onChange={changeQuiz} />, { title: '문제 유형', bare: true })
   const openMore = () => ov.openSheet(({ close }) => <MoreSheet close={close} onReport={() => ov.toast('신고를 보냈어요. 고마워요!')} onLeave={askLeave} onQuiz={openQuiz} />, { title: '더보기', bare: true })
 
-  const openComboSave = (n) => ov.openSheet(({ close }) => (
-    <ComboSaveSheet n={n} owned={itemsRef.current?.combo || 0}
-      onSave={async () => {
-        try {
-          if (MOCK_ON) { setStreak(n); close(); ov.toast(`${n} 콤보를 지켰어요!`); return }
-          if (!(itemsRef.current?.combo > 0)) await buyShop({ kind: 'item', id: 'combo', qty: 1 })
-          // 방금 틀린 기록이 서버에 닿은 뒤 되살린다(AT_RISK 가 된 다음)
-          let it
-          for (let i = 0; i < 3; i += 1) {
-            try { it = await spendItem('combo'); break } catch (e) { if (i === 2) throw e; await new Promise((res) => setTimeout(res, 400)) }
-          }
-          setItems(it)
-          setStreak(it?.streak?.current ?? n)
-          close(); feel.shield(); ov.toast(`콤보 방패가 ${n} 콤보를 지켰어요!`)
-        } catch { ov.toast('보석이 부족해요') }
-      }}
+  // 보석이 모자라면 학습을 그대로 둔 채 충전 시트를 올리고, 충전이 끝나면 then() 으로 하던 일을 이어 한다
+  const gemShort = (e) => /not_enough_gems|보석이 부족/.test(String(e?.message || e || ''))
+  const openCharge = (reason, then) => ov.openSheet(({ close }) => (
+    <GemSheet close={close} reason={reason} onCharged={(total) => { setItems((x) => (x ? { ...x, gems: total } : x)); setTimeout(then, 320) }} />
+  ), { title: '보석 충전', bare: true })
+
+  const openComboSave = (n) => ov.openSheet(({ close }) => {
+    const save = async () => {
+      try {
+        if (MOCK_ON) { setStreak(n); close(); ov.toast(`${n} 콤보를 지켰어요!`); return }
+        if (!(itemsRef.current?.combo > 0)) {
+          const g = itemsRef.current?.gems
+          if (g != null && g < COMBO_SHIELD_PRICE) { openCharge(`콤보를 지키려면 보석 ${COMBO_SHIELD_PRICE}개가 필요해요`, save); return }
+          await buyShop({ kind: 'item', id: 'combo', qty: 1 })
+        }
+        // 방금 틀린 기록이 서버에 닿은 뒤 되살린다(AT_RISK 가 된 다음)
+        let it
+        for (let i = 0; i < 3; i += 1) {
+          try { it = await spendItem('combo'); break } catch (e) { if (i === 2) throw e; await new Promise((res) => setTimeout(res, 400)) }
+        }
+        setItems(it)
+        setStreak(it?.streak?.current ?? n)
+        close(); feel.shield(); ov.toast(`콤보 방패가 ${n} 콤보를 지켰어요!`)
+      } catch (e) {
+        if (gemShort(e)) openCharge(`콤보를 지키려면 보석 ${COMBO_SHIELD_PRICE}개가 필요해요`, save)
+        else ov.toast('콤보를 지키지 못했어요. 잠시 뒤 다시 해 주세요')
+      }
+    }
+    return <ComboSaveSheet n={n} owned={itemsRef.current?.combo || 0} onSave={save}
       onGiveUp={async () => { close(); if (!MOCK_ON) forfeitCombo().then(setItems).catch(() => {}) }} />
-  ), { title: '콤보 지키기', bare: true })
+  }, { title: '콤보 지키기', bare: true })
 
   // 채점 확정 — 소리·진동·콤보·기록을 한곳에서. '아는지 확인'은 기록·콤보에 넣지 않는다.
   const settle = (r) => {
@@ -665,12 +704,14 @@ export default function LearnScreen() {
       // 전역 콤보 — 단어 학습·실전 예문의 첫 풀이(main)만 쌓인다(서버 user_combo 와 같은 규칙).
       // 신규 단어 학습은 콤보와 무관. 카드 맞추기는 단어마다(맞으면 +1, 틀리면 0).
       const list = r.items?.length ? r.items : [{ ok }]
-      if (mode !== 'new') {
+      if (mode !== 'new' && q.type !== 'match') {
         // 이번 학습의 연속 정답(Nice!·Awesome! — 단어 10개 기준 3~10). 나중에 경험치 가중치에 쓴다.
-        let k = run
+        // 카드 맞추기는 짝을 맞출 때마다 따로 센다(onPair).
+        let k = runRef.current
         list.forEach((x) => { k = x.ok ? k + 1 : 0 })
+        runRef.current = k
         setRun(k)
-        if (ok && comboOf(k) && k <= 10) setTimeout(() => feel.combo(k, comboOf(k).t.replace('!', '').toLowerCase()), 120)
+        if (ok) showCombo(k)
       }
       // 언어별 전역 콤보 — 단어 학습·실전 예문의 첫 풀이(main)만(서버 v2 combo 와 같은 규칙).
       // 화면에는 안내 슬라이드(5, 그다음 10마다)와 20 이상에서 끊길 때 지키기 시트로만 드러난다.
@@ -700,24 +741,61 @@ export default function LearnScreen() {
       }
     }
   }
+  // 이번 학습 연속 정답 피드백 — 3~10 에서 소리 + 글자
+  const showCombo = (k) => {
+    if (!(comboOf(k) && k <= 10)) return
+    setComboFlash({ n: k, id: Date.now() })
+    setTimeout(() => feel.combo(k, comboOf(k).t.replace('!', '').toLowerCase()), 120)
+  }
+  // 카드 맞추기 — 짝 하나마다 연속 정답을 올리거나 끊고, 맞으면 바로 Nice!·Awesome!
+  const onPair = (ok) => {
+    if (mode === 'new' || q.pretest) return
+    const k = ok ? runRef.current + 1 : 0
+    runRef.current = k
+    setRun(k)
+    if (ok) showCombo(k)
+  }
   const onPairOk = (w, k) => { if (counts(item)) flyFrom(slideRef.current?.querySelector(`[data-match-w="${k}"]`), w) }
   const grade = () => settle(qref.current?.grade())
-  const unknown = () => { if (!graded) settle(qref.current?.unknown() || { kind: 'unknown' }) }
+  const doUnknown = () => { if (!graded) settle(qref.current?.unknown() || { kind: 'unknown' }) }
+  const unknown = () => {
+    if (graded) return
+    ov.openSheet(({ close }) => (
+      <AskSheet title="모르겠어요로 넘길까요?" icon={icUnknown} yes="정답 보기" close={close}
+        text={'정답을 보여 드리고,\n이 문제는 틀린 것으로 기록돼요.'}
+        onYes={() => { close(); setTimeout(doUnknown, 220) }} />
+    ), { title: '모르겠어요', bare: true })
+  }
   // 힌트 — 하루 무료 3번, 그 뒤로는 힌트 돋보기 1개씩. 다 쓰면 사는 시트
   const hintLeft = items ? (items.free_hint || 0) + (items.hint || 0) : null
   const openHintBuy = () => ov.openSheet(({ close }) => (
     <HintBuySheet close={close} gems={itemsRef.current?.gems}
       onBuy={async () => {
-        try {
-          await buyShop({ kind: 'item', id: 'hint', qty: 1 })
-          setItems(await getItems())
-          close(); feel.purchase(); ov.toast('힌트 돋보기를 샀어요!')
-        } catch { feel.denied(); ov.toast('보석이 부족해요') }
+        const buy = async () => {
+          try {
+            await buyShop({ kind: 'item', id: 'hint', qty: 1 })
+            setItems(await getItems())
+            close(); feel.purchase(); ov.toast('힌트 돋보기를 샀어요!')
+          } catch (e) {
+            if (gemShort(e)) openCharge('힌트 돋보기를 사려면 보석 2개가 필요해요', buy)
+            else { feel.denied(); ov.toast('힌트 돋보기를 사지 못했어요') }
+          }
+        }
+        await buy()
       }} />
   ), { title: '힌트', bare: true })
   const hint = () => {
     if (graded) return
     if (hintLeft != null && hintLeft <= 0) { openHintBuy(); return }
+    const free = items?.free_hint || 0
+    ov.openSheet(({ close }) => (
+      <AskSheet title="힌트를 볼까요?" icon={icHint} yes="힌트 보기" close={close}
+        text={items == null ? '힌트를 한 번 써요.' : free > 0 ? `오늘 무료 힌트가 ${free}번 남았어요.` : `힌트 돋보기 1개를 써요.\n남은 돋보기 ${items.hint || 0}개`}
+        onYes={() => { close(); setTimeout(applyHint, 220) }} />
+    ), { title: '힌트', bare: true })
+  }
+  const applyHint = () => {
+    if (graded) return
     const msg = qref.current?.hint()
     if (msg) {
       feel.hint()
@@ -740,7 +818,7 @@ export default function LearnScreen() {
       list = [...list, ...tail]
     }
     setSlides({ queue: list, pos: pos + 1 })
-    setReady(false); setResult(null); hintUsed.current = false; qAt.current = Date.now()
+    setReady(false); setResult(null); setComboFlash(null); hintUsed.current = false; qAt.current = Date.now()
   }
 
   const onType = useCallback((ch) => qref.current?.type?.(ch), [])
@@ -822,7 +900,7 @@ export default function LearnScreen() {
         <motion.div className="relative flex items-center justify-between" initial={{ opacity: 0, y: -14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: 'easeOut' }}>
           <RoundBtn label="닫기" size={36} onPress={askLeave}><IcClose /></RoundBtn>
           <div className="relative flex items-center" style={{ height: u(32), padding: `0 ${u(14)}`, gap: u(4), borderRadius: u(16), background: '#F3E6D2', border: `${u(1.5)} solid #E6D5BC` }}>
-            {graded && result?.kind === 'correct' && mode !== 'new' && <ComboWord n={run} />}
+            {comboFlash && mode !== 'new' && <ComboWord key={comboFlash.id} n={comboFlash.n} />}
             <motion.span ref={countRef} key={bump} style={{ display: 'inline-block', fontSize: u(16), color: INK }}
               initial={bump ? { scale: 1.6, color: '#F08A00' } : false} animate={{ scale: 1, color: INK }} transition={{ type: 'spring', damping: 10, stiffness: 400 }}>
               {String(doneN).padStart(2, '0')}
@@ -845,7 +923,7 @@ export default function LearnScreen() {
             {isQ && (
               <FitBox>
                 {q.type === 'mc' && <McQuestion key={item.id} {...common} recall={recall && !q.pretest} />}
-                {q.type === 'match' && <MatchQuestion {...common} onDone={settle} onPairOk={onPairOk} />}
+                {q.type === 'match' && <MatchQuestion {...common} onDone={settle} onPairOk={onPairOk} onPair={onPair} />}
                 {q.type === 'spell' && <SpellQuestion {...common} />}
                 {q.type === 'sentence' && <SentenceQuestion {...common} />}
               </FitBox>

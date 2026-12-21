@@ -10,7 +10,8 @@ import stickerGood from '../../assets/hv/learn/sticker_good@2x.webp'
 import icSprout from '../../assets/hv/learn/ic_sprout@2x.webp'
 import gemIcon from '../../assets/hv/profile/ic_gem@2x.webp'
 import flame from '../../assets/hv/streak/flame@2x.webp'
-import FarmScene from '../streak/FarmScene'
+import { WaterScene } from '../streak/FarmScene'
+import { WeekRow } from '../streak/StreakSheet'
 
 const SUB = '#8C7466'
 const PASTEL = ['#FFB5A7', '#FFE29A', '#B5E2D0', '#A8D8F0', '#CDB4DB', '#FFC8DD', '#BDE0A8', '#FFD0A0']
@@ -137,7 +138,6 @@ function Cheer({ perfect, title, summary, onContinue, gem }) {
 
 /* ---------------- 1.5 연속 학습 — 농장에 물 주기(오늘 첫 학습일 때만) ---------------- */
 
-const DOW7 = ['월', '화', '수', '목', '금', '토', '일']
 
 function FarmWater({ before, after, days, prevDays, onContinue }) {
   const [canGo, setCanGo] = useState(false)
@@ -177,22 +177,13 @@ function FarmWater({ before, after, days, prevDays, onContinue }) {
       )}
 
       <div className="relative flex w-full flex-1 items-center justify-center">
-        <FarmScene farm={after} water from={before?.stage ?? 0} />
+        <WaterScene from={before?.stage ?? 0} stage={after?.stage ?? 0} />
       </div>
 
       <motion.p className="relative" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.4 }} style={{ fontSize: u(21), color: INK }}>{line}</motion.p>
-      {/* 이번 주 — 학습한 날 불꽃 */}
-      <div className="relative flex" style={{ marginTop: u(16), gap: u(6) }}>
-        {(after?.days || []).map((d, i) => {
-          const on = d.state === 'studied' || d.state === 'protected'
-          return (
-            <motion.span key={i} className="flex flex-col items-center" style={{ width: u(38), gap: u(3) }}
-              initial={d.today ? { scale: 0.3 } : false} animate={{ scale: 1 }} transition={{ delay: 1.5, type: 'spring', damping: 9, stiffness: 300 }}>
-              <span className="hv-body" style={{ fontSize: u(12.5), color: d.today ? '#F5832F' : '#A2826B', fontWeight: 700 }}>{DOW7[i]}</span>
-              <img src={flame} alt="" style={{ width: u(24), ...(on ? {} : { filter: 'grayscale(1)', opacity: 0.3 }) }} />
-            </motion.span>
-          )
-        })}
+      {/* 이번 주 — 연속 학습 화면과 같은 칸(불꽃 체크·보호권·선물 상자), 오늘 칸이 톡 나타난다 */}
+      <div className="relative" style={{ marginTop: u(14) }}>
+        {after?.days?.length ? <WeekRow days={after.days} popToday /> : null}
       </div>
 
       <div className="relative flex flex-col items-center" style={{ height: u(96), marginTop: u(22) }}>

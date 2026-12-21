@@ -159,7 +159,8 @@ function AppRoot() {
   const { pathname } = useLocation();
   if (pathname === '/v2' || pathname.startsWith('/v2/')) {
     return (
-      <Suspense fallback={null}>
+      // 새 화면 코드를 받는 동안에도 웹 로딩 스플래시와 같은 크림색 — 검은/흰 화면이 끼지 않게
+      <Suspense fallback={<div style={{ position: 'fixed', inset: 0, background: '#FDF8EF' }} />}>
         <V2App />
       </Suspense>
     );

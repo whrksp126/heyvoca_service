@@ -7,12 +7,13 @@ import { OverlayDepth } from '../lib/back'
 
 const render = (content, close) => (typeof content === 'function' ? content({ close }) : content)
 
-function Modal({ item, onClose }) {
+function Modal({ item, onClose, covered = false }) {
   const { title } = item.options
   return (
-    <div className="pointer-events-auto absolute inset-0 flex items-center justify-center bg-hv-dim px-[9%]"
+    <div className={`absolute inset-0 flex items-center justify-center px-[9%] transition-colors duration-200 ${covered ? 'pointer-events-none bg-transparent' : 'pointer-events-auto bg-hv-dim'}`}
       onPointerDown={(e) => { if (e.target === e.currentTarget && item.options.dismissible !== false) onClose() }}>
       <motion.div role="dialog" aria-modal="true" aria-label={title} {...modalPop}
+        style={{ visibility: covered ? 'hidden' : undefined }}
         className="relative w-full max-w-[320px] rounded-[20px] border-2 border-hv-line bg-hv-sheet px-5 pb-5 pt-4 shadow-[0_5px_0_#F0C9DD]">
         {title && (
           <div className="relative mb-3 flex min-h-[36px] items-center justify-center">
@@ -27,26 +28,26 @@ function Modal({ item, onClose }) {
 }
 
 // 바텀시트 — 아래에서 올라오고, 손잡이·머리글을 잡아 아래로 끌면 닫힌다(본문 스크롤과 충돌하지 않게 드래그는 손잡이 영역만).
-function Sheet({ item, onClose }) {
+function Sheet({ item, onClose, covered = false }) {
   const controls = useDragControls()
   const { title, bare = false } = item.options
   // bare: 딤 + 아래에서 올라오기만 하고, 판·머리글은 내용이 직접 그린다(새 디자인 시트용)
   if (bare) {
     return (
-      <div className="pointer-events-auto absolute inset-0 flex items-end justify-center bg-[rgba(60,40,25,.45)]"
+      <div className={`absolute inset-0 flex items-end justify-center transition-colors duration-200 ${covered ? 'pointer-events-none bg-transparent' : 'pointer-events-auto bg-[rgba(60,40,25,.45)]'}`}
         onPointerDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
         <motion.div role="dialog" aria-modal="true" aria-label={title} className="w-full"
-          initial={{ y: '100%' }} animate={{ y: 0 }} transition={{ type: 'spring', damping: 30, stiffness: 380 }}>
+          initial={{ y: '100%' }} animate={{ y: covered ? '105%' : 0 }} transition={{ type: 'spring', damping: 30, stiffness: 380 }}>
           {render(item.content, onClose)}
         </motion.div>
       </div>
     )
   }
   return (
-    <div className="pointer-events-auto absolute inset-0 flex items-end justify-center bg-hv-dim"
+    <div className={`absolute inset-0 flex items-end justify-center transition-colors duration-200 ${covered ? 'pointer-events-none bg-transparent' : 'pointer-events-auto bg-hv-dim'}`}
       onPointerDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <motion.div role="dialog" aria-modal="true" aria-label={title}
-        initial={{ y: '100%' }} animate={{ y: 0 }} transition={{ type: 'spring', damping: 30, stiffness: 380 }}
+        initial={{ y: '100%' }} animate={{ y: covered ? '105%' : 0 }} transition={{ type: 'spring', damping: 30, stiffness: 380 }}
         drag="y" dragControls={controls} dragListener={false}
         dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.7 }}
         onDragEnd={(_, info) => { if (info.offset.y > 110 || info.velocity.y > 600) onClose() }}
@@ -99,10 +100,13 @@ export default function OverlayHost({ stack, toasts, onClose }) {
   return createPortal(
     <>
       {stack.length > 0 && (
-        <div className="pointer-events-none fixed inset-0 z-[80]">
+        <div className="hv-overlay-layer pointer-events-none fixed inset-0 z-[80]">
           {stack.map((item, i) => {
             const Layer = LAYER[item.kind]
-            return <OverlayDepth.Provider key={item.id} value={i + 1}><Layer item={item} top={i === stack.length - 1} onClose={() => onClose(item.id)} /></OverlayDepth.Provider>
+            // 시트·모달 위에 다른 시트·모달이 올라오면 아래 것은 잠시 내려 숨긴다(두 장이 겹쳐 보이지 않게) — 위 것을 닫으면 다시 올라온다
+            const next = stack[i + 1]
+            const covered = item.kind !== 'full' && !!next && next.kind !== 'full'
+            return <OverlayDepth.Provider key={item.id} value={i + 1}><Layer item={item} top={i === stack.length - 1} covered={covered} onClose={() => onClose(item.id)} /></OverlayDepth.Provider>
           })}
         </div>
       )}

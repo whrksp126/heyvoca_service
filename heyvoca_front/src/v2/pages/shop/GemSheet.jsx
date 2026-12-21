@@ -33,7 +33,7 @@ function GemPile({ n }) {
  * 보석 충전 — 기존 인앱 결제 그대로(상품: /v2/shop/gems → /mainpage/products, 결제: 네이티브 iapPurchase,
  * 지급: 앱이 /purchase/verify 로 검증한 뒤 결과를 postMessage 로 돌려준다).
  */
-export default function GemSheet({ close }) {
+export default function GemSheet({ close, reason, onCharged }) {
   const ov = useOverlay()
   const env = getNativeEnv()
   const platform = env.platform === 'ios' ? 'ios' : 'android'
@@ -79,7 +79,7 @@ export default function GemSheet({ close }) {
 
   if (st.phase === 'done') {
     return (
-      <SheetFrame title="충전 완료" close={close} footer={<div className="flex justify-center">{btn('좋아요', close, true)}</div>}>
+      <SheetFrame title="충전 완료" close={close} footer={<div className="flex justify-center">{btn(onCharged ? '이어서 하기' : '좋아요', () => { close(); onCharged?.(st.total) }, true)}</div>}>
         <div className="flex flex-col items-center" style={{ paddingTop: u(6) }}>
           <motion.span initial={{ scale: 0.4, rotate: -10 }} animate={{ scale: [0.4, 1.2, 1], rotate: [-10, 6, 0] }} transition={{ duration: 0.45 }}><GemPile n={st.added} /></motion.span>
           <span style={{ marginTop: u(8), fontSize: u(26), ...outlined('#4E8FD0', 5) }}>+{st.added}</span>
@@ -104,6 +104,7 @@ export default function GemSheet({ close }) {
   }
   return (
     <SheetFrame title="보석 충전" close={close}>
+      {reason && <p className="hv-body text-center break-keep" style={{ marginBottom: u(12), fontSize: u(14.5), lineHeight: 1.5, color: '#B4552A', fontWeight: 700 }}>{reason}</p>}
       <div className="flex flex-col" style={{ gap: u(10), paddingTop: u(2) }}>
         {!products.length && <p className="hv-body text-center" style={{ padding: `${u(20)} 0`, fontSize: u(14), color: SUB }}>상품을 불러오는 중…</p>}
         {products.map((p, i) => (

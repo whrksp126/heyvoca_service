@@ -26,6 +26,9 @@ export const ThemeProvider = ({ children }) => {
         const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
         effectiveTheme = systemPrefersDark ? 'dark' : 'light';
       }
+      // 새 화면(v2)으로 들어가는 사용자는 늘 밝은 테마 — 로딩 스플래시 → 홈 사이에 앱 배경이
+      // 다크 모드 색(검정)으로 잠깐 바뀌어 보이지 않게 한다.
+      try { if (localStorage.getItem('hv2') === '1') effectiveTheme = 'light'; } catch { /* noop */ }
 
       if (effectiveTheme === 'dark') {
         root.classList.add('dark');

@@ -110,7 +110,13 @@
     "crop7": "streak/crop7@2x.webp",
     "carrot": "streak/carrot@2x.webp",
     "carrot_gold": "streak/carrot_gold@2x.webp",
-    "bunny_water": "streak/bunny_water@2x.webp"
+    "bunny_water": "streak/bunny_water@2x.webp",
+    "can_idle": "streak/can_idle@2x.webp",
+    "can_pour": "streak/can_pour@2x.webp",
+    "stream": "streak/stream@2x.webp",
+    "splash1": "streak/splash1@2x.webp",
+    "splash2": "streak/splash2@2x.webp",
+    "grow_burst": "streak/grow_burst@2x.webp"
   },
   "profile": {
     "cos_safari": "profile/cos_safari@2x.webp",

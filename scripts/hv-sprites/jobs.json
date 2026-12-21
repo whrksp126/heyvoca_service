@@ -853,6 +853,24 @@
         "bolt"
       ],
       "prompt": "Three separate illustrations in one row (3 columns x 1 row), each centered in its own third with generous empty space, none touching, no labels, same cute art style, outline and colors as the reference bunny. (1) COMBO LIGHTNING: the same cute bunny with the safari hat, full body, small and round, jumping with joy with one paw punching up, a big bright yellow cartoon lightning bolt shape crackling behind it, small yellow and white electric sparkles and tiny zig-zag sparks around, energetic and cheerful (no fire, no flames). (2) EXAMPLE SENTENCE STUDY icon: a single round-friendly game icon of an open cream book with a small mint-green speech bubble popping out of the pages, the bubble holds three short dark brown lines like text, a tiny green sprout on the top corner of the book, chunky and readable at small size. (3) a single chunky bright yellow cartoon lightning bolt icon with a dark brown outline, a white highlight stripe, and two tiny white sparkles. Fully transparent background, no text, no letters, no ground shadow."
+    },
+    "water_scene": {
+      "style": "style_home",
+      "refs": [
+        "refs/streak_scene_cur.png"
+      ],
+      "dir": "streak",
+      "cols": 3,
+      "rows": 2,
+      "keys": [
+        "can_idle",
+        "can_pour",
+        "stream",
+        "splash1",
+        "splash2",
+        "grow_burst"
+      ],
+      "prompt": "Six separate illustrations in a 3 columns x 2 rows grid, each centered in its own cell with generous empty space, none touching, no labels, same cute flat art style, outline and colors as the reference scene. (1) a cute small mint-green metal watering can with a long spout pointing to the LEFT, round body, a curved handle on the right, a tiny pink flower sticker on the body, standing upright, side view; (2) the SAME watering can tilted forward about 40 degrees so the spout points down-left, pouring, with a short burst of water coming out of the rose head at the spout tip; (3) a soft falling water shower: a narrow fan of many small light blue water droplets and short streaks falling straight down, wider at the bottom, light blue with a slightly darker blue outline, no can; (4) a small light blue water splash on the ground: a flat little puddle with three tiny droplets jumping up; (5) the same splash but bigger with five droplets jumping higher in an arc; (6) a cheerful growth burst effect: a ring of small bright green leaves, yellow four-point sparkles and tiny white stars bursting outward in a circle, empty center. Fully transparent background, no text, no letters, no ground except in (4) and (5)."
     }
   },
   "style2": "Mobile casual puzzle-game UI sticker illustration, THICK dark plum-brown outline (#6B3F55, never black), soft gradient shading with a glossy top-face highlight, plump chunky 3D-looking volumetric shapes, warm pastel palette (pink, carrot orange, leaf green, cream), clearly NOT a flat simple line icon. Transparent background, no text, no letters, no ground shadow, no background elements.",

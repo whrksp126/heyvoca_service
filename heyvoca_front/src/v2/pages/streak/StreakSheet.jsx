@@ -55,13 +55,14 @@ function ShieldChip({ count, onPlus }) {
   )
 }
 
-/** 하루 칸 — 학습(불꽃 체크) / 보호(방패) / 오늘(주황 점선 테) / 빈 날·앞날(흐린 불꽃)
+/** 하루 칸 — 학습(불꽃 체크) / 보호(방패) / 오늘(요일 글자 주황 동그라미) / 빈 날·앞날(흐린 불꽃)
  *  선물 날(수·금·일): 앞날·오늘=선물 상자 / 학습했으면 빛나며 통통(누르면 열림) / 열었으면 불꽃 + 받은 것 / 놓쳤으면 흐린 상자 */
 function DayCell({ label, day, idx, onOpen }) {
   const { state, today, gift } = day
   const done = state === 'studied' || state === 'protected'
   const ready = gift?.state === 'ready'
-  const { pressed, handlers } = usePress(ready ? () => onOpen(idx) : undefined, { minMs: 80 })
+  const canOpen = ready && !!onOpen
+  const { pressed, handlers } = usePress(canOpen ? () => onOpen(idx) : undefined, { minMs: 80 })
   let body
   if (gift && gift.state !== 'opened') {
     const src = gift.big ? giftToday : idx === 2 ? giftPurple : giftPink
@@ -77,7 +78,6 @@ function DayCell({ label, day, idx, onOpen }) {
   } else {
     body = (
       <span className="relative flex items-end justify-center" style={{ width: u(44), height: u(44) }}>
-        {today && !done && <span aria-hidden className="absolute rounded-full" style={{ left: u(4), top: u(6), width: u(36), height: u(36), border: `${u(2)} dashed ${ORANGE}` }} />}
         {state === 'protected'
           ? <Img src={shield} w={30} />
           : <Img src={flameCheck} w={34} style={done ? undefined : { filter: 'grayscale(1)', opacity: 0.32 }} />}
@@ -90,9 +90,10 @@ function DayCell({ label, day, idx, onOpen }) {
     )
   }
   return (
-    <button type="button" aria-label={ready ? `${label}요일 선물 열기` : `${label}요일`} {...handlers} disabled={!ready}
-      className="flex flex-col items-center transition-transform duration-[80ms]" style={{ gap: u(6), width: u(47), transform: pressed ? 'scale(.9)' : 'none', cursor: ready ? 'pointer' : 'default' }}>
-      <span style={{ fontSize: u(16), color: today ? ORANGE : '#A2826B' }}>{label}</span>
+    <button type="button" aria-label={ready ? `${label}요일 선물 열기` : `${label}요일`} {...handlers} disabled={!canOpen}
+      className="flex flex-col items-center transition-transform duration-[80ms]" style={{ gap: u(6), width: u(47), transform: pressed ? 'scale(.9)' : 'none', cursor: canOpen ? 'pointer' : 'default' }}>
+      {/* 오늘은 요일 글자에만 표시(주황 동그라미 + 흰 글자) — 불꽃·선물 자리는 그대로 */}
+      <span className="flex items-center justify-center rounded-full" style={{ fontSize: u(15), width: u(26), height: u(26), color: today ? '#fff' : '#A2826B', background: today ? ORANGE : 'transparent' }}>{label}</span>
       {body}
     </button>
   )
@@ -143,6 +144,20 @@ function GiftOpen({ idx, reward, onClose }) {
         )}
       </AnimatePresence>
     </motion.div>
+  )
+}
+
+/** 이번 주 7칸 — 연속 학습 화면과 학습 결과(물 주기)에서 같은 모양으로 쓴다. onOpen 이 없으면 보기만 한다. */
+export function WeekRow({ days, onOpen, popToday = false }) {
+  return (
+    <div className="flex">
+      {days.map((d, i) => (
+        <motion.div key={i} initial={popToday && d.today ? { scale: 0.3, opacity: 0 } : false} animate={{ scale: 1, opacity: 1 }}
+          transition={{ delay: 1.45, type: 'spring', damping: 9, stiffness: 300 }}>
+          <DayCell idx={i} label={DOW[i]} day={d} onOpen={onOpen} />
+        </motion.div>
+      ))}
+    </div>
   )
 }
 
@@ -240,9 +255,7 @@ export default function StreakSheet({ streak: initial, close }) {
           </div>
 
           {/* 이번 주 */}
-          <div className="flex" style={{ marginTop: u(22) }}>
-            {days.map((d, i) => <DayCell key={i} idx={i} label={DOW[i]} day={d} onOpen={openGift} />)}
-          </div>
+          <div style={{ marginTop: u(22) }}><WeekRow days={days} onOpen={openGift} /></div>
           <p className="hv-body text-center" style={{ marginTop: u(14), fontSize: u(12.5), color: '#A2826B' }}>
             수 · 금 · 일에 학습하면 선물 상자를 열 수 있어요
           </p>

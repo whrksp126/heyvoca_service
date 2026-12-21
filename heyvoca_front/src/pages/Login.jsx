@@ -1,15 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import lottie from 'lottie-web';
-import animationData from '../assets/lottie/heyvoca logo-01.json';
-import googleLogo from '../assets/images/google_logo.png';
 import '../index.css';
 import { useUser } from '../context/UserContext';
-import { AppleLogo } from '@phosphor-icons/react';
 import { getValueFromURL, nodeEnv } from '../utils/common';
 import postMessageManager from '../utils/postMessageManager';
 import { getDevicePlatform } from '../utils/osFunction';
-import AuthSplash from '../components/common/AuthSplash';
+import LoginView, { LoginBusy } from '../v2/pages/LoginView';
 import { useAppOAuthError } from '../hooks/useAppOAuthError';
 
 const Login = () => {
@@ -137,23 +133,6 @@ const Login = () => {
 
 
 
-  useEffect(() => {
-    if (processing) return undefined;
-    const container = document.getElementById("lottie-container");
-    if (container) {
-      const anim = lottie.loadAnimation({
-        container,
-        renderer: "svg",
-        loop: false,
-        autoplay: true,
-        animationData,
-      });
-      return () => anim.destroy();
-    }
-    return undefined;
-  }, [processing]);
-
-
   // 개발자 로그인 state
   const [devEmail, setDevEmail] = useState('test@test.com');
   const { DevLogin } = useUser();
@@ -174,57 +153,26 @@ const Login = () => {
   };
 
 
-  if (processing) return <AuthSplash />;
+  if (processing) return <LoginBusy />;
 
+  // 새 디자인(v2) 로그인·가입 화면 — 구글·애플 하나로 가입과 로그인을 함께 한다(회원가입 버튼 없음, 이슈 #25 8차 QA)
   return (
-    <div className="bg-primary-main-100 dark:bg-layout-gray-dark w-full h-screen absolute top-0 inset-x-0 mx-auto max-w-[var(--app-max-w)] flex flex-col items-center">
-      <div style={{ paddingTop: 'var(--status-bar-height)' }}></div>
-      <div
-        id="lottie-container"
-        className="w-[240px] absolute top-[150px] left-1/2 transform -translate-x-1/2"
-      ></div>
-      <div className="absolute bottom-[90px] w-[min(320px,calc(100%-32px))] left-1/2 transform -translate-x-1/2 flex flex-col items-center gap-[12px]">
-        <button
-          className="flex items-center justify-center w-full h-[56px] bg-layout-white border border-layout-gray-200 rounded-[12px] px-5 text-black text-[17px] font-[600] gap-[10px] shadow-sm"
-          onClick={clickGoogleOauth}
-        >
-          <img src={googleLogo} alt="Google Logo" className="h-[24px]" />
-          <span>Google로 로그인</span>
-        </button>
-        {!isAndroid && (
-          <button
-            className="flex items-center justify-center w-full h-[56px] bg-black border border-black rounded-[12px] px-5 text-layout-white text-[17px] font-[600] gap-[10px] shadow-sm"
-            onClick={clickAppleOauth}
-          >
-            <AppleLogo size={24} weight="fill" color="#FFFFFF" />
-            <span>Apple로 로그인</span>
-          </button>
-        )}
-
-        {/* 회원가입 연결 버튼은 없앴다(이슈 #25 8차 QA) — 구글·애플 로그인 하나로 가입과 로그인을 모두 처리한다
-            (새 계정이면 서버가 만든다. 신규·기존 모두 Index 를 거쳐 바로 홈). */}
-
-        {/* 개발자 로그인 (Local Env Only) */}
-        {isLocal && (
-          <div className="w-full mt-4 p-4 border-t border-gray-300 flex flex-col gap-2">
-            <p className="text-xs text-center text-gray-500 font-bold">DEVELOPER ONLY</p>
-            <input
-              type="email"
-              placeholder="test@test.com"
-              value={devEmail}
-              onChange={(e) => setDevEmail(e.target.value)}
-              className="bg-layout-white dark:bg-layout-black w-full p-2 border border-gray-400 rounded text-sm text-layout-black dark:text-layout-white"
-            />
-            <button
-              onClick={handleDevLogin}
-              className="w-full bg-gray-600 text-layout-white py-2 rounded text-sm hover:bg-gray-700"
-            >
-              Dev Login
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
+    <LoginView onGoogle={clickGoogleOauth} onApple={clickAppleOauth} showApple={!isAndroid}>
+      {/* 개발자 로그인 (Local Env Only) */}
+      {isLocal && (
+        <div className="w-full mt-2 p-3 border-t border-gray-300 flex flex-col gap-2">
+          <p className="text-xs text-center text-gray-500 font-bold">DEVELOPER ONLY</p>
+          <input
+            type="email"
+            placeholder="test@test.com"
+            value={devEmail}
+            onChange={(e) => setDevEmail(e.target.value)}
+            className="bg-white w-full p-2 border border-gray-400 rounded text-sm text-black"
+          />
+          <button onClick={handleDevLogin} className="w-full bg-gray-600 text-white py-2 rounded text-sm">Dev Login</button>
+        </div>
+      )}
+    </LoginView>
   );
 };
 

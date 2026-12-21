@@ -272,7 +272,7 @@ function MatchCard({ tone, num, text, isWord, onPress, disabled, shake, sound, o
  * 틀리면 둘 다 흔들리며 빨간 '오답' 도장 → 그 기록은 맞힐 때까지 남는다(연한 빨강 + 오답 도장).
  * 모두 맞히면 onDone.
  */
-export const MatchQuestion = forwardRef(function MatchQuestion({ q, graded, onDone, onSpeak, autoSpeak, onPairOk }, ref) {
+export const MatchQuestion = forwardRef(function MatchQuestion({ q, graded, onDone, onSpeak, autoSpeak, onPairOk, onPair }, ref) {
   const listen = q.dir === 'listen' // 단어 칸은 소리로만 — 맞히거나 채점되면 글자가 보인다
   // 단어는 늘 왼쪽(번호 1~4) · 뜻은 오른쪽(번호 없음 → 맞히면 단어 번호가 붙는다)
   // 규칙: 단어 하나 + 뜻 하나를 고르면 바로 채점한다. 단어마다 기회는 한 번 —
@@ -337,12 +337,14 @@ export const MatchQuestion = forwardRef(function MatchQuestion({ q, graded, onDo
     if (pairOfPos(m) === w) {
       feel.match()
       onPairOk?.(q.pairs[w], w)
+      onPair?.(true)
       settle({ ...resRef.current, [w]: 'good' })
     } else {
       feel.wrong()
       picks.current[w] = pairOfPos(m)
       setLast((l) => ({ w, m, n: (l?.n || 0) + 1 }))
       later(() => setLast((l) => (l && l.w === w && l.m === m ? { ...l, w: null, m: null } : l)), 650)
+      onPair?.(false)
       settle({ ...resRef.current, [w]: 'miss' })
     }
   }
@@ -399,7 +401,7 @@ const toHira = (s) => s.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charC
 /** 철자 칸 하나 — 비교는 대소문자·가타카나 구분 없이 */
 const norm = (c) => toHira(c || '').toLowerCase()
 /** 쓰는 칸인지(띄어쓰기·하이픈·문장부호는 미리 채워 둔다) */
-const isSlot = (c, ja) => (ja ? /[ぁ-ゖァ-ヶーa-zA-Z]/.test(c) : /[a-zA-Z]/.test(c))
+const isSlot = (c, ja) => (ja ? /[ぁ-ゖァ-ヶーa-zA-Z0-9]/.test(c) : /[a-zA-Z0-9]/.test(c))
 const toKata = (s) => s.replace(/[\u3041-\u3096]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60))
 const isKata = (c) => /[\u30A1-\u30F6]/.test(c || '')
 /** 철자 정답 — 일본어는 읽기(가타카나 단어는 가타카나 그대로). 채점은 히라가나·가타카나를 구분하지 않는다 */
@@ -735,48 +737,89 @@ export const SentenceQuestion = forwardRef(function SentenceQuestion({ q, graded
 
 /* ---------------- 키패드 ---------------- */
 
+const NUMS = '1234567890'
 const ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm']
+const SYMS = ['-/:;()&@"', ".,?!'#%*+", '=_~<>[]']
+const PAD_BOTTOM = 30 // 휴대폰 기본 키보드처럼 아래에 여유를 둔다(홈 막대·제스처 영역과 겹치지 않게)
 
-function Key({ label, onPress, wide, children, h = 44 }) {
+function Key({ label, onPress, wide, children, h = 42, tone, fs = 19, grow }) {
   const [down, setDown] = useState(false)
+  const bg = tone === 'dark' ? '#E8D9C2' : tone === 'on' ? '#FFE1CC' : CARD
   return (
     <button type="button" aria-label={label}
       onPointerDown={(e) => { e.preventDefault(); setDown(true); onPress() }}
       onPointerUp={() => setDown(false)} onPointerLeave={() => setDown(false)} onPointerCancel={() => setDown(false)}
-      className="relative flex select-none touch-manipulation items-center justify-center font-hv"
-      style={{ flex: wide ? 1.55 : 1, height: u(h), borderRadius: u(9), background: down ? '#F3E6D2' : CARD, border: `${u(1.5)} solid #DCCBB2`, boxShadow: down ? 'none' : `0 ${u(3)} 0 #DCCBB2`, transform: down ? `translateY(${u(2)})` : 'none', fontSize: u(19), color: INK }}>
+      className="relative flex min-w-0 select-none touch-manipulation items-center justify-center font-hv"
+      style={{ flex: grow ?? (wide ? 1.55 : 1), height: u(h), borderRadius: u(9), background: down ? '#F3E6D2' : bg, border: `${u(1.5)} solid #DCCBB2`, boxShadow: down ? 'none' : `0 ${u(3)} 0 #DCCBB2`, transform: down ? `translateY(${u(2)})` : 'none', fontSize: u(fs), color: INK }}>
       {children ?? label}
     </button>
   )
 }
 
+const IcBack = () => (
+  <svg viewBox="0 0 28 20" aria-hidden style={{ width: u(24), height: u(17) }}>
+    <path d="M9 2 H25 a2 2 0 0 1 2 2 V16 a2 2 0 0 1 -2 2 H9 L2 10 Z" fill="none" stroke="#8A5A3C" strokeWidth="2.2" strokeLinejoin="round" />
+    <path d="M13 7 L19 13 M19 7 L13 13" stroke="#8A5A3C" strokeWidth="2.2" strokeLinecap="round" />
+  </svg>
+)
+const IcShift = ({ on, lock }) => (
+  <svg viewBox="0 0 24 24" aria-hidden style={{ width: u(20), height: u(20) }}>
+    <path d="M12 3 L21 12 H16 V19 H8 V12 H3 Z" fill={on ? '#8A5A3C' : 'none'} stroke="#8A5A3C" strokeWidth="2" strokeLinejoin="round" />
+    {lock && <path d="M8 22 H16" stroke="#8A5A3C" strokeWidth="2" strokeLinecap="round" />}
+  </svg>
+)
+
+/** 영어 키보드 — 숫자 줄 + QWERTY + (Shift · 지우기) + (기호 전환 · 스페이스 · 마침표). 실제 키보드도 받는다. */
 export function Keypad({ onType, onBack }) {
-  // 실제 키보드(데스크톱)도 받는다
+  const [shift, setShift] = useState(0) // 0 끔 · 1 한 글자 · 2 고정(두 번 누름)
+  const [sym, setSym] = useState(false)
+  const shiftAt = useRef(0)
   useEffect(() => {
     const h = (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
-      if (/^[a-zA-Z]$/.test(e.key)) { onType(e.key.toLowerCase()); e.preventDefault() }
+      if (e.key.length === 1 && /[a-zA-Z0-9 \-'.,?!/:;()&@"#%*+=_~<>[\]]/.test(e.key)) { onType(e.key); e.preventDefault() }
       else if (e.key === 'Backspace') { onBack(); e.preventDefault() }
     }
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
   }, [onType, onBack])
+  const typeCh = (ch) => {
+    const up = !sym && shift > 0 ? ch.toUpperCase() : ch
+    onType(up)
+    if (shift === 1) setShift(0)
+  }
+  const pressShift = () => {
+    const now = Date.now()
+    if (shift === 1 && now - shiftAt.current < 350) setShift(2)
+    else setShift(shift ? 0 : 1)
+    shiftAt.current = now
+  }
+  const rows = sym ? SYMS : ROWS
   return (
-    <div className="w-full" style={{ background: '#F4E9D8', borderTop: `${u(1.5)} solid ${LINE}`, padding: `${u(9)} ${u(6)} calc(env(safe-area-inset-bottom) + ${u(10)})` }}>
-      <div className="mx-auto flex flex-col" style={{ maxWidth: u(420), gap: u(9) }}>
-        {ROWS.map((row, r) => (
-          <div key={row} className="flex" style={{ gap: u(5), padding: r === 1 ? `0 ${u(16)}` : 0 }}>
-            {row.split('').map((ch) => <Key key={ch} label={ch} onPress={() => onType(ch)} />)}
-            {r === 2 && (
-              <Key label="지우기" wide onPress={onBack}>
-                <svg viewBox="0 0 28 20" aria-hidden style={{ width: u(24), height: u(17) }}>
-                  <path d="M9 2 H25 a2 2 0 0 1 2 2 V16 a2 2 0 0 1 -2 2 H9 L2 10 Z" fill="none" stroke="#8A5A3C" strokeWidth="2.2" strokeLinejoin="round" />
-                  <path d="M13 7 L19 13 M19 7 L13 13" stroke="#8A5A3C" strokeWidth="2.2" strokeLinecap="round" />
-                </svg>
-              </Key>
-            )}
+    <div className="w-full" style={{ background: '#F4E9D8', borderTop: `${u(1.5)} solid ${LINE}`, padding: `${u(8)} ${u(5)} calc(env(safe-area-inset-bottom) + ${u(PAD_BOTTOM)})` }}>
+      <div className="mx-auto flex flex-col" style={{ maxWidth: u(430), gap: u(8) }}>
+        <div className="flex" style={{ gap: u(4) }}>
+          {NUMS.split('').map((ch) => <Key key={ch} label={ch} h={36} fs={17} tone="dark" onPress={() => onType(ch)} />)}
+        </div>
+        {rows.map((row, r) => (
+          <div key={row} className="flex" style={{ gap: u(4), padding: r === 1 && !sym ? `0 ${u(15)}` : 0 }}>
+            {r === 2 && (sym
+              ? <Key label="영문" wide tone="dark" fs={15} onPress={() => setSym(false)}>ABC</Key>
+              : <Key label="대문자" wide tone={shift ? 'on' : 'dark'} onPress={pressShift}><IcShift on={shift > 0} lock={shift === 2} /></Key>)}
+            {row.split('').map((ch) => {
+              const shown = !sym && shift > 0 ? ch.toUpperCase() : ch
+              return <Key key={ch} label={shown} onPress={() => typeCh(ch)} />
+            })}
+            {r === 2 && <Key label="지우기" wide tone="dark" onPress={onBack}><IcBack /></Key>}
           </div>
         ))}
+        <div className="flex" style={{ gap: u(4) }}>
+          <Key label={sym ? '영문' : '기호'} grow={1.6} tone="dark" fs={15} onPress={() => setSym((v) => !v)}>{sym ? 'ABC' : '#+='}</Key>
+          <Key label="하이픈" tone="dark" onPress={() => onType('-')}>-</Key>
+          <Key label="띄어쓰기" grow={4.6} onPress={() => onType(' ')}><span className="hv-body" style={{ fontSize: u(13), color: '#A08672' }}>space</span></Key>
+          <Key label="아포스트로피" tone="dark" onPress={() => onType("'")}>{"'"}</Key>
+          <Key label="마침표" tone="dark" onPress={() => onType('.')}>.</Key>
+        </div>
       </div>
     </div>
   )
@@ -788,7 +831,7 @@ const KANA = [
   ['あいうえお', 'かきくけこ', 'さしすせそ'],
   ['たちつてと', 'なにぬねの', 'はひふへほ'],
   ['まみむめも', 'やゆよ', 'らりるれろ'],
-  [null, 'わをんー', null],
+  ['、。？！', 'わをんー', '「」・…'],
 ]
 // ゛゜小 — 마지막 글자 모양을 차례로 돌린다
 const MARKS = ['あぁ', 'いぃ', 'うぅゔ', 'えぇ', 'おぉ', 'かが', 'きぎ', 'くぐ', 'けげ', 'こご', 'さざ', 'しじ', 'すず', 'せぜ', 'そぞ', 'ただ', 'ちぢ', 'つっづ', 'てで', 'とど', 'はばぱ', 'ひびぴ', 'ふぶぷ', 'へべぺ', 'ほぼぽ', 'やゃ', 'ゆゅ', 'よょ', 'わゎ']
@@ -860,31 +903,30 @@ export function KanaKeypad({ onType, onReplace, onBack, getLast }) {
   useEffect(() => {
     const h = (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return
-      if (/^[ぁ-ゖァ-ヶー]$/.test(e.key)) { onType(e.key); e.preventDefault() }
+      if (/^[ぁ-ゖァ-ヶー0-9、。？！「」・… ]$/.test(e.key)) { onType(e.key); e.preventDefault() }
       else if (e.key === 'Backspace') { onBack(); e.preventDefault() }
     }
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
   }, [onType, onBack])
 
-  const side = (label, onPress, children) => <Key label={label} onPress={onPress} h={48}>{children}</Key>
+  const side = (label, onPress, children) => <Key label={label} onPress={onPress} h={46} tone="dark">{children}</Key>
   return (
-    <div className="w-full" style={{ background: '#F4E9D8', borderTop: `${u(1.5)} solid ${LINE}`, padding: `${u(9)} ${u(8)} calc(env(safe-area-inset-bottom) + ${u(10)})` }}>
-      <div className="mx-auto flex flex-col" style={{ maxWidth: u(380), gap: u(8) }}>
+    <div className="w-full" style={{ background: '#F4E9D8', borderTop: `${u(1.5)} solid ${LINE}`, padding: `${u(8)} ${u(8)} calc(env(safe-area-inset-bottom) + ${u(PAD_BOTTOM)})` }}>
+      <div className="mx-auto flex flex-col" style={{ maxWidth: u(380), gap: u(7) }}>
+        <div className="flex" style={{ gap: u(4) }}>
+          {NUMS.split('').map((ch) => <Key key={ch} label={ch} h={34} fs={16} tone="dark" onPress={() => flick(ch)} />)}
+        </div>
         {KANA.map((row, r) => (
           <div key={r} className="flex" style={{ gap: u(7) }}>
             {row.map((k, c) => (k
               ? <KanaKey key={k} row={k} onTap={() => press(k)} onFlick={flick} />
               : <span key={`e${c}`} className="flex-1" />))}
             <div className="flex" style={{ flex: 1 }}>
-              {r === 0 && side('지우기', back, (
-                <svg viewBox="0 0 28 20" aria-hidden style={{ width: u(24), height: u(17) }}>
-                  <path d="M9 2 H25 a2 2 0 0 1 2 2 V16 a2 2 0 0 1 -2 2 H9 L2 10 Z" fill="none" stroke="#8A5A3C" strokeWidth="2.2" strokeLinejoin="round" />
-                  <path d="M13 7 L19 13 M19 7 L13 13" stroke="#8A5A3C" strokeWidth="2.2" strokeLinecap="round" />
-                </svg>
-              ))}
+              {r === 0 && side('지우기', back, <IcBack />)}
               {r === 1 && side('탁점·반탁점·작은 글자', mark, <span style={{ fontSize: u(15) }}>゛゜小</span>)}
               {r === 2 && side('장음', () => flick('ー'), 'ー')}
+              {r === 3 && side('띄어쓰기', () => flick(' '), <span className="hv-body" style={{ fontSize: u(12), color: '#A08672' }}>空白</span>)}
             </div>
           </div>
         ))}

@@ -7,6 +7,8 @@ import {
 } from '../components'
 import { feel, sfx, vibe, bgm, unlockAudio, useFeelSettings, setSetting, useCountUp, FlyToTarget, bounceArrive } from '../lib/feel'
 import HomeMock from './HomeMock'
+import { WaterScene } from './streak/FarmScene'
+import { UNIT_STYLE } from './home/scale'
 import { useOverlay } from '../overlay'
 
 const SWATCHES = [
@@ -38,6 +40,15 @@ const SWATCHES = [
   ['카드 피치', '--hv-peach-card', 'bg-[var(--hv-peach-card)]'],
 ]
 const TONE_LABEL = { pink: '핑크', lilac: '라일락', mint: '민트', sky: '하늘', peach: '피치' }
+
+function WaterPreview() {
+  const [k, setK] = useState(0)
+  return (
+    <div id="water-preview" style={{ ...UNIT_STYLE, background: '#FDF8EF' }} onClick={() => setK((x) => x + 1)}>
+      <WaterScene key={k} from={2} stage={3} />
+    </div>
+  )
+}
 
 function Section({ title, children }) {
   return (
@@ -87,6 +98,9 @@ export default function DevPreview() {
       <h1 className="font-hv text-[30px] text-hv-ink">헤이보카 v2 컴포넌트 시트</h1>
       <p className="mt-1 text-[13px] text-hv-ink-2">/v2/dev · P1 기반 · 임시 합성음 · 모든 값은 REDESIGN_PLAN §9</p>
 
+      <Section title="학습 뒤 물 주기 장면">
+        <WaterPreview />
+      </Section>
       <Section title="팔레트 적용 실제 화면 (홈 · G009 구조)">
         <div className="flex justify-center overflow-x-auto">
           <div className="overflow-hidden rounded-[28px] border-4 border-hv-ink shadow-[0_8px_20px_rgba(90,56,72,.25)]">
