@@ -24,10 +24,10 @@ function SentenceButton({ onPress, off }) {
   return (
     <motion.div className="absolute flex flex-col items-center" style={{ left: `calc(100% + ${u(6)})`, top: u(78) }}
       initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.45, type: 'spring', damping: 12, stiffness: 300 }}>
-      <Slab label="실전 예문 학습" face="#FFFDF8" edge="#9ED2BB" base="#BFE3D2" depth={4} radius={33} onPress={onPress} style={{ width: u(66), height: u(66), opacity: off ? 0.6 : 1 }}>
+      <Slab label="실전 예문 학습" face="var(--c-FFFDF8,#FFFDF8)" edge="var(--c-9ED2BB,#9ED2BB)" base="var(--c-BFE3D2,#BFE3D2)" depth={4} radius={33} onPress={onPress} style={{ width: u(66), height: u(66), opacity: off ? 0.6 : 1 }}>
         <span className="flex h-full items-center justify-center"><img src={icSentence} alt="" draggable={false} style={{ width: u(44) }} /></span>
       </Slab>
-      <span className="hv-body whitespace-nowrap" style={{ marginTop: u(4), padding: `${u(1)} ${u(8)}`, borderRadius: u(9), background: '#E3F4EC', border: `${u(1.4)} solid #9ED2BB`, fontSize: u(11.5), color: '#2F7F6A', fontWeight: 700 }}>실전 예문</span>
+      <span className="hv-body whitespace-nowrap" style={{ marginTop: u(4), padding: `${u(1)} ${u(8)}`, borderRadius: u(9), background: 'var(--c-E3F4EC,#E3F4EC)', border: `${u(1.4)} solid var(--c-9ED2BB,#9ED2BB)`, fontSize: u(11.5), color: 'var(--c-2F7F6A,#2F7F6A)', fontWeight: 700 }}>실전 예문</span>
     </motion.div>
   )
 }
@@ -79,7 +79,7 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
   }, [])
 
   return (
-    <div className="relative min-h-full w-full overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: '#5B3A30' }}>
+    <div className="relative min-h-full w-full overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: 'var(--c-5B3A30,#5B3A30)' }}>
       <Backdrop />
       <div
         className="relative mx-auto flex min-h-[100dvh] flex-col items-center"

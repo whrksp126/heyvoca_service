@@ -7,7 +7,7 @@ const TONE = {
   mint: '[--face:var(--hv-mint-card)] [--edge:var(--hv-mint-card-edge)] [--base:var(--hv-mint-card-base)]',
   sky: '[--face:var(--hv-sky-card)] [--edge:var(--hv-sky-card-edge)] [--base:var(--hv-sky-card-base)]',
   peach: '[--face:var(--hv-peach-card)] [--edge:var(--hv-peach-card-edge)] [--base:var(--hv-peach-card-base)]',
-  plain: '[--face:var(--hv-card)] [--edge:var(--hv-line)] [--base:#F0C9DD]',
+  plain: '[--face:var(--hv-card)] [--edge:var(--hv-line)] [--base:var(--c-F0C9DD,#F0C9DD)]',
 }
 export const CARD_TONES = ['pink', 'lilac', 'mint', 'sky', 'peach']
 

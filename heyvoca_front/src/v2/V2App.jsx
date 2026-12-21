@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { Routes, Route, Navigate, useSearchParams, useLocation, useNavigate } from 'react-router-dom'
 import './styles/tokens.css'
+import './styles/themes.css'
+import { setDefaultStatusBarStyle } from '../utils/statusBarManager'
 import DevPreview from './pages/DevPreview'
 import Home from './pages/Home'
 import Study from './pages/learn/LearnScreen'
@@ -63,8 +65,16 @@ function BackBridge() {
 }
 
 /** 화면 테마 — 설정값을 <html data-hv-theme> 로. 다음 실행 첫 화면(설정 받기 전)도 같은 색이 되게 기억해 둔다. */
-const THEMES = ['cream', 'blossom', 'mint', 'sky']
+const THEMES = ['cream', 'blossom', 'mint', 'sky', 'night']
 try { const t = localStorage.getItem('hv2_theme'); if (THEMES.includes(t)) document.documentElement.dataset.hvTheme = t } catch { /* noop */ }
+/** 앱(네이티브) 상태 표시줄·바탕 — 밤 농장은 어두운 바탕이라 흰 글자, 나머지는 진한 글자 */
+function applyNativeTheme(v) {
+  const dark = v === 'night'
+  setDefaultStatusBarStyle(dark ? 'light-content' : 'dark-content')
+  const rn = typeof window !== 'undefined' && window.ReactNativeWebView
+  if (!rn) return
+  try { rn.postMessage(JSON.stringify({ type: 'setNativeTheme', props: { theme: dark ? 'dark' : 'light' } })) } catch { /* noop */ }
+}
 function ThemeSync() {
   const t = useSettings().data?.theme
   useEffect(() => {
@@ -72,6 +82,7 @@ function ThemeSync() {
     const v = THEMES.includes(t) ? t : 'cream'
     document.documentElement.dataset.hvTheme = v
     try { localStorage.setItem('hv2_theme', v) } catch { /* noop */ }
+    applyNativeTheme(v)
   }, [t])
   return null
 }
@@ -100,8 +111,9 @@ export default function V2App() {
     const rn = typeof window !== 'undefined' && window.ReactNativeWebView
     if (!rn) return
     try {
-      rn.postMessage(JSON.stringify({ type: 'setNativeTheme', props: { theme: 'light' } }))
-      rn.postMessage(JSON.stringify({ type: 'setStatusBarStyle', style: 'dark-content' }))
+      const dark = document.documentElement.dataset.hvTheme === 'night'
+      rn.postMessage(JSON.stringify({ type: 'setNativeTheme', props: { theme: dark ? 'dark' : 'light' } }))
+      rn.postMessage(JSON.stringify({ type: 'setStatusBarStyle', style: dark ? 'light-content' : 'dark-content' }))
     } catch { /* noop */ }
   }, [])
 

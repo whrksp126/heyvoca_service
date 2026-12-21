@@ -155,8 +155,16 @@ function AppRouter() {
 // v2(햄도쿠 스타일 새 앱) — /v2/* 는 기존 Provider 트리를 거치지 않고 별도 트리로 렌더한다.
 const V2App = React.lazy(() => import('./v2/V2App'));
 
+// 새 앱(v2)이 기본 — 새로 설치한 기기도 옛 홈이 아니라 /v2 로 가도록 플래그를 항상 켠다
+try { localStorage.setItem('hv2', '1'); } catch { /* noop */ }
+// 화면 테마는 웹 로딩·로그인 화면부터 적용 — 설정을 받기 전이라 지난번 고른 값을 쓴다
+try { const t = localStorage.getItem('hv2_theme'); if (['blossom', 'mint', 'sky', 'night'].includes(t)) document.documentElement.dataset.hvTheme = t; } catch { /* noop */ }
+// 옛 화면 경로(알림·딥링크·옛 북마크 등)로 들어와도 새 홈으로 보낸다
+const OLD_APP_PATHS = /^\/(home|farm|mypage|dictionary|book-store|vocabulary-sheets|class|study|take-test|script|onboarding|initial-profile)(\/|$)/;
+
 function AppRoot() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  if (OLD_APP_PATHS.test(pathname)) return <Navigate to={'/v2' + search} replace />;
   if (pathname === '/v2' || pathname.startsWith('/v2/')) {
     return (
       // 새 화면 코드를 받는 동안에도 웹 로딩 스플래시와 같은 크림색 — 검은/흰 화면이 끼지 않게

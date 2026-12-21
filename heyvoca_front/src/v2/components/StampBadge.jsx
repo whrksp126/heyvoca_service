@@ -11,9 +11,9 @@ function serrated(cx, cy, rOut, rIn, teeth) {
 const OUT = serrated(50, 50, 48, 43, 16)
 
 const TONE = {
-  red: { fill: '#E5604F', ring: '#FFE9E4', text: '#FFFFFF', edge: '#BE402F' },
-  good: { fill: '#4FBF8B', ring: '#E3F8EE', text: '#FFFFFF', edge: '#2F9C6A' },
-  pink: { fill: '#FF88DC', ring: '#FFE3F5', text: '#FFFFFF', edge: '#C23F98' },
+  red: { fill: 'var(--c-E5604F,#E5604F)', ring: 'var(--c-FFE9E4,#FFE9E4)', text: 'var(--c-FFFFFF,#FFFFFF)', edge: 'var(--c-BE402F,#BE402F)' },
+  good: { fill: 'var(--c-4FBF8B,#4FBF8B)', ring: 'var(--c-E3F8EE,#E3F8EE)', text: 'var(--c-FFFFFF,#FFFFFF)', edge: 'var(--c-2F9C6A,#2F9C6A)' },
+  pink: { fill: 'var(--c-FF88DC,#FF88DC)', ring: 'var(--c-FFE3F5,#FFE3F5)', text: 'var(--c-FFFFFF,#FFFFFF)', edge: 'var(--c-C23F98,#C23F98)' },
 }
 
 /** 채점 도장 — 톱니 원형 + 가운데 'Lv.N' 또는 문구. 살짝 기울어진 고무 도장. */

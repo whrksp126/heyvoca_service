@@ -15,7 +15,7 @@ import { logout, withdraw } from '../../api/auth'
  * 화면은 useSettings 로 살아 있는 값을 다시 읽으므로 닫지 않아도 바로 반영된다.
  */
 
-const SUB = '#8C7466'
+const SUB = 'var(--c-8C7466,#8C7466)'
 
 function useSave() {
   const ov = useOverlay()
@@ -34,13 +34,13 @@ export function DailyNewSheet({ close }) {
   const opts = [[5, '가볍게'], [10, '산책하듯'], [15, '꾸준히'], [20, '추천'], [30, '부지런히'], [40, '몰아서']]
   return (
     <SheetFrame title="신규 학습 단어 개수" close={close}>
-      <p className="hv-body text-center" style={{ fontSize: u(13.5), color: '#6E5A4E' }}>신규 단어 학습에서 하루에 새로 배울 단어 수를 골라 주세요</p>
+      <p className="hv-body text-center" style={{ fontSize: u(13.5), color: 'var(--c-6E5A4E,#6E5A4E)' }}>신규 단어 학습에서 하루에 새로 배울 단어 수를 골라 주세요</p>
       <div className="grid grid-cols-3" style={{ marginTop: u(14), gap: u(10) }}>
         {opts.map(([n, label]) => (
           <Choice key={n} selected={cur === n} onPress={() => save({ daily_new: n })} style={{ height: u(70), justifyContent: 'center' }}>
             <span className="flex w-full flex-col items-center">
               <span style={{ fontSize: u(22), lineHeight: 1.1, color: INK }}>{n}<span style={{ fontSize: u(13) }}>개</span></span>
-              <span className="hv-body" style={{ marginTop: u(2), fontSize: u(11.5), color: n === 20 ? '#D9822B' : SUB, fontWeight: n === 20 ? 700 : 500 }}>{label}</span>
+              <span className="hv-body" style={{ marginTop: u(2), fontSize: u(11.5), color: n === 20 ? 'var(--c-D9822B,#D9822B)' : SUB, fontWeight: n === 20 ? 700 : 500 }}>{label}</span>
             </span>
           </Choice>
         ))}
@@ -58,7 +58,7 @@ function ToggleRow({ title, desc, on, onChange, last }) {
         <span className="hv-body" style={{ marginTop: u(2), fontSize: u(12.5), color: SUB }}>{desc}</span>
       </span>
       <Toggle on={on} onChange={onChange} label={title} />
-      {!last && <span aria-hidden className="absolute inset-x-0 bottom-0" style={{ height: u(1.2), background: '#EFE5D6' }} />}
+      {!last && <span aria-hidden className="absolute inset-x-0 bottom-0" style={{ height: u(1.2), background: 'var(--c-EFE5D6,#EFE5D6)' }} />}
     </div>
   )
 }
@@ -111,17 +111,19 @@ export function NotifySheet({ close }) {
   )
 }
 
-/** 화면 테마 — 바탕색·바탕 무늬 색이 바뀐다(고르면 바로 적용) */
+/** 화면 테마 — 바탕·카드·글자 색이 함께 바뀐다(고르면 바로 적용) */
 export function ThemeSheet({ close }) {
   const ov = useOverlay()
   const st = useSettings().data
   const save = useSave()
   const cur = st?.theme || 'cream'
+  // 미리보기 견본은 테마와 무관한 실제 색(var 로 감싸지 않음)
   const themes = [
     { id: 'cream', name: '기본 크림', bg: '#FDF8EF', dot: '#E9DCCB', card: '#FFFBF0', accent: '#FD9F76' },
     { id: 'blossom', name: '봄 벚꽃', bg: '#FDF1F3', dot: '#F4D3DA', card: '#FFF8F9', accent: '#F38BA0' },
     { id: 'mint', name: '새싹 민트', bg: '#F1F8F2', dot: '#CFE6D4', card: '#FBFEFB', accent: '#6CC08A' },
     { id: 'sky', name: '맑은 하늘', bg: '#EFF5FC', dot: '#D3E2F3', card: '#FAFCFF', accent: '#7FB2E5' },
+    { id: 'night', name: '밤 농장', bg: '#1E2233', dot: '#2C3249', card: '#2A2F44', accent: '#FD9F76' },
   ]
   return (
     <SheetFrame title="화면 테마" close={close}>
@@ -146,16 +148,16 @@ export function ThemeSheet({ close }) {
 
 const GoogleG = () => (
   <svg viewBox="0 0 48 48" aria-hidden style={{ width: u(22), height: u(22) }}>
-    <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" />
-    <path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z" />
-    <path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z" />
-    <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.8-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z" />
+    <path fill="var(--c-EA4335,#EA4335)" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" />
+    <path fill="var(--c-4285F4,#4285F4)" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z" />
+    <path fill="var(--c-FBBC05,#FBBC05)" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z" />
+    <path fill="var(--c-34A853,#34A853)" d="M24 48c6.5 0 11.9-2.1 15.8-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z" />
   </svg>
 )
 
 const AppleA = () => (
   <svg viewBox="0 0 24 24" aria-hidden style={{ width: u(22), height: u(22) }}>
-    <path fill="#1F1F1F" d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.8-.8-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.7zM14.1 5.5c.6-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z" />
+    <path fill="var(--c-1F1F1F,#1F1F1F)" d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.8-.8-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.7zM14.1 5.5c.6-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z" />
   </svg>
 )
 
@@ -172,11 +174,11 @@ function ConfirmAccount({ close, danger }) {
     <SheetFrame title={danger ? '정말 계정을 삭제할까요?' : '로그아웃할까요?'} close={close}
       footer={(
         <div className="flex justify-center" style={{ gap: u(10) }}>
-          <Slab label="취소" face="#FFFDF8" edge="#D6C2A4" base="#E6D5BA" depth={5} radius={16} onPress={close} style={{ width: u(130), height: u(52) }}>
-            <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: '#7A6253' }}>취소</span>
+          <Slab label="취소" face="var(--c-FFFDF8,#FFFDF8)" edge="var(--c-D6C2A4,#D6C2A4)" base="var(--c-E6D5BA,#E6D5BA)" depth={5} radius={16} onPress={close} style={{ width: u(130), height: u(52) }}>
+            <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: 'var(--c-7A6253,#7A6253)' }}>취소</span>
           </Slab>
-          <Slab label={danger ? '삭제하기' : '로그아웃'} face={danger ? '#E8705F' : '#FD9F76'} edge={danger ? '#B9493B' : '#D17552'} base={danger ? '#D25C4C' : '#E98660'} depth={5} radius={16} onPress={run} style={{ width: u(180), height: u(52) }}>
-            <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), color: '#fff', textShadow: `0 ${u(1.5)} 0 ${danger ? '#A63E31' : '#C9663F'}` }}>{danger ? '삭제하기' : '로그아웃'}</span>
+          <Slab label={danger ? '삭제하기' : '로그아웃'} face={danger ? 'var(--c-E8705F,#E8705F)' : 'var(--c-FD9F76,#FD9F76)'} edge={danger ? 'var(--c-B9493B,#B9493B)' : 'var(--c-D17552,#D17552)'} base={danger ? 'var(--c-D25C4C,#D25C4C)' : 'var(--c-E98660,#E98660)'} depth={5} radius={16} onPress={run} style={{ width: u(180), height: u(52) }}>
+            <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), color: '#fff', textShadow: `0 ${u(1.5)} 0 ${danger ? 'var(--c-A63E31,#A63E31)' : 'var(--c-C9663F,#C9663F)'}` }}>{danger ? '삭제하기' : '로그아웃'}</span>
           </Slab>
         </div>
       )}>
@@ -196,16 +198,16 @@ export function AccountSheet({ close }) {
     <SheetFrame title="계정" close={close}
       footer={(
         <div className="flex flex-col items-center">
-          <Slab label="로그아웃" face="#FFFDF8" edge="#D6C2A4" base="#E6D5BA" depth={5} radius={16} onPress={() => ask(false)} style={{ width: u(320), height: u(52) }}>
-            <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: '#7A6253' }}>로그아웃</span>
+          <Slab label="로그아웃" face="var(--c-FFFDF8,#FFFDF8)" edge="var(--c-D6C2A4,#D6C2A4)" base="var(--c-E6D5BA,#E6D5BA)" depth={5} radius={16} onPress={() => ask(false)} style={{ width: u(320), height: u(52) }}>
+            <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: 'var(--c-7A6253,#7A6253)' }}>로그아웃</span>
           </Slab>
           <button type="button" onClick={() => ask(true)} style={{ marginTop: u(14) }}>
-            <span className="hv-body" style={{ fontSize: u(13), color: '#C0574A', textDecoration: 'underline', textUnderlineOffset: u(3) }}>계정 삭제</span>
+            <span className="hv-body" style={{ fontSize: u(13), color: 'var(--c-C0574A,#C0574A)', textDecoration: 'underline', textUnderlineOffset: u(3) }}>계정 삭제</span>
           </button>
         </div>
       )}>
-      <div className="flex items-center" style={{ marginTop: u(4), padding: `${u(14)} ${u(14)}`, gap: u(12), borderRadius: u(16), background: '#FFFDF8', border: `${u(1.5)} solid #E6D8C2` }}>
-        <span className="flex shrink-0 items-center justify-center rounded-full" style={{ width: u(44), height: u(44), background: '#fff', border: `${u(1.5)} solid #EADFCC` }}>{acc.provider === 'apple' ? <AppleA /> : <GoogleG />}</span>
+      <div className="flex items-center" style={{ marginTop: u(4), padding: `${u(14)} ${u(14)}`, gap: u(12), borderRadius: u(16), background: 'var(--c-FFFDF8,#FFFDF8)', border: `${u(1.5)} solid var(--c-E6D8C2,#E6D8C2)` }}>
+        <span className="flex shrink-0 items-center justify-center rounded-full" style={{ width: u(44), height: u(44), background: 'var(--c-FFFFFF,#FFFFFF)', border: `${u(1.5)} solid var(--c-EADFCC,#EADFCC)` }}>{acc.provider === 'apple' ? <AppleA /> : <GoogleG />}</span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span style={{ fontSize: u(16.5), color: INK }}>{acc.linked ? `${acc.provider === 'apple' ? 'Apple' : 'Google'} 계정으로 저장 중` : '연결된 계정이 없어요'}</span>
           {acc.email && <span className="hv-body" style={{ marginTop: u(2), fontSize: u(13), color: SUB }}>{acc.email}</span>}
@@ -245,21 +247,21 @@ export const LANGS = [
 /** 국기 — 둥근 모서리 + 갈색 테두리(아이콘들과 같은 선) */
 export function Flag({ id, w = 30 }) {
   const h = w * 0.7
-  const box = { width: u(w), height: u(h), borderRadius: u(w * 0.16), border: `${u(Math.max(1.4, w * 0.055))} solid #6A4430`, overflow: 'hidden', display: 'inline-block', flexShrink: 0, background: '#fff' }
+  const box = { width: u(w), height: u(h), borderRadius: u(w * 0.16), border: `${u(Math.max(1.4, w * 0.055))} solid var(--c-6A4430,#6A4430)`, overflow: 'hidden', display: 'inline-block', flexShrink: 0, background: 'var(--c-FFFFFF,#FFFFFF)' }
   if (id === 'ja') {
     return (
       <span aria-label="일본 국기" style={box}>
-        <svg viewBox="0 0 30 21" style={{ width: '100%', height: '100%', display: 'block' }}><rect width="30" height="21" fill="#FFFDF8" /><circle cx="15" cy="10.5" r="5.6" fill="#E5484D" /></svg>
+        <svg viewBox="0 0 30 21" style={{ width: '100%', height: '100%', display: 'block' }}><rect width="30" height="21" fill="var(--c-FFFDF8,#FFFDF8)" /><circle cx="15" cy="10.5" r="5.6" fill="var(--c-E5484D,#E5484D)" /></svg>
       </span>
     )
   }
   return (
     <span aria-label="미국 국기" style={box}>
       <svg viewBox="0 0 30 21" style={{ width: '100%', height: '100%', display: 'block' }}>
-        <rect width="30" height="21" fill="#FFFDF8" />
-        {[0, 2, 4, 6, 8, 10, 12].map((i) => <rect key={i} y={i * 1.62} width="30" height="1.62" fill="#E5484D" />)}
-        <rect width="13" height="11.3" fill="#3F5FA8" />
-        {[[2.6, 2.4], [6.5, 2.4], [10.4, 2.4], [4.5, 5.6], [8.5, 5.6], [2.6, 8.8], [6.5, 8.8], [10.4, 8.8]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="0.9" fill="#fff" />)}
+        <rect width="30" height="21" fill="var(--c-FFFDF8,#FFFDF8)" />
+        {[0, 2, 4, 6, 8, 10, 12].map((i) => <rect key={i} y={i * 1.62} width="30" height="1.62" fill="var(--c-E5484D,#E5484D)" />)}
+        <rect width="13" height="11.3" fill="var(--c-3F5FA8,#3F5FA8)" />
+        {[[2.6, 2.4], [6.5, 2.4], [10.4, 2.4], [4.5, 5.6], [8.5, 5.6], [2.6, 8.8], [6.5, 8.8], [10.4, 8.8]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="0.9" fill="var(--c-FFFFFF,#FFFFFF)" />)}
       </svg>
     </span>
   )

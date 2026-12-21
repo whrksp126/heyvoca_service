@@ -3,7 +3,7 @@ const urls = import.meta.glob('../../assets/hv/profile/av_*@2x.webp', { eager: t
 const src = (id) => urls[`../../assets/hv/profile/av_${id}@2x.webp`]
 
 // 아바타 칸 바탕(파스텔) — 순서대로 돌려 쓴다
-const TILE = ['#FCE3E6', '#DDEBFB', '#DDF1DF', '#FDE9D2', '#EAE2FA', '#FBF1C9']
+const TILE = ['var(--c-FCE3E6,#FCE3E6)', 'var(--c-DDEBFB,#DDEBFB)', 'var(--c-DDF1DF,#DDF1DF)', 'var(--c-FDE9D2,#FDE9D2)', 'var(--c-EAE2FA,#EAE2FA)', 'var(--c-FBF1C9,#FBF1C9)']
 
 const FACES = ['happy', 'smile', 'wink', 'love', 'shy', 'wow', 'sleepy', 'fight', 'laugh', 'tear', 'cool', 'think']
 
@@ -63,12 +63,12 @@ export const avatarOf = (id) => lookOf(id).face
 
 // 프레임 — 테두리색 / 안쪽 테두리 / 바닥 그림자
 export const FRAMES = [
-  { id: 'wood', name: '나무', edge: '#D9B98E', inner: '#FFF4E2', base: '#C9A276' },
-  { id: 'pink', name: '분홍', edge: '#F2AFB4', inner: '#FFF1F1', base: '#E3979D' },
-  { id: 'mint', name: '민트', edge: '#9FD3B6', inner: '#EFFAF3', base: '#86BE9F' },
-  { id: 'sky', name: '하늘', edge: '#9EC6EE', inner: '#EEF6FF', base: '#83AEDB' },
-  { id: 'lilac', name: '보라', edge: '#BCAEEB', inner: '#F4F0FF', base: '#A295D8' },
-  { id: 'gold', name: '금빛', edge: '#EBC65E', inner: '#FFF8DC', base: '#D2AB45' },
+  { id: 'wood', name: '나무', edge: 'var(--c-D9B98E,#D9B98E)', inner: 'var(--c-FFF4E2,#FFF4E2)', base: 'var(--c-C9A276,#C9A276)' },
+  { id: 'pink', name: '분홍', edge: 'var(--c-F2AFB4,#F2AFB4)', inner: 'var(--c-FFF1F1,#FFF1F1)', base: 'var(--c-E3979D,#E3979D)' },
+  { id: 'mint', name: '민트', edge: 'var(--c-9FD3B6,#9FD3B6)', inner: 'var(--c-EFFAF3,#EFFAF3)', base: 'var(--c-86BE9F,#86BE9F)' },
+  { id: 'sky', name: '하늘', edge: 'var(--c-9EC6EE,#9EC6EE)', inner: 'var(--c-EEF6FF,#EEF6FF)', base: 'var(--c-83AEDB,#83AEDB)' },
+  { id: 'lilac', name: '보라', edge: 'var(--c-BCAEEB,#BCAEEB)', inner: 'var(--c-F4F0FF,#F4F0FF)', base: 'var(--c-A295D8,#A295D8)' },
+  { id: 'gold', name: '금빛', edge: 'var(--c-EBC65E,#EBC65E)', inner: 'var(--c-FFF8DC,#FFF8DC)', base: 'var(--c-D2AB45,#D2AB45)' },
 ]
 
 export const frameOf = (id) => FRAMES.find((f) => f.id === id) || FRAMES[0]

@@ -11,13 +11,13 @@ import guideRetry from '../../assets/hv/learn/guide_retry@2x.webp'
 import guideCombo from '../../assets/hv/learn/guide_bolt@2x.webp'
 import icSpeaker from '../../assets/hv/dict/ic_speaker@2x.webp'
 
-const SUB = '#8C7466'
-const CARD = '#FFFDF8'
-const LINE = '#E3D3BC'
-const SHADE = '#E9DCC8'
+const SUB = 'var(--c-8C7466,#8C7466)'
+const CARD = 'var(--c-FFFDF8,#FFFDF8)'
+const LINE = 'var(--c-E3D3BC,#E3D3BC)'
+const SHADE = 'var(--c-E9DCC8,#E9DCC8)'
 const ART = { know: guideKnow, sentence: guideSentence, retry: guideRetry, combo: guideCombo }
-const GLOW = { know: '#FFE7B8', sentence: '#D9EFD0', retry: '#D3ECEE', combo: '#FFF0A8' }
-const TITLE = { know: '#E8742E', sentence: '#5E9E4E', retry: '#3E9A9E', combo: '#E8A400' }
+const GLOW = { know: 'var(--c-FFE7B8,#FFE7B8)', sentence: 'var(--c-D9EFD0,#D9EFD0)', retry: 'var(--c-D3ECEE,#D3ECEE)', combo: 'var(--c-FFF0A8,#FFF0A8)' }
+const TITLE = { know: 'var(--c-E8742E,#E8742E)', sentence: 'var(--c-5E9E4E,#5E9E4E)', retry: 'var(--c-3E9A9E,#3E9A9E)', combo: 'var(--c-E8A400,#E8A400)' }
 
 const val = (v, d) => (typeof v === 'function' ? v(d || {}) : v)
 
@@ -33,7 +33,7 @@ export function GuideSlide({ g, data }) {
     <div className="flex flex-1 flex-col items-center justify-center text-center" style={{ paddingBottom: u(10) }}>
       {chip && (
         <motion.span className="hv-body" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}
-          style={{ marginBottom: u(10), padding: `${u(4)} ${u(12)}`, borderRadius: u(12), background: '#F3E6D2', border: `${u(1.5)} solid #E6D5BC`, fontSize: u(13), color: '#7A6253', fontWeight: 700 }}>
+          style={{ marginBottom: u(10), padding: `${u(4)} ${u(12)}`, borderRadius: u(12), background: 'var(--c-F3E6D2,#F3E6D2)', border: `${u(1.5)} solid var(--c-E6D5BC,#E6D5BC)`, fontSize: u(13), color: 'var(--c-7A6253,#7A6253)', fontWeight: 700 }}>
           {chip}
         </motion.span>
       )}
@@ -64,13 +64,13 @@ export const guideCta = (g) => GUIDES[g].cta
 const keyBold = (text, word) => {
   if (!/^[a-zA-Z' -]+$/.test(word)) {
     const k = text.indexOf(word)
-    return k < 0 ? text : <>{text.slice(0, k)}<b style={{ color: '#C9663F' }}>{word}</b>{text.slice(k + word.length)}</>
+    return k < 0 ? text : <>{text.slice(0, k)}<b style={{ color: 'var(--c-C9663F,#C9663F)' }}>{word}</b>{text.slice(k + word.length)}</>
   }
   const i = text.toLowerCase().indexOf(word.toLowerCase().slice(0, Math.max(4, word.length - 2)))
   if (i < 0) return text
   let j = i
   while (j < text.length && /[a-zA-Z]/.test(text[j])) j++
-  return <>{text.slice(0, i)}<b style={{ color: '#C9663F' }}>{text.slice(i, j)}</b>{text.slice(j)}</>
+  return <>{text.slice(0, i)}<b style={{ color: 'var(--c-C9663F,#C9663F)' }}>{text.slice(i, j)}</b>{text.slice(j)}</>
 }
 
 /** 새 단어 정보 — 단어 · 발음 · 품사/뜻 · 예문(영/한, 스피커). 나타나면 발음을 한 번 들려준다 */
@@ -82,7 +82,7 @@ export function InfoSlide({ w, onSpeak }) {
       <motion.div className="relative w-full"
         style={{ borderRadius: u(20), background: CARD, border: `${u(2)} solid ${LINE}`, boxShadow: `0 ${u(4)} 0 ${SHADE}`, padding: `${u(26)} ${u(18)} ${u(18)} ${u(20)}` }}>
         {/* 새 단어 리본 */}
-        <span className="absolute flex items-center hv-body" style={{ left: u(16), top: u(-12), height: u(24), padding: `0 ${u(11)}`, borderRadius: `${u(9)} ${u(9)} ${u(9)} ${u(3)}`, background: '#7FC8A9', boxShadow: `0 ${u(2)} 0 rgba(60,110,90,.25)`, fontSize: u(12.5), color: '#fff', fontWeight: 700 }}>새 단어</span>
+        <span className="absolute flex items-center hv-body" style={{ left: u(16), top: u(-12), height: u(24), padding: `0 ${u(11)}`, borderRadius: `${u(9)} ${u(9)} ${u(9)} ${u(3)}`, background: 'var(--c-7FC8A9,#7FC8A9)', boxShadow: `0 ${u(2)} 0 rgba(60,110,90,.25)`, fontSize: u(12.5), color: '#fff', fontWeight: 700 }}>새 단어</span>
 
         <div className="flex items-center" style={{ gap: u(10) }}>
           <div className="min-w-0 flex-1">
@@ -94,19 +94,19 @@ export function InfoSlide({ w, onSpeak }) {
         </div>
 
         <div className="flex items-start" style={{ marginTop: u(16), gap: u(8) }}>
-          <span className="hv-body shrink-0" style={{ marginTop: u(2), padding: `${u(2)} ${u(8)}`, borderRadius: u(7), background: '#F3E6D2', border: `${u(1.2)} solid #E6D5BC`, fontSize: u(12.5), color: '#7A6253' }}>{w.pos || '뜻'}</span>
+          <span className="hv-body shrink-0" style={{ marginTop: u(2), padding: `${u(2)} ${u(8)}`, borderRadius: u(7), background: 'var(--c-F3E6D2,#F3E6D2)', border: `${u(1.2)} solid var(--c-E6D5BC,#E6D5BC)`, fontSize: u(12.5), color: 'var(--c-7A6253,#7A6253)' }}>{w.pos || '뜻'}</span>
           <p className="font-hv break-keep" style={{ fontSize: u(21), lineHeight: 1.35, color: INK }}>{w.meaning}</p>
         </div>
 
         {w.ex && (
           <>
-            <div aria-hidden style={{ margin: `${u(16)} 0 ${u(12)}`, borderTop: `${u(1.5)} dashed #E3D3BC` }} />
+            <div aria-hidden style={{ margin: `${u(16)} 0 ${u(12)}`, borderTop: `${u(1.5)} dashed var(--c-E3D3BC,#E3D3BC)` }} />
             <p className="hv-body" style={{ fontSize: u(12.5), color: SUB, marginBottom: u(6) }}>예문</p>
             <div className="flex items-center" style={{ gap: u(8) }}>
               <p className="font-hv min-w-0 flex-1" style={{ fontSize: u(17), lineHeight: 1.45, color: INK }}>{keyBold(w.ex.en, w.word)}</p>
               <RoundBtn label="예문 듣기" size={34} onPress={() => onSpeak(w.ex.en, w.language)}><img src={icSpeaker} alt="" style={{ width: u(20) }} /></RoundBtn>
             </div>
-            <p className="hv-body break-keep" style={{ marginTop: u(4), paddingRight: u(42), fontSize: u(15), lineHeight: 1.5, color: '#6E5345' }}>{w.ex.ko}</p>
+            <p className="hv-body break-keep" style={{ marginTop: u(4), paddingRight: u(42), fontSize: u(15), lineHeight: 1.5, color: 'var(--c-6E5345,#6E5345)' }}>{w.ex.ko}</p>
           </>
         )}
       </motion.div>

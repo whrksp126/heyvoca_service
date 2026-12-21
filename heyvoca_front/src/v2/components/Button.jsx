@@ -9,7 +9,7 @@ const VARIANT = {
     '[--face:var(--hv-soft-face)] [--hi:var(--hv-soft-hi)] [--edge:var(--hv-soft-edge)] [--base:var(--hv-soft-base)] text-hv-ink-2',
   // 정오 결과·확인용 보조색
   good:
-    '[--face:var(--hv-good)] [--hi:#8FE0BA] [--edge:var(--hv-good-base)] [--base:var(--hv-good-base)] text-white [text-shadow:0_2px_0_rgba(20,90,60,.35)]',
+    '[--face:var(--hv-good)] [--hi:var(--c-8FE0BA,#8FE0BA)] [--edge:var(--hv-good-base)] [--base:var(--hv-good-base)] text-white [text-shadow:0_2px_0_rgba(20,90,60,.35)]',
 }
 const SIZE = {
   sm: 'h-9 min-w-[64px] rounded-full px-4 text-[15px]',
@@ -23,7 +23,7 @@ export default function Button({ forcePressed = false,
 }) {
   const { pressed, handlers } = usePress(onClick, { disabled })
   const look = disabled
-    ? '[--face:#E8DCE2] [--hi:#F3EAEE] [--edge:#D9C9D1] [--base:#D9C9D1] text-hv-ink-3'
+    ? '[--face:var(--c-E8DCE2,#E8DCE2)] [--hi:var(--c-F3EAEE,#F3EAEE)] [--edge:var(--c-D9C9D1,#D9C9D1)] [--base:var(--c-D9C9D1,#D9C9D1)] text-hv-ink-3'
     : VARIANT[variant] || VARIANT.primary
   return (
     <button

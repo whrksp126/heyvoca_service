@@ -6,9 +6,9 @@ const Glasses = ({ face }) => {
   const g = placeOn(face, { w: 0.66, cx: 0.5, bottom: 0.5 }) // bottom 자리에 안경 위쪽 y
   return (
   <svg viewBox="0 0 100 40" aria-hidden className="absolute" style={{ left: `${(g.cx - g.w / 2) * 100}%`, width: `${g.w * 100}%`, top: `${g.bottom * 100}%` }}>
-    <circle cx="25" cy="20" r="15" fill="rgba(255,255,255,.25)" stroke="#6B4632" strokeWidth="5" />
-    <circle cx="75" cy="20" r="15" fill="rgba(255,255,255,.25)" stroke="#6B4632" strokeWidth="5" />
-    <path d="M40 18 Q50 12 60 18" fill="none" stroke="#6B4632" strokeWidth="5" strokeLinecap="round" />
+    <circle cx="25" cy="20" r="15" fill="rgba(255,255,255,.25)" stroke="var(--c-6B4632,#6B4632)" strokeWidth="5" />
+    <circle cx="75" cy="20" r="15" fill="rgba(255,255,255,.25)" stroke="var(--c-6B4632,#6B4632)" strokeWidth="5" />
+    <path d="M40 18 Q50 12 60 18" fill="none" stroke="var(--c-6B4632,#6B4632)" strokeWidth="5" strokeLinecap="round" />
   </svg>
   )
 }

@@ -10,7 +10,7 @@ import { Slab, outlined, INK } from './HomeParts'
 import { u } from './scale'
 
 const KEY = 'hv2_notif_prompted'
-const SUB = '#8C7466'
+const SUB = 'var(--c-8C7466,#8C7466)'
 
 /** 알림 권장 시트 — 앱을 처음 쓸 때 한 번. '알림 받기' → 기기 알림 권한 요청 → 학습 유도 알림 켜기 */
 function NotifPromptSheet({ close }) {
@@ -27,8 +27,8 @@ function NotifPromptSheet({ close }) {
     <SheetFrame
       footer={(
         <div className="flex flex-col items-center" style={{ gap: u(6) }}>
-          <Slab label="알림 받기" face="#FD9F76" edge="#D17552" base="#E98660" depth={5} radius={18} onPress={allow} style={{ width: '100%', height: u(56) }}>
-            <span className="flex h-full items-center justify-center" style={{ fontSize: u(21), ...outlined('#C9663F', 4) }}>알림 받기</span>
+          <Slab label="알림 받기" face="var(--c-FD9F76,#FD9F76)" edge="var(--c-D17552,#D17552)" base="var(--c-E98660,#E98660)" depth={5} radius={18} onPress={allow} style={{ width: '100%', height: u(56) }}>
+            <span className="flex h-full items-center justify-center" style={{ fontSize: u(21), ...outlined('var(--c-C9663F,#C9663F)', 4) }}>알림 받기</span>
           </Slab>
           <button type="button" onClick={close} className="hv-body" style={{ padding: `${u(8)} ${u(16)}`, fontSize: u(14), color: SUB, fontWeight: 600 }}>나중에 할게요</button>
         </div>

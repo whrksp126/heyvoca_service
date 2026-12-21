@@ -17,18 +17,18 @@ import { feel } from '../../lib/feel'
 const art = import.meta.glob('../../assets/hv/shop/*@2x.webp', { eager: true, query: '?url', import: 'default' })
 const shopArt = (n) => art[`../../assets/hv/shop/${n}@2x.webp`]
 
-const EDGE = '#CDB89C'
-const BASE = '#EEDDC2'
-const SUB = '#8C7466'
+const EDGE = 'var(--c-CDB89C,#CDB89C)'
+const BASE = 'var(--c-EEDDC2,#EEDDC2)'
+const SUB = 'var(--c-8C7466,#8C7466)'
 
 // 아이템 카드 색 — 햄도쿠 상점 카드처럼 칸마다 연한 색 + 같은 계열 테두리
 const TONE = {
-  yellow: { face: '#FFF6DE', edge: '#EBCB86', base: '#F3DDA9', tag: '#F0A43A' },
-  mint: { face: '#E7F6EE', edge: '#A9D6BC', base: '#C7E7D4', tag: '#55B07F' },
-  peach: { face: '#FDEEE3', edge: '#EDBF9E', base: '#F5D5BE', tag: '#E58A4E' },
-  pink: { face: '#FDEAEC', edge: '#EDB3BA', base: '#F5CDD2', tag: '#E26D7C' },
-  lilac: { face: '#F1ECFB', edge: '#C6B6E8', base: '#DCD1F2', tag: '#8E72D0' },
-  cream: { face: '#FFFBF0', edge: EDGE, base: BASE, tag: '#C99A5E' },
+  yellow: { face: 'var(--c-FFF6DE,#FFF6DE)', edge: 'var(--c-EBCB86,#EBCB86)', base: 'var(--c-F3DDA9,#F3DDA9)', tag: 'var(--c-F0A43A,#F0A43A)' },
+  mint: { face: 'var(--c-E7F6EE,#E7F6EE)', edge: 'var(--c-A9D6BC,#A9D6BC)', base: 'var(--c-C7E7D4,#C7E7D4)', tag: 'var(--c-55B07F,#55B07F)' },
+  peach: { face: 'var(--c-FDEEE3,#FDEEE3)', edge: 'var(--c-EDBF9E,#EDBF9E)', base: 'var(--c-F5D5BE,#F5D5BE)', tag: 'var(--c-E58A4E,#E58A4E)' },
+  pink: { face: 'var(--c-FDEAEC,#FDEAEC)', edge: 'var(--c-EDB3BA,#EDB3BA)', base: 'var(--c-F5CDD2,#F5CDD2)', tag: 'var(--c-E26D7C,#E26D7C)' },
+  lilac: { face: 'var(--c-F1ECFB,#F1ECFB)', edge: 'var(--c-C6B6E8,#C6B6E8)', base: 'var(--c-DCD1F2,#DCD1F2)', tag: 'var(--c-8E72D0,#8E72D0)' },
+  cream: { face: 'var(--c-FFFBF0,#FFFBF0)', edge: EDGE, base: BASE, tag: 'var(--c-C99A5E,#C99A5E)' },
 }
 
 const Img = ({ src, w, style, className = '' }) => (
@@ -64,7 +64,7 @@ function PriceBtn({ price, onPress, done, doneLabel = '보유 중', w = 86, soon
   if (soon && price) {
     // 가격은 정해졌지만 아직 쓸 수 없는 아이템 — 가격을 흐리게 보여 주고 '준비 중'
     return (
-      <span className="hv-body flex flex-col items-center justify-center" style={{ width: u(w), height: u(40), borderRadius: u(12), background: '#EFE8DD', border: `${u(1.5)} solid #DCCFBE`, color: '#9C8A7C', lineHeight: 1.1 }}>
+      <span className="hv-body flex flex-col items-center justify-center" style={{ width: u(w), height: u(40), borderRadius: u(12), background: 'var(--c-EFE8DD,#EFE8DD)', border: `${u(1.5)} solid var(--c-DCCFBE,#DCCFBE)`, color: 'var(--c-9C8A7C,#9C8A7C)', lineHeight: 1.1 }}>
         <span className="flex items-center" style={{ gap: u(3), fontSize: u(14), opacity: 0.75 }}><Img src={gem} w={14} />{price}</span>
         <span style={{ fontSize: u(10.5) }}>준비 중</span>
       </span>
@@ -73,12 +73,12 @@ function PriceBtn({ price, onPress, done, doneLabel = '보유 중', w = 86, soon
   if (soon) done = true
   if (soon) doneLabel = '준비 중'
   if (done) {
-    return <span className="hv-body flex items-center justify-center" style={{ width: u(w), height: u(36), borderRadius: u(12), background: '#EFE8DD', border: `${u(1.5)} solid #DCCFBE`, fontSize: u(13), color: '#9C8A7C' }}>{doneLabel}</span>
+    return <span className="hv-body flex items-center justify-center" style={{ width: u(w), height: u(36), borderRadius: u(12), background: 'var(--c-EFE8DD,#EFE8DD)', border: `${u(1.5)} solid var(--c-DCCFBE,#DCCFBE)`, fontSize: u(13), color: 'var(--c-9C8A7C,#9C8A7C)' }}>{doneLabel}</span>
   }
   return (
-    <Slab label={`보석 ${price}개로 사기`} face="#FFFDF8" edge="#D6C2A4" base="#E6D5BA" depth={4} radius={12} onPress={onPress} style={{ width: u(w), height: u(40) }}>
+    <Slab label={`보석 ${price}개로 사기`} face="var(--c-FFFDF8,#FFFDF8)" edge="var(--c-D6C2A4,#D6C2A4)" base="var(--c-E6D5BA,#E6D5BA)" depth={4} radius={12} onPress={onPress} style={{ width: u(w), height: u(40) }}>
       <span className="flex h-full items-center justify-center" style={{ gap: u(4), fontSize: u(17), color: INK }}>
-        {price ? <><Img src={gem} w={18} />{price}</> : <span style={{ fontSize: u(16), color: '#3E8F6C' }}>무료</span>}
+        {price ? <><Img src={gem} w={18} />{price}</> : <span style={{ fontSize: u(16), color: 'var(--c-3E8F6C,#3E8F6C)' }}>무료</span>}
       </span>
     </Slab>
   )
@@ -88,7 +88,7 @@ const Stars = ({ n }) => (
   <span className="flex" style={{ gap: u(1.5) }} aria-label={`난이도 ${n}`}>
     {[1, 2, 3, 4, 5].map((i) => (
       <svg key={i} viewBox="0 0 24 24" aria-hidden style={{ width: u(13), height: u(13) }}>
-        <path d="M12 2.8 L14.7 8.6 L21 9.3 L16.3 13.6 L17.6 19.9 L12 16.7 L6.4 19.9 L7.7 13.6 L3 9.3 L9.3 8.6 Z" fill={i <= n ? '#F2A33A' : 'none'} stroke={i <= n ? '#D98A26' : '#D9C9B5'} strokeWidth="1.8" strokeLinejoin="round" />
+        <path d="M12 2.8 L14.7 8.6 L21 9.3 L16.3 13.6 L17.6 19.9 L12 16.7 L6.4 19.9 L7.7 13.6 L3 9.3 L9.3 8.6 Z" fill={i <= n ? 'var(--c-F2A33A,#F2A33A)' : 'none'} stroke={i <= n ? 'var(--c-D98A26,#D98A26)' : 'var(--c-D9C9B5,#D9C9B5)'} strokeWidth="1.8" strokeLinejoin="round" />
       </svg>
     ))}
   </span>
@@ -98,8 +98,8 @@ function Chip({ active, children, onPress }) {
   const { pressed, handlers } = usePress(onPress, { minMs: 60 })
   return (
     <button type="button" {...handlers} className="shrink-0 select-none touch-manipulation rounded-full transition-transform duration-[80ms]"
-      style={{ height: u(32), padding: `0 ${u(13)}`, background: active ? '#7A5240' : '#FFFDF8', border: `${u(1.5)} solid ${active ? '#7A5240' : '#E2CFB2'}`, boxShadow: active ? 'none' : `0 ${u(2)} 0 #EADBC3`, transform: pressed ? 'scale(.94)' : 'none' }}>
-      <span className="hv-body" style={{ fontSize: u(13.5), fontWeight: active ? 700 : 500, color: active ? '#fff' : '#5B4338' }}>{children}</span>
+      style={{ height: u(32), padding: `0 ${u(13)}`, background: active ? 'var(--c-7A5240,#7A5240)' : 'var(--c-FFFDF8,#FFFDF8)', border: `${u(1.5)} solid ${active ? 'var(--c-7A5240,#7A5240)' : 'var(--c-E2CFB2,#E2CFB2)'}`, boxShadow: active ? 'none' : `0 ${u(2)} 0 var(--c-EADBC3,#EADBC3)`, transform: pressed ? 'scale(.94)' : 'none' }}>
+      <span className="hv-body" style={{ fontSize: u(13.5), fontWeight: active ? 700 : 500, color: active ? 'var(--hv-on-dark)' : 'var(--c-5B4338,#5B4338)' }}>{children}</span>
     </button>
   )
 }
@@ -107,13 +107,13 @@ function Chip({ active, children, onPress }) {
 /** 처마 바로 아래 두 갈래 탭 — 고른 탭은 처마 색(분홍)으로 도드라진다 */
 function Tabs({ tab, onChange }) {
   return (
-    <div className="flex" style={{ width: u(343), padding: u(4), gap: u(4), borderRadius: u(18), background: '#F3E7D4', border: `${u(2)} solid ${EDGE}` }}>
+    <div className="flex" style={{ width: u(343), padding: u(4), gap: u(4), borderRadius: u(18), background: 'var(--c-F3E7D4,#F3E7D4)', border: `${u(2)} solid ${EDGE}` }}>
       {[['books', '단어장 스토어'], ['items', '학습 아이템']].map(([k, label]) => {
         const on = tab === k
         return (
           <button key={k} type="button" onClick={() => { feel.tab(); onChange(k) }} className="relative flex-1 select-none touch-manipulation"
-            style={{ height: u(42), borderRadius: u(14), background: on ? '#F59A8E' : 'transparent', boxShadow: on ? `inset 0 ${u(-3)} 0 #DE7C70` : 'none', transition: 'background .15s' }}>
-            <span style={{ fontSize: u(17), ...(on ? outlined('#D36D61', 4) : { color: '#A48D7C' }) }}>{label}</span>
+            style={{ height: u(42), borderRadius: u(14), background: on ? 'var(--c-F59A8E,#F59A8E)' : 'transparent', boxShadow: on ? `inset 0 ${u(-3)} 0 var(--c-DE7C70,#DE7C70)` : 'none', transition: 'background .15s' }}>
+            <span style={{ fontSize: u(17), ...(on ? outlined('var(--c-D36D61,#D36D61)', 4) : { color: 'var(--c-A48D7C,#A48D7C)' }) }}>{label}</span>
           </button>
         )
       })}
@@ -124,7 +124,7 @@ function Tabs({ tab, onChange }) {
 const CAT_ART = { daily: 'bk_daily', exam: 'bk_exam', biz: 'bk_biz', theme: 'bk_theme' }
 
 const Chevron = () => (
-  <svg viewBox="0 0 10 16" aria-hidden style={{ width: u(7), height: u(11) }}><path d="M2 2 L8 8 L2 14" stroke="#A8968A" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+  <svg viewBox="0 0 10 16" aria-hidden style={{ width: u(7), height: u(11) }}><path d="M2 2 L8 8 L2 14" stroke="var(--c-A8968A,#A8968A)" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
 )
 
 function BookStore({ shop, onBuy, onOpenBook }) {
@@ -154,12 +154,12 @@ function BookStore({ shop, onBuy, onOpenBook }) {
       <div style={{ marginTop: u(4) }}>
         <Card tone="mint" tag="직접 만들기" height={124}>
           <span className="flex h-full items-center" style={{ padding: `${u(8)} ${u(14)} 0 ${u(12)}`, gap: u(12) }}>
-            <span className="flex shrink-0 items-center justify-center rounded-full" style={{ width: u(80), height: u(80), background: 'rgba(255,255,255,.7)' }}>
+            <span className="flex shrink-0 items-center justify-center rounded-full" style={{ width: u(80), height: u(80), background: 'rgba(var(--hv-glass-rgb),.7)' }}>
               <Img src={shopArt('it_emptybook')} w={58} />
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
               <span style={{ fontSize: u(18), lineHeight: 1.2 }}>나만의 빈 단어장</span>
-              <span className="hv-body" style={{ marginTop: u(3), fontSize: u(12), lineHeight: 1.4, color: '#5E7566' }}>내 단어를 직접 모아 키우는 단어장이에요</span>
+              <span className="hv-body" style={{ marginTop: u(3), fontSize: u(12), lineHeight: 1.4, color: 'var(--c-5E7566,#5E7566)' }}>내 단어를 직접 모아 키우는 단어장이에요</span>
               <span className="flex justify-end" style={{ marginTop: u(6) }}><PriceBtn price={shop.empty_book?.price ?? 0} onPress={() => onBuy({ kind: 'empty_book', id: 'empty', name: '나만의 빈 단어장', price: shop.empty_book?.price ?? 0, img: shopArt('it_emptybook') })} /></span>
             </span>
           </span>
@@ -180,7 +180,7 @@ function BookStore({ shop, onBuy, onOpenBook }) {
                 <span className="flex items-center justify-between" style={{ marginTop: u(7) }}>
                   <Stars n={b.level} />
                   {b.bought
-                    ? <span className="hv-body" style={{ fontSize: u(12.5), color: '#7C9A88' }}>내 단어장에 있어요</span>
+                    ? <span className="hv-body" style={{ fontSize: u(12.5), color: 'var(--c-7C9A88,#7C9A88)' }}>내 단어장에 있어요</span>
                     : <span className="flex items-center" style={{ gap: u(3), fontSize: u(16), color: INK }}><Img src={gem} w={17} />{b.price}</span>}
                 </span>
               </span>
@@ -204,12 +204,12 @@ function ItemShop({ shop, onBuy }) {
       {(shop.items || []).map((it) => (
         <Card key={it.key} tone={it.tone} tag={it.badge} height={128}>
           <span className="flex h-full items-center" style={{ padding: `${u(8)} ${u(14)} 0 ${u(12)}`, gap: u(12) }}>
-            <span className="flex shrink-0 items-center justify-center rounded-full" style={{ width: u(80), height: u(80), background: 'rgba(255,255,255,.72)' }}>
+            <span className="flex shrink-0 items-center justify-center rounded-full" style={{ width: u(80), height: u(80), background: 'rgba(var(--hv-glass-rgb),.72)' }}>
               <Img src={ITEM_ART[it.key]} w={it.key === 'shield' ? 50 : 58} />
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
               <span style={{ fontSize: u(17), lineHeight: 1.2 }}>{it.name}</span>
-              <span className="hv-body" style={{ marginTop: u(3), fontSize: u(12), lineHeight: 1.4, color: '#6E5A4E', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', minHeight: u(34) }}>{it.desc}</span>
+              <span className="hv-body" style={{ marginTop: u(3), fontSize: u(12), lineHeight: 1.4, color: 'var(--c-6E5A4E,#6E5A4E)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', minHeight: u(34) }}>{it.desc}</span>
               <span className="flex items-center justify-between" style={{ marginTop: u(4) }}>
                 <span className="hv-body" style={{ fontSize: u(12), color: SUB }}>{it.owned ? `보유 ${it.owned}개` : ''}</span>
                 <PriceBtn price={it.price} soon={it.soon} onPress={() => onBuy({ kind: 'item', id: it.key, name: it.name, price: it.price, img: ITEM_ART[it.key] })} />
@@ -224,11 +224,11 @@ function ItemShop({ shop, onBuy }) {
 
 function GemChip({ n, onPlus }) {
   return (
-    <span className="flex items-center rounded-full" style={{ height: u(32), padding: `0 ${u(4)} 0 ${u(8)}`, gap: u(4), background: '#FFFDF8', boxShadow: `0 ${u(2)} ${u(6)} rgba(120,90,60,.16)` }}>
+    <span className="flex items-center rounded-full" style={{ height: u(32), padding: `0 ${u(4)} 0 ${u(8)}`, gap: u(4), background: 'var(--c-FFFDF8,#FFFDF8)', boxShadow: `0 ${u(2)} ${u(6)} rgba(120,90,60,.16)` }}>
       <Img src={gem} w={19} />
       <span style={{ minWidth: u(28), fontSize: u(16), color: INK }}>{n ?? '–'}</span>
-      <button type="button" aria-label="보석 충전" onClick={onPlus} className="flex items-center justify-center rounded-full" style={{ width: u(24), height: u(24), background: '#F59A8E' }}>
-        <svg viewBox="0 0 12 12" aria-hidden style={{ width: u(11), height: u(11) }}><path d="M6 1.5 V10.5 M1.5 6 H10.5" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" /></svg>
+      <button type="button" aria-label="보석 충전" onClick={onPlus} className="flex items-center justify-center rounded-full" style={{ width: u(24), height: u(24), background: 'var(--c-F59A8E,#F59A8E)' }}>
+        <svg viewBox="0 0 12 12" aria-hidden style={{ width: u(11), height: u(11) }}><path d="M6 1.5 V10.5 M1.5 6 H10.5" stroke="var(--c-FFFFFF,#FFFFFF)" strokeWidth="2.4" strokeLinecap="round" /></svg>
       </button>
     </span>
   )
@@ -263,7 +263,7 @@ export default function ShopPage({ close, initialTab = 'books' }) {
         {/* 처마 + 간판 */}
         <div className="relative" style={{ width: u(330), marginTop: u(22) }}>
           <Img src={header} w={330} className="block" />
-          <span className="absolute inset-x-0 text-center" style={{ top: '61.5%', fontSize: u(30), lineHeight: 1, color: INK, letterSpacing: '0.04em' }}>상점</span>
+          <span className="absolute inset-x-0 text-center" style={{ top: '61.5%', fontSize: u(30), lineHeight: 1, color: 'var(--hv-ink-fixed)', letterSpacing: '0.04em' }}>상점</span>
         </div>
 
         <div style={{ marginTop: u(6) }}><Tabs tab={tab} onChange={setTab} /></div>

@@ -12,16 +12,16 @@ import { RoundBtn, IcBack } from '../common/TopBar'
 import icCamera from '../../assets/hv/dict/ic_camera@2x.webp'
 import heyLook from '../../assets/hv/dict/hey_look@2x.webp'
 
-const SUB = '#8C7466'
-const LINE = '#E6DCC9'
+const SUB = 'var(--c-8C7466,#8C7466)'
+const LINE = 'var(--c-E6DCC9,#E6DCC9)'
 
 const meaningOf = (mw) => (mw.meanings || []).slice(0, 2).map((m) => (typeof m === 'string' ? m : m?.meaning || '')).filter(Boolean).join(', ')
 
 const IcAlbum = () => (
   <svg viewBox="0 0 32 32" aria-hidden style={{ width: u(30), height: u(30) }}>
-    <rect x="4" y="6" width="24" height="20" rx="5" fill="#FFF3C9" stroke="#8A5A3C" strokeWidth="2.4" />
-    <circle cx="12" cy="13" r="2.6" fill="#F6A55B" />
-    <path d="M6 24 L13 17 L18 21 L22 17 L27 22" fill="none" stroke="#7FB76A" strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" />
+    <rect x="4" y="6" width="24" height="20" rx="5" fill="var(--c-FFF3C9,#FFF3C9)" stroke="var(--c-8A5A3C,#8A5A3C)" strokeWidth="2.4" />
+    <circle cx="12" cy="13" r="2.6" fill="var(--c-F6A55B,#F6A55B)" />
+    <path d="M6 24 L13 17 L18 21 L22 17 L27 22" fill="none" stroke="var(--c-7FB76A,#7FB76A)" strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" />
   </svg>
 )
 
@@ -118,13 +118,13 @@ export default function OcrPage({ close, learning = 'en', onPick }) {
           <span className="text-center break-keep" style={{ fontSize: u(19) }}>{phase === 'wait' ? '사진을 읽고 있어요' : '책이나 화면 속 단어를 찍어 보세요'}</span>
           <span className="hv-body text-center break-keep" style={{ marginTop: u(-8), fontSize: u(13.5), color: SUB }}>사진 속 글자 중 사전에 있는 단어를 골라 드려요</span>
           <div className="flex" style={{ width: u(320), gap: u(12), marginTop: u(10), opacity: phase === 'wait' ? 0.5 : 1, pointerEvents: phase === 'wait' ? 'none' : 'auto' }}>
-            <Slab label="카메라로 찍기" face="#E6F4EC" edge="#9CC9AE" base="#BFDCCB" depth={5} radius={18} onPress={() => pickSource('camera')} style={{ flex: 1, height: u(104) }}>
+            <Slab label="카메라로 찍기" face="var(--c-E6F4EC,#E6F4EC)" edge="var(--c-9CC9AE,#9CC9AE)" base="var(--c-BFDCCB,#BFDCCB)" depth={5} radius={18} onPress={() => pickSource('camera')} style={{ flex: 1, height: u(104) }}>
               <span className="flex h-full flex-col items-center justify-center" style={{ gap: u(8) }}>
                 <img src={icCamera} alt="" draggable={false} style={{ width: u(32) }} />
                 <span style={{ fontSize: u(16) }}>카메라로 찍기</span>
               </span>
             </Slab>
-            <Slab label="앨범에서 고르기" face="#FFF6DC" edge="#E3C97F" base="#F1DDA6" depth={5} radius={18} onPress={() => pickSource('library')} style={{ flex: 1, height: u(104) }}>
+            <Slab label="앨범에서 고르기" face="var(--c-FFF6DC,#FFF6DC)" edge="var(--c-E3C97F,#E3C97F)" base="var(--c-F1DDA6,#F1DDA6)" depth={5} radius={18} onPress={() => pickSource('library')} style={{ flex: 1, height: u(104) }}>
               <span className="flex h-full flex-col items-center justify-center" style={{ gap: u(8) }}>
                 <IcAlbum />
                 <span style={{ fontSize: u(16) }}>앨범에서 고르기</span>
@@ -135,7 +135,7 @@ export default function OcrPage({ close, learning = 'en', onPick }) {
       ) : (
         <div className="relative flex min-h-0 flex-1 flex-col items-center" style={{ padding: `${u(16)} 0 0` }}>
           {/* 사진 + 찾은 단어 표시 */}
-          <div ref={boxRef} className="relative shrink-0 overflow-hidden" style={{ width: u(343), height: u(300), borderRadius: u(18), background: '#2B211B', border: `${u(2)} solid #CDB89C` }}>
+          <div ref={boxRef} className="relative shrink-0 overflow-hidden" style={{ width: u(343), height: u(300), borderRadius: u(18), background: 'var(--c-2B211B,#2B211B)', border: `${u(2)} solid var(--c-CDB89C,#CDB89C)` }}>
             {payload?.img && fit > 0 && (
               <div className="absolute" style={{ left: (box.w - pw * fit) / 2, top: (box.h - ph * fit) / 2, width: pw * fit, height: ph * fit }}>
                 <img src={payload.img.startsWith('data:') ? payload.img : `data:image/jpeg;base64,${payload.img}`} alt="촬영한 사진" draggable={false} className="absolute inset-0 h-full w-full" />
@@ -145,7 +145,7 @@ export default function OcrPage({ close, learning = 'en', onPick }) {
                     <button key={i} type="button" aria-label={mw.word} onClick={() => choose(mw)} className="absolute"
                       style={{ left: (b.left ?? b.x ?? 0) * fit - 2, top: (b.top ?? b.y ?? 0) * fit - 1, width: b.width * fit + 4, height: b.height * fit + 2, borderRadius: 3,
                         background: on ? 'rgba(255,150,40,.55)' : 'rgba(255,226,60,.55)', mixBlendMode: 'multiply',
-                        boxShadow: on ? '0 0 0 2px #F08A00' : 'none', transition: 'background .15s' }} />
+                        boxShadow: on ? '0 0 0 2px var(--c-F08A00,#F08A00)' : 'none', transition: 'background .15s' }} />
                   )
                 })}
               </div>
@@ -161,16 +161,16 @@ export default function OcrPage({ close, learning = 'en', onPick }) {
             {busy && <span className="hv-body block text-center" style={{ marginTop: u(24), fontSize: u(14), color: SUB }}>사전에서 찾는 중…</span>}
             {!busy && matched.length === 0 && <span className="hv-body block text-center break-keep" style={{ marginTop: u(24), fontSize: u(14), color: SUB }}>사전에 있는 단어를 찾지 못했어요. 글자가 잘 보이게 다시 찍어 보세요</span>}
             {!busy && matched.length > 0 && (
-              <div className="overflow-hidden" style={{ borderRadius: u(16), background: '#FFFDF8', border: `${u(1.5)} solid #E6D8C2` }}>
+              <div className="overflow-hidden" style={{ borderRadius: u(16), background: 'var(--c-FFFDF8,#FFFDF8)', border: `${u(1.5)} solid var(--c-E6D8C2,#E6D8C2)` }}>
                 {matched.map((mw, k) => {
                   const on = sel && sel.id === mw.id
                   return (
                     <motion.button key={mw.id || mw.word} type="button" onClick={() => open(mw)} onPointerEnter={() => setSel(mw)} className="flex w-full items-center text-left"
                       initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: Math.min(k, 8) * 0.03 }}
-                      style={{ padding: `${u(12)} ${u(14)}`, gap: u(12), background: on ? '#FFF3DE' : 'transparent', borderBottom: k === matched.length - 1 ? 'none' : `${u(1.2)} solid ${LINE}` }}>
+                      style={{ padding: `${u(12)} ${u(14)}`, gap: u(12), background: on ? 'var(--c-FFF3DE,#FFF3DE)' : 'transparent', borderBottom: k === matched.length - 1 ? 'none' : `${u(1.2)} solid ${LINE}` }}>
                       <span className="shrink-0" style={{ minWidth: u(92), fontSize: u(18) }}>{mw.word}</span>
-                      <span className="hv-body min-w-0 flex-1 truncate" style={{ fontSize: u(14), color: '#6E584B' }}>{meaningOf(mw)}</span>
-                      <span className="shrink-0" style={{ fontSize: u(13), ...outlined('#D98C34', 3) }}>찾기</span>
+                      <span className="hv-body min-w-0 flex-1 truncate" style={{ fontSize: u(14), color: 'var(--c-6E584B,#6E584B)' }}>{meaningOf(mw)}</span>
+                      <span className="shrink-0" style={{ fontSize: u(13), ...outlined('var(--c-D98C34,#D98C34)', 3) }}>찾기</span>
                     </motion.button>
                   )
                 })}

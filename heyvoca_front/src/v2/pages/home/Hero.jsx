@@ -22,14 +22,14 @@ export default function Hero({ cheerText, cleared }) {
       {cleared ? (
         <>
           <HvArt group="hey_b" name="cheer" className="h-[180px] w-[180px]" />
-          <p className={`-mt-1 font-hv text-[40px] leading-none ${LOGO_OUTLINE}`}><span className="text-hv-pink-edge">Hey</span><span className="text-[#4FAE5D]">Voca</span></p>
+          <p className={`-mt-1 font-hv text-[40px] leading-none ${LOGO_OUTLINE}`}><span className="text-hv-pink-edge">Hey</span><span className="text-[var(--c-4FAE5D,#4FAE5D)]">Voca</span></p>
         </>
       ) : (
         <div className="relative">
           <HvArt group="hey_b" name="hero" className="h-[196px] w-[222px]" />
           {/* 명판 자리(그림 아래쪽) 위 로고 글자 */}
           <p className={`pointer-events-none absolute inset-x-0 bottom-[9%] text-center font-hv text-[34px] leading-none ${LOGO_OUTLINE}`}>
-            <span className="text-hv-pink-edge">Hey</span><span className="text-[#4FAE5D]">Voca</span>
+            <span className="text-hv-pink-edge">Hey</span><span className="text-[var(--c-4FAE5D,#4FAE5D)]">Voca</span>
           </p>
         </div>
       )}

@@ -41,32 +41,32 @@ export default function BuySheet({ item, close, onDone }) {
     <SheetFrame close={close}
       footer={(
         <div className="flex justify-center" style={{ gap: u(10) }}>
-          <Slab label="취소" face="#FFFDF8" edge="#D6C2A4" base="#E6D5BA" depth={5} radius={16} onPress={close} style={{ width: u(130), height: u(52) }}>
-            <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: '#7A6253' }}>취소</span>
+          <Slab label="취소" face="var(--c-FFFDF8,#FFFDF8)" edge="var(--c-D6C2A4,#D6C2A4)" base="var(--c-E6D5BA,#E6D5BA)" depth={5} radius={16} onPress={close} style={{ width: u(130), height: u(52) }}>
+            <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: 'var(--c-7A6253,#7A6253)' }}>취소</span>
           </Slab>
-          <Slab label={lack ? '보석 충전하기' : isEmpty ? '만들기' : '구매하기'} face="#FDB660" edge="#D98C34" base="#E9A04B" depth={5} radius={16} onPress={busy ? undefined : buy} style={{ width: u(180), height: u(52) }}>
-            <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...outlined('#C77B26', 4.5) }}>{lack ? '보석 충전하기' : isEmpty ? '만들기' : '구매하기'}</span>
+          <Slab label={lack ? '보석 충전하기' : isEmpty ? '만들기' : '구매하기'} face="var(--c-FDB660,#FDB660)" edge="var(--c-D98C34,#D98C34)" base="var(--c-E9A04B,#E9A04B)" depth={5} radius={16} onPress={busy ? undefined : buy} style={{ width: u(180), height: u(52) }}>
+            <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...outlined('var(--c-C77B26,#C77B26)', 4.5) }}>{lack ? '보석 충전하기' : isEmpty ? '만들기' : '구매하기'}</span>
           </Slab>
         </div>
       )}>
       <div className="flex flex-col items-center" style={{ paddingTop: u(10) }}>
-        <span className="flex items-center justify-center rounded-full" style={{ width: u(96), height: u(96), background: '#F6ECDC' }}>
+        <span className="flex items-center justify-center rounded-full" style={{ width: u(96), height: u(96), background: 'var(--c-F6ECDC,#F6ECDC)' }}>
           {item.img && <Img src={item.img} w={66} />}
         </span>
         <span className="text-center" style={{ marginTop: u(10), fontSize: u(19), color: INK }}>{item.name}</span>
         {free
-          ? <span className="hv-body" style={{ marginTop: u(6), fontSize: u(14.5), color: '#6E5A4E' }}>무료로 만들어요</span>
+          ? <span className="hv-body" style={{ marginTop: u(6), fontSize: u(14.5), color: 'var(--c-6E5A4E,#6E5A4E)' }}>무료로 만들어요</span>
           : (
-            <span className="hv-body flex items-center" style={{ marginTop: u(6), gap: u(4), fontSize: u(14.5), color: '#6E5A4E' }}>
+            <span className="hv-body flex items-center" style={{ marginTop: u(6), gap: u(4), fontSize: u(14.5), color: 'var(--c-6E5A4E,#6E5A4E)' }}>
               <Img src={gem} w={17} />{item.price}개로 살까요?
             </span>
           )}
         {isEmpty && (
           <input value={title} onChange={(e) => setTitle(e.target.value.slice(0, 20))} aria-label="단어장 이름" placeholder="단어장 이름"
             className="hv-body w-full text-center outline-none"
-            style={{ marginTop: u(12), height: u(46), borderRadius: u(14), background: '#FFFDF8', border: `${u(1.8)} solid #E3D3BC`, fontSize: u(16), color: INK }} />
+            style={{ marginTop: u(12), height: u(46), borderRadius: u(14), background: 'var(--c-FFFDF8,#FFFDF8)', border: `${u(1.8)} solid var(--c-E3D3BC,#E3D3BC)`, fontSize: u(16), color: INK }} />
         )}
-        {lack && <span className="hv-body" style={{ marginTop: u(4), fontSize: u(12.5), color: '#D0584A' }}>보석이 {item.price - gems}개 모자라요</span>}
+        {lack && <span className="hv-body" style={{ marginTop: u(4), fontSize: u(12.5), color: 'var(--c-D0584A,#D0584A)' }}>보석이 {item.price - gems}개 모자라요</span>}
       </div>
     </SheetFrame>
   )

@@ -15,7 +15,7 @@ import StampBadge from './StampBadge'
  */
 const MICRO_ICON = { plant: 'sprout', grow: 'sprout', water: 'drop' }
 // 3,4,…,10연속 — 8단계
-const COMBO_COLOR = ['#4FBF8B', '#3AAFC4', '#4C97E8', '#7D7CE8', '#A96BD8', '#E055B5', '#F0673F', '#E0465A']
+const COMBO_COLOR = ['var(--c-4FBF8B,#4FBF8B)', 'var(--c-3AAFC4,#3AAFC4)', 'var(--c-4C97E8,#4C97E8)', 'var(--c-7D7CE8,#7D7CE8)', 'var(--c-A96BD8,#A96BD8)', 'var(--c-E055B5,#E055B5)', 'var(--c-F0673F,#F0673F)', 'var(--c-E0465A,#E0465A)']
 const OUTLINE = '[-webkit-text-stroke:6px_#fff] [paint-order:stroke_fill]'
 
 export default function HvEffect({ name, run = 3, text = '', className = '' }) {

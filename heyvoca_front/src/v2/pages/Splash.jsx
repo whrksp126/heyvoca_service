@@ -1,12 +1,13 @@
 import { useEffect } from 'react'
+import '../styles/themes.css'
 import { useReducedMotion } from 'framer-motion'
 import { pushStatusBarOverride } from '../../utils/statusBarManager'
 import Backdrop from './home/Backdrop'
 import { u, UNIT_STYLE } from './home/scale'
 import '../styles/tokens.css'
 
-const INK = '#5B3A30'
-const SUB = '#9C8574'
+const INK = 'var(--c-5B3A30,#5B3A30)'
+const SUB = 'var(--c-9C8574,#9C8574)'
 
 /**
  * 웹 데이터 로딩 스플래시 — 앱 시작 스플래시(회사 로고 그리기)가 끝난 뒤 이어서 나온다.
@@ -16,7 +17,7 @@ const SUB = '#9C8574'
 export default function Splash({ progress = 0, message = '', step, total }) {
   const still = useReducedMotion()
   // 배경이 늘 밝은 크림이라 상태 표시줄 글자는 진하게 — 휴대폰이 다크 모드여도 시간·배터리가 보이게
-  useEffect(() => pushStatusBarOverride('dark-content'), [])
+  useEffect(() => pushStatusBarOverride(document.documentElement.dataset.hvTheme === 'night' ? 'light-content' : 'dark-content'), [])
   // 번들 전 첫 화면(index.html #hv-boot)을 이 화면이 덮은 뒤 걷는다
   useEffect(() => { document.getElementById('hv-boot')?.remove() }, [])
   const p = Math.max(0.03, Math.min(1, progress))
@@ -38,13 +39,13 @@ export default function Splash({ progress = 0, message = '', step, total }) {
           <span key={message} className="hv-body break-keep" style={{ fontSize: u(14), fontWeight: 600, color: INK }}>{message}</span>
           <span className="hv-body tabular-nums" style={{ fontSize: u(13), fontWeight: 600, color: SUB }}>{pct}%</span>
         </div>
-        <div className="relative overflow-hidden" style={{ height: u(12), borderRadius: u(6), background: '#EFE3D1', boxShadow: `inset 0 ${u(1.5)} 0 rgba(120,85,55,.10)` }}>
-          <div className="absolute inset-y-0 left-0" style={{ width: `${pct}%`, borderRadius: u(6), background: '#FD9F76', transition: 'width .4s ease-out' }} />
+        <div className="relative overflow-hidden" style={{ height: u(12), borderRadius: u(6), background: 'var(--c-EFE3D1,#EFE3D1)', boxShadow: `inset 0 ${u(1.5)} 0 rgba(120,85,55,.10)` }}>
+          <div className="absolute inset-y-0 left-0" style={{ width: `${pct}%`, borderRadius: u(6), background: 'var(--c-FD9F76,#FD9F76)', transition: 'width .4s ease-out' }} />
         </div>
         {(
           <div className="flex items-center justify-center" style={{ marginTop: u(14), gap: u(6), height: u(6) }}>
             {Array.from({ length: total || 0 }, (_, i) => (
-              <span key={i} className="rounded-full" style={{ width: u(i + 1 === step ? 16 : 6), height: u(6), background: i + 1 < step ? '#FD9F76' : i + 1 === step ? '#F5B795' : '#E6D8C4', transition: 'all .3s' }} />
+              <span key={i} className="rounded-full" style={{ width: u(i + 1 === step ? 16 : 6), height: u(6), background: i + 1 < step ? 'var(--c-FD9F76,#FD9F76)' : i + 1 === step ? 'var(--c-F5B795,#F5B795)' : 'var(--c-E6D8C4,#E6D8C4)', transition: 'all .3s' }} />
             ))}
           </div>
         )}

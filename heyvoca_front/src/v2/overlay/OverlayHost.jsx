@@ -119,7 +119,7 @@ export default function OverlayHost({ stack, toasts, onClose }) {
             <motion.div
               initial={{ opacity: 0, y: 8, scale: 0.92 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.18 } }}
               transition={{ type: 'spring', damping: 22, stiffness: 420 }}
-              className="max-w-[88vw] break-keep rounded-[14px] px-5 py-[11px] text-center font-hv text-[16px] leading-snug text-[#FFF8EE]"
+              className="max-w-[88vw] break-keep rounded-[14px] px-5 py-[11px] text-center font-hv text-[16px] leading-snug text-[var(--c-FFF8EE,#FFF8EE)]"
               style={{ background: 'rgba(78, 52, 40, 0.94)', boxShadow: '0 4px 14px rgba(60, 35, 20, 0.25)' }}>
               {t.message}
             </motion.div>

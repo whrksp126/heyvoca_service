@@ -12,8 +12,8 @@ import flame from '../../assets/hv/streak/flame@2x.webp'
 import { WaterScene } from '../streak/FarmScene'
 import { WeekRow } from '../streak/StreakSheet'
 
-const SUB = '#8C7466'
-const PASTEL = ['#FFB5A7', '#FFE29A', '#B5E2D0', '#A8D8F0', '#CDB4DB', '#FFC8DD', '#BDE0A8', '#FFD0A0']
+const SUB = 'var(--c-8C7466,#8C7466)'
+const PASTEL = ['var(--c-FFB5A7,#FFB5A7)', 'var(--c-FFE29A,#FFE29A)', 'var(--c-B5E2D0,#B5E2D0)', 'var(--c-A8D8F0,#A8D8F0)', 'var(--c-CDB4DB,#CDB4DB)', 'var(--c-FFC8DD,#FFC8DD)', 'var(--c-BDE0A8,#BDE0A8)', 'var(--c-FFD0A0,#FFD0A0)']
 
 const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
@@ -38,11 +38,11 @@ function summarize(answers) {
 }
 
 const BADGE = {
-  weak: { label: '취약', bg: '#FFE3DE', edge: '#F0A99C', ink: '#C24A3A' },
-  master: { label: '완벽 암기', bg: '#FFF1C7', edge: '#EEC562', ink: '#A96B0C' },
-  hint: { label: '힌트 도움', bg: '#E1F3F4', edge: '#9FD3D6', ink: '#2F7F84' },
-  learned: { label: '새로 배움', bg: '#E3F4E6', edge: '#A6D5AE', ink: '#3F7F48' },
-  known: { label: '이미 알아요', bg: '#FFF1C7', edge: '#EEC562', ink: '#A96B0C' },
+  weak: { label: '취약', bg: 'var(--c-FFE3DE,#FFE3DE)', edge: 'var(--c-F0A99C,#F0A99C)', ink: 'var(--c-C24A3A,#C24A3A)' },
+  master: { label: '완벽 암기', bg: 'var(--c-FFF1C7,#FFF1C7)', edge: 'var(--c-EEC562,#EEC562)', ink: 'var(--c-A96B0C,#A96B0C)' },
+  hint: { label: '힌트 도움', bg: 'var(--c-E1F3F4,#E1F3F4)', edge: 'var(--c-9FD3D6,#9FD3D6)', ink: 'var(--c-2F7F84,#2F7F84)' },
+  learned: { label: '새로 배움', bg: 'var(--c-E3F4E6,#E3F4E6)', edge: 'var(--c-A6D5AE,#A6D5AE)', ink: 'var(--c-3F7F48,#3F7F48)' },
+  known: { label: '이미 알아요', bg: 'var(--c-FFF1C7,#FFF1C7)', edge: 'var(--c-EEC562,#EEC562)', ink: 'var(--c-A96B0C,#A96B0C)' },
 }
 
 /* ---------------- 1. 축하 — 마지막 문제 화면 위에 어둡게 덮고 스티커 ---------------- */
@@ -93,7 +93,7 @@ function Cheer({ perfect, title, summary, onContinue, gem }) {
 
       {/* 제목 */}
       <motion.h1 className="relative z-[4]" initial={{ scale: 0.3, opacity: 0, y: 10 }} animate={{ scale: [0.3, 1.18, 0.96, 1], opacity: 1, y: 0 }} transition={{ duration: 0.38, times: [0, 0.55, 0.8, 1] }}
-        style={{ fontSize: u(48), lineHeight: 1, ...outlined(perfect ? '#E8742E' : '#D98A2B', 9) }}>
+        style={{ fontSize: u(48), lineHeight: 1, ...outlined(perfect ? 'var(--c-E8742E,#E8742E)' : 'var(--c-D98A2B,#D98A2B)', 9) }}>
         {title}
       </motion.h1>
 
@@ -105,18 +105,19 @@ function Cheer({ perfect, title, summary, onContinue, gem }) {
         <motion.div aria-hidden className="absolute rounded-full"
           style={{ width: u(400), height: u(400), background: 'repeating-conic-gradient(rgba(255,236,170,.22) 0 9deg, rgba(255,236,170,0) 9deg 24deg)', maskImage: 'radial-gradient(circle, #000 22%, transparent 66%)', WebkitMaskImage: 'radial-gradient(circle, #000 22%, transparent 66%)', willChange: 'transform' }}
           initial={{ opacity: 0, rotate: 0 }} animate={{ opacity: 1, rotate: 360 }} transition={{ opacity: { delay: 0.35, duration: 0.4 }, rotate: { duration: 18, repeat: Infinity, ease: 'linear' } }} />
+        {/* 처음 넣었던 스티커 등장(톡 붙는 느낌) 그대로 → 붙은 뒤 토끼가 움직인다(시트) */}
         <motion.div className="relative z-[1]"
-          initial={{ scale: 0.5, opacity: 0, y: 30 }}
-          animate={{ scale: [0.5, 1.12, 0.97, 1], opacity: 1, y: 0 }}
-          transition={{ delay: 0.2, duration: 0.45, times: [0, 0.45, 0.75, 1] }}>
-          <SpriteActor name={perfect ? 'perfect' : 'good'} height={perfect ? 337 : 332} delay={220} />
+          initial={{ scale: 0.5, opacity: 0, rotate: -6 }}
+          animate={{ scale: [0.5, 1.25, 0.95, 1.05, 1], opacity: 1, rotate: [-6, 3, -1.5, 0, 0] }}
+          transition={{ delay: 0.25, duration: 0.5, times: [0, 0.35, 0.6, 0.8, 1] }}>
+          <SpriteActor name={perfect ? 'perfect' : 'good'} height={perfect ? 337 : 332} delay={620} />
         </motion.div>
         <Burst count={perfect ? 36 : 24} />
       </div>
 
       {/* 요약 한 줄 */}
       <motion.p className="relative z-[4] whitespace-pre-line text-center" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.75, duration: 0.25 }}
-        style={{ fontSize: u(23), lineHeight: 1.32, color: '#FFE071', textShadow: `0 ${u(2)} 0 rgba(90,50,10,.55)`, padding: `0 ${u(30)}` }}>
+        style={{ fontSize: u(23), lineHeight: 1.32, color: 'var(--c-FFE071,#FFE071)', textShadow: `0 ${u(2)} 0 rgba(90,50,10,.55)`, padding: `0 ${u(30)}` }}>
         {summary}
       </motion.p>
 
@@ -125,8 +126,8 @@ function Cheer({ perfect, title, summary, onContinue, gem }) {
         <AnimatePresence>
           {canGo && (
             <motion.div className="flex flex-col items-center" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }}>
-              <Slab label="결과 보기" face="#FD9F76" edge="#D17552" base="#E98660" depth={5} radius={20} onPress={onContinue} style={{ width: u(300), height: u(60) }}>
-                <span className="flex h-full items-center justify-center" style={{ fontSize: u(23), ...outlined('#C9663F', 5) }}>결과 보기</span>
+              <Slab label="결과 보기" face="var(--c-FD9F76,#FD9F76)" edge="var(--c-D17552,#D17552)" base="var(--c-E98660,#E98660)" depth={5} radius={20} onPress={onContinue} style={{ width: u(300), height: u(60) }}>
+                <span className="flex h-full items-center justify-center" style={{ fontSize: u(23), ...outlined('var(--c-C9663F,#C9663F)', 5) }}>결과 보기</span>
               </Slab>
               <motion.span className="hv-body" animate={{ opacity: [0.45, 1, 0.45] }} transition={{ duration: 1.6, repeat: Infinity }}
                 style={{ marginTop: u(14), fontSize: u(13.5), color: 'rgba(255,248,235,.8)' }}>화면을 눌러도 넘어가요</motion.span>
@@ -162,18 +163,18 @@ function FarmWater({ before, after, days, prevDays, onContinue }) {
       style={{ background: 'var(--hv-page)', padding: `calc(env(safe-area-inset-top) + ${u(76)}) 0 calc(env(safe-area-inset-bottom) + ${u(26)})` }}>
       <Backdrop />
       <motion.p className="relative" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: [0.4, 1.15, 1], opacity: 1 }} transition={{ duration: 0.35 }}
-        style={{ fontSize: u(30), ...outlined('#E8742E', 7) }}>
+        style={{ fontSize: u(30), ...outlined('var(--c-E8742E,#E8742E)', 7) }}>
         오늘의 연속 학습 성공!
       </motion.p>
       <motion.div className="relative flex items-end" style={{ marginTop: u(10), gap: u(4) }} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
         <img src={flame} alt="" style={{ width: u(30) }} />
         <motion.span key={shown} initial={shown === days ? { scale: 1.9, y: -6 } : false} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', damping: 8, stiffness: 320 }}
-          style={{ display: 'inline-block', fontSize: u(40), lineHeight: 0.9, color: '#F5832F' }}>{shown}</motion.span>
+          style={{ display: 'inline-block', fontSize: u(40), lineHeight: 0.9, color: 'var(--c-F5832F,#F5832F)' }}>{shown}</motion.span>
         <span style={{ fontSize: u(19), color: INK }}>일 연속</span>
       </motion.div>
       {week && (
         <motion.div className="relative" initial={{ scale: 0, rotate: -8 }} animate={{ scale: [0, 1.15, 1], rotate: [-8, 3, -2] }} transition={{ delay: 1.0, duration: 0.4 }}
-          style={{ marginTop: u(8), padding: `${u(5)} ${u(14)}`, borderRadius: u(999), background: '#FFE7A8', border: `${u(2)} solid #E0A73E`, fontSize: u(16), color: '#9A5B12' }}>
+          style={{ marginTop: u(8), padding: `${u(5)} ${u(14)}`, borderRadius: u(999), background: 'var(--c-FFE7A8,#FFE7A8)', border: `${u(2)} solid var(--c-E0A73E,#E0A73E)`, fontSize: u(16), color: 'var(--c-9A5B12,#9A5B12)' }}>
           {days === 7 ? '일주일 연속 달성!' : `${days / 7}주 연속 달성!`}
         </motion.div>
       )}
@@ -192,8 +193,8 @@ function FarmWater({ before, after, days, prevDays, onContinue }) {
         <AnimatePresence>
           {canGo && (
             <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}>
-              <Slab label="결과 보기" face="#FD9F76" edge="#D17552" base="#E98660" depth={5} radius={20} onPress={onContinue} style={{ width: u(300), height: u(60) }}>
-                <span className="flex h-full items-center justify-center" style={{ fontSize: u(23), ...outlined('#C9663F', 5) }}>결과 보기</span>
+              <Slab label="결과 보기" face="var(--c-FD9F76,#FD9F76)" edge="var(--c-D17552,#D17552)" base="var(--c-E98660,#E98660)" depth={5} radius={20} onPress={onContinue} style={{ width: u(300), height: u(60) }}>
+                <span className="flex h-full items-center justify-center" style={{ fontSize: u(23), ...outlined('var(--c-C9663F,#C9663F)', 5) }}>결과 보기</span>
               </Slab>
             </motion.div>
           )}
@@ -240,9 +241,9 @@ function GemFly({ before, n, start, onDone }) {
     <>
       {/* 왼쪽 위 — 내 보석 칸(왼쪽에서 나왔다가 다시 들어간다) */}
       <motion.div ref={boxRef} className="absolute z-[6] flex items-center" initial={{ x: '-140%' }} animate={{ x: boxIn ? 0 : '-140%' }} transition={{ type: 'spring', damping: 20, stiffness: 260 }}
-        style={{ left: u(16), top: `calc(env(safe-area-inset-top) + ${u(50)})`, height: u(42), padding: `0 ${u(16)} 0 ${u(8)}`, gap: u(6), borderRadius: u(21), background: '#FFFDF8', border: `${u(2)} solid #A9CBEF`, boxShadow: `0 ${u(3)} 0 #8DB4DF` }}>
+        style={{ left: u(16), top: `calc(env(safe-area-inset-top) + ${u(50)})`, height: u(42), padding: `0 ${u(16)} 0 ${u(8)}`, gap: u(6), borderRadius: u(21), background: 'var(--c-FFFDF8,#FFFDF8)', border: `${u(2)} solid var(--c-A9CBEF,#A9CBEF)`, boxShadow: `0 ${u(3)} 0 var(--c-8DB4DF,#8DB4DF)` }}>
         <motion.img key={shown} src={gemIcon} alt="" style={{ width: u(28) }} initial={{ scale: shown === before ? 1 : 1.55 }} animate={{ scale: 1 }} transition={{ type: 'spring', damping: 9, stiffness: 420 }} />
-        <span className="font-hv" style={{ fontSize: u(21), color: '#2F6FB0', minWidth: u(30) }}>{shown}</span>
+        <span className="font-hv" style={{ fontSize: u(21), color: 'var(--c-2F6FB0,#2F6FB0)', minWidth: u(30) }}>{shown}</span>
       </motion.div>
       {/* 가운데 — 받은 보석들(작게) + 개수 */}
       <div className="pointer-events-none absolute inset-x-0 z-[5] flex flex-col items-center" style={{ top: '58%' }}>
@@ -258,7 +259,7 @@ function GemFly({ before, n, start, onDone }) {
           ))}
         </div>
         <motion.span className="font-hv" initial={{ opacity: 0, scale: 0.5 }} animate={phase === 'show' || phase === 'box' ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.8 }}
-          style={{ marginTop: u(6), fontSize: u(22), ...outlined('#3E86D0', 5) }}>보석 +{n}</motion.span>
+          style={{ marginTop: u(6), fontSize: u(22), ...outlined('var(--c-3E86D0,#3E86D0)', 5) }}>보석 +{n}</motion.span>
       </div>
     </>
   )
@@ -268,7 +269,7 @@ function GemFly({ before, n, start, onDone }) {
 
 const BADGE_URLS = import.meta.glob('../../assets/hv/profile/badge_*@2x.webp', { eager: true, query: '?url', import: 'default' })
 const ACH_BADGE = { 초대왕: 'blue', 출석왕: 'purple', 노력왕: 'orange', 끈기왕: 'green', 독서왕: 'yellow', 암기왕: 'red' }
-const RIBBON = { red: '#C9504D', purple: '#8E5CC4', orange: '#D57728', blue: '#3F86C4', yellow: '#C79A1C', green: '#5A9A3A' }
+const RIBBON = { red: 'var(--c-C9504D,#C9504D)', purple: 'var(--c-8E5CC4,#8E5CC4)', orange: 'var(--c-D57728,#D57728)', blue: 'var(--c-3F86C4,#3F86C4)', yellow: 'var(--c-C79A1C,#C79A1C)', green: 'var(--c-5A9A3A,#5A9A3A)' }
 const badgeOf = (a) => { const c = ACH_BADGE[a.name] || 'orange'; return { c, src: BADGE_URLS[`../../assets/hv/profile/badge_${c}@2x.webp`] } }
 
 function AchieveSlide({ a, onContinue }) {
@@ -284,7 +285,7 @@ function AchieveSlide({ a, onContinue }) {
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.18 } }}
       style={{ background: 'rgba(38,26,16,.78)', padding: `calc(env(safe-area-inset-top) + ${u(80)}) 0 calc(env(safe-area-inset-bottom) + ${u(26)})` }}>
       <motion.h1 className="relative z-[4]" initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: [0.3, 1.18, 0.96, 1], opacity: 1 }} transition={{ duration: 0.38, times: [0, 0.55, 0.8, 1] }}
-        style={{ fontSize: u(42), lineHeight: 1, ...outlined('#8E5CC4', 8) }}>업적 달성!</motion.h1>
+        style={{ fontSize: u(42), lineHeight: 1, ...outlined('var(--c-8E5CC4,#8E5CC4)', 8) }}>업적 달성!</motion.h1>
       <div className="relative flex min-h-0 w-full flex-1 items-center justify-center">
         <motion.div aria-hidden className="absolute rounded-full"
           style={{ width: u(360), height: u(360), background: 'repeating-conic-gradient(rgba(255,236,170,.2) 0 9deg, rgba(255,236,170,0) 9deg 24deg)', maskImage: 'radial-gradient(circle, #000 22%, transparent 66%)', WebkitMaskImage: 'radial-gradient(circle, #000 22%, transparent 66%)', willChange: 'transform' }}
@@ -299,15 +300,15 @@ function AchieveSlide({ a, onContinue }) {
         <Burst count={34} />
       </div>
       <motion.p className="relative z-[4] text-center" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.7 }}
-        style={{ fontSize: u(28), color: '#FFE071', textShadow: `0 ${u(2)} 0 rgba(90,50,10,.55)` }}>{a.name} Lv.{a.level}</motion.p>
+        style={{ fontSize: u(28), color: 'var(--c-FFE071,#FFE071)', textShadow: `0 ${u(2)} 0 rgba(90,50,10,.55)` }}>{a.name} Lv.{a.level}</motion.p>
       <motion.p className="hv-body relative z-[4] text-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.85 }}
         style={{ marginTop: u(6), fontSize: u(15), color: 'rgba(255,248,235,.85)' }}>새 업적 단계를 달성했어요! 프로필에서 볼 수 있어요.</motion.p>
       <div className="relative z-[4] flex flex-col items-center" style={{ height: u(96), marginTop: u(22) }}>
         <AnimatePresence>
           {canGo && (
             <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}>
-              <Slab label="계속" face="#FD9F76" edge="#D17552" base="#E98660" depth={5} radius={20} onPress={onContinue} style={{ width: u(300), height: u(60) }}>
-                <span className="flex h-full items-center justify-center" style={{ fontSize: u(23), ...outlined('#C9663F', 5) }}>계속</span>
+              <Slab label="계속" face="var(--c-FD9F76,#FD9F76)" edge="var(--c-D17552,#D17552)" base="var(--c-E98660,#E98660)" depth={5} radius={20} onPress={onContinue} style={{ width: u(300), height: u(60) }}>
+                <span className="flex h-full items-center justify-center" style={{ fontSize: u(23), ...outlined('var(--c-C9663F,#C9663F)', 5) }}>계속</span>
               </Slab>
             </motion.div>
           )}
@@ -325,7 +326,7 @@ function Stat({ label, value, suffix = '', delay, format }) {
   const v = useCountUp(go ? value : 0, { duration: 600 })
   return (
     <motion.div className="flex flex-1 flex-col items-center" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay, duration: 0.22 }}
-      style={{ padding: `${u(10)} 0 ${u(9)}`, borderRadius: u(16), background: '#FFFDF8', border: `${u(2)} solid #E3D3BC`, boxShadow: `0 ${u(3)} 0 #E9DCC8` }}>
+      style={{ padding: `${u(10)} 0 ${u(9)}`, borderRadius: u(16), background: 'var(--c-FFFDF8,#FFFDF8)', border: `${u(2)} solid var(--c-E3D3BC,#E3D3BC)`, boxShadow: `0 ${u(3)} 0 var(--c-E9DCC8,#E9DCC8)` }}>
       <span className="hv-body" style={{ fontSize: u(12.5), color: SUB }}>{label}</span>
       <span className="font-hv" style={{ marginTop: u(2), fontSize: u(24), lineHeight: 1.1, color: INK }}>{format ? format(v) : v}{suffix}</span>
     </motion.div>
@@ -335,7 +336,7 @@ function Stat({ label, value, suffix = '', delay, format }) {
 function Mark({ ok, sprout }) {
   if (sprout) {
     return (
-      <span className="flex shrink-0 items-center justify-center rounded-full" style={{ width: u(30), height: u(30), background: '#E8F5EA', border: `${u(2)} solid #B5DDBB` }}>
+      <span className="flex shrink-0 items-center justify-center rounded-full" style={{ width: u(30), height: u(30), background: 'var(--c-E8F5EA,#E8F5EA)', border: `${u(2)} solid var(--c-B5DDBB,#B5DDBB)` }}>
         <img src={icSprout} alt="" style={{ width: u(19) }} />
       </span>
     )
@@ -380,7 +381,7 @@ function Words({ mode, answers, seconds, onHome, onNext, known, learned }) {
       initial={{ x: '100%' }} animate={{ x: 0 }} transition={{ type: 'spring', damping: 30, stiffness: 300 }}>
       <Backdrop />
       <div className="relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto" style={{ scrollbarWidth: 'none', padding: `calc(env(safe-area-inset-top) + ${u(54)}) 0 ${u(12)}` }}>
-        <h1 style={{ fontSize: u(30), lineHeight: 1, ...outlined('#E07A3A', 6.5) }}>학습 결과</h1>
+        <h1 style={{ fontSize: u(30), lineHeight: 1, ...outlined('var(--c-E07A3A,#E07A3A)', 6.5) }}>학습 결과</h1>
 
         <div className="flex" style={{ width: u(343), gap: u(9), marginTop: u(20) }}>
           {isNew ? (
@@ -398,14 +399,14 @@ function Words({ mode, answers, seconds, onHome, onNext, known, learned }) {
         </div>
 
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.42 }}
-          style={{ width: u(343), marginTop: u(14), borderRadius: u(18), background: '#FFFDF8', border: `${u(2)} solid #E3D3BC`, boxShadow: `0 ${u(3)} 0 #E9DCC8`, padding: `${u(12)} ${u(14)} ${u(4)}` }}>
+          style={{ width: u(343), marginTop: u(14), borderRadius: u(18), background: 'var(--c-FFFDF8,#FFFDF8)', border: `${u(2)} solid var(--c-E3D3BC,#E3D3BC)`, boxShadow: `0 ${u(3)} 0 var(--c-E9DCC8,#E9DCC8)`, padding: `${u(12)} ${u(14)} ${u(4)}` }}>
           <div className="flex items-center justify-between" style={{ marginBottom: u(4) }}>
             <span style={{ fontSize: u(16) }}>{isNew ? '오늘 배운 새 단어' : '오늘 만난 단어'}</span>
             <span className="hv-body" style={{ fontSize: u(12.5), color: SUB }}>{isNew ? `${words.length}개` : `${words.filter((x) => x.ok).length} / ${words.length}`}</span>
           </div>
           {words.map((r, i) => (
             <motion.div key={r.w.id ?? r.w.word} className="flex items-center" initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: rowAt(i), duration: 0.2 }}
-              style={{ minHeight: u(58), gap: u(12), padding: `${u(8)} 0`, borderTop: i ? `${u(1.2)} solid #EFE5D6` : 'none' }}>
+              style={{ minHeight: u(58), gap: u(12), padding: `${u(8)} 0`, borderTop: i ? `${u(1.2)} solid var(--c-EFE5D6,#EFE5D6)` : 'none' }}>
               {!isNew && <Mark ok={r.ok} />}
               <div className="min-w-0 flex-1">
                 <span className="font-hv block truncate" style={{ fontSize: u(17), lineHeight: 1.2, color: INK }}>{r.w.word}</span>
@@ -421,13 +422,13 @@ function Words({ mode, answers, seconds, onHome, onNext, known, learned }) {
         {showBtns && (
           <>
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
-              <Slab label="홈으로" face="#FFFDF8" edge="#D6C2A4" base="#E6D5BA" depth={5} radius={18} onPress={onHome} style={{ width: u(116), height: u(56) }}>
-                <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: '#7A6253' }}>홈으로</span>
+              <Slab label="홈으로" face="var(--c-FFFDF8,#FFFDF8)" edge="var(--c-D6C2A4,#D6C2A4)" base="var(--c-E6D5BA,#E6D5BA)" depth={5} radius={18} onPress={onHome} style={{ width: u(116), height: u(56) }}>
+                <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: 'var(--c-7A6253,#7A6253)' }}>홈으로</span>
               </Slab>
             </motion.div>
             <motion.div className="flex-1" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06, duration: 0.2 }}>
-              <Slab label="다음 학습" face="#FD9F76" edge="#D17552" base="#E98660" depth={5} radius={18} onPress={onNext} style={{ width: '100%', height: u(56) }}>
-                <span className="flex h-full items-center justify-center" style={{ fontSize: u(22), ...outlined('#C9663F', 4.5) }}>다음 학습 ›</span>
+              <Slab label="다음 학습" face="var(--c-FD9F76,#FD9F76)" edge="var(--c-D17552,#D17552)" base="var(--c-E98660,#E98660)" depth={5} radius={18} onPress={onNext} style={{ width: '100%', height: u(56) }}>
+                <span className="flex h-full items-center justify-center" style={{ fontSize: u(22), ...outlined('var(--c-C9663F,#C9663F)', 4.5) }}>다음 학습 ›</span>
               </Slab>
             </motion.div>
           </>

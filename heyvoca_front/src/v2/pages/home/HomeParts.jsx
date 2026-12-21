@@ -10,7 +10,7 @@ import chart from '../../assets/hv/home/chart@2x.webp'
 import gift from '../../assets/hv/home/gift@2x.webp'
 import alarm from '../../assets/hv/home/alarm@2x.webp'
 
-export const INK = '#5B3A30'
+export const INK = 'var(--c-5B3A30,#5B3A30)'
 
 const Img = ({ src, w, h, style, className = '' }) => (
   <img src={src} alt="" draggable={false} className={`pointer-events-none select-none object-contain ${className}`} style={{ width: u(w), height: h ? u(h) : 'auto', ...style }} />
@@ -104,7 +104,7 @@ function RoundButton({ label, icon, onPress }) {
       className="flex select-none touch-manipulation items-center justify-center rounded-full transition-transform duration-[80ms]"
       style={{
         width: u(38), height: u(38),
-        background: '#FFFDF8',
+        background: 'var(--c-FFFDF8,#FFFDF8)',
         boxShadow: `0 ${u(2)} ${u(6)} rgba(120,90,60,.16), 0 ${u(1)} 0 rgba(120,90,60,.08)`,
         transform: pressed ? 'scale(.88)' : 'none',
         filter: pressed ? 'brightness(.93)' : 'none',
@@ -134,13 +134,13 @@ function DailyRow({ label, done, total }) {
   // 목표가 0(오늘 복습 예정 없음)이어도 하나라도 했으면 완료로 본다
   const full = done >= total && (total > 0 || done > 0)
   return (
-    <span className="flex items-center self-stretch" style={{ height: u(24), padding: `0 ${u(9)}`, borderRadius: u(12), background: 'rgba(255,255,255,.55)', gap: u(4) }}>
-      <span className="hv-body flex-1" style={{ fontSize: u(13), color: '#A45F64', fontWeight: 700 }}>{label}</span>
+    <span className="flex items-center self-stretch" style={{ height: u(24), padding: `0 ${u(9)}`, borderRadius: u(12), background: 'rgba(var(--hv-glass-rgb),.55)', gap: u(4) }}>
+      <span className="hv-body flex-1" style={{ fontSize: u(13), color: 'var(--c-A45F64,#A45F64)', fontWeight: 700 }}>{label}</span>
       {full && (
-        <svg viewBox="0 0 16 16" aria-hidden style={{ width: u(13), height: u(13) }}><path d="M3 8.5 L6.5 12 L13 4.5" stroke="#4E9A45" strokeWidth="2.8" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        <svg viewBox="0 0 16 16" aria-hidden style={{ width: u(13), height: u(13) }}><path d="M3 8.5 L6.5 12 L13 4.5" stroke="var(--c-4E9A45,#4E9A45)" strokeWidth="2.8" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
       )}
-      <span className="tabular-nums" style={{ fontSize: u(15.5), lineHeight: 1, color: full ? '#4E9A45' : INK }}>
-        {total > 0 || done > 0 ? <>{done}<span style={{ fontSize: u(12.5), color: '#B98287' }}>/{total}</span></> : <span className="hv-body" style={{ fontSize: u(12.5), color: '#B98287' }}>없음</span>}
+      <span className="tabular-nums" style={{ fontSize: u(15.5), lineHeight: 1, color: full ? 'var(--c-4E9A45,#4E9A45)' : INK }}>
+        {total > 0 || done > 0 ? <>{done}<span style={{ fontSize: u(12.5), color: 'var(--c-B98287,#B98287)' }}>/{total}</span></> : <span className="hv-body" style={{ fontSize: u(12.5), color: 'var(--c-B98287,#B98287)' }}>없음</span>}
       </span>
     </span>
   )
@@ -152,19 +152,19 @@ export function DailyCard({ today, onPress }) {
   const left = useUntilMidnight()
   const t = today || {}
   return (
-    <Slab label="데일리 챌린지" face="#F8CCCF" edge="#E2959C" base="#EDA9AF" radius={18} onPress={onPress} style={{ width: u(182), height: u(172) }}>
+    <Slab label="데일리 챌린지" face="var(--c-F8CCCF,#F8CCCF)" edge="var(--c-E2959C,#E2959C)" base="var(--c-EDA9AF,#EDA9AF)" radius={18} onPress={onPress} style={{ width: u(182), height: u(172) }}>
       <span className="flex h-full flex-col items-center" style={{ padding: `${u(11)} ${u(10)} ${u(11)}` }}>
         <span className="flex items-center justify-center self-stretch" style={{ gap: u(5) }}>
           <Img src={calendar} w={27} />
           <span className="whitespace-nowrap" style={{ fontSize: u(17.5), lineHeight: 1, color: INK, letterSpacing: '-0.02em' }}>데일리 챌린지</span>
         </span>
-        <span style={{ marginTop: u(9), fontSize: u(26), lineHeight: 1, ...outlined('#CF6F7A', 5.5), letterSpacing: '-0.01em' }}>
+        <span style={{ marginTop: u(9), fontSize: u(26), lineHeight: 1, ...outlined('var(--c-CF6F7A,#CF6F7A)', 5.5), letterSpacing: '-0.01em' }}>
           {now.getMonth() + 1}월 {now.getDate()}일
         </span>
         {/* 자정까지 남은 시간 — 날짜 바로 아래 */}
         <span className="flex items-center" style={{ marginTop: u(4), gap: u(3) }}>
           <Img src={alarm} w={14} />
-          <span className="tabular-nums" style={{ fontSize: u(12), lineHeight: 1, color: '#A45F64' }}>{left}</span>
+          <span className="tabular-nums" style={{ fontSize: u(12), lineHeight: 1, color: 'var(--c-A45F64,#A45F64)' }}>{left}</span>
         </span>
         <span className="mt-auto flex flex-col self-stretch" style={{ gap: u(5) }}>
           <DailyRow label="단어 학습" done={t.review_done ?? 0} total={t.review_due ?? 0} />
@@ -177,7 +177,7 @@ export function DailyCard({ today, onPress }) {
 
 export function StreakCard({ days, onPress }) {
   return (
-    <Slab label="연속 학습" face="#FDE29B" edge="#E8B665" base="#F2C46F" radius={16} onPress={onPress} style={{ width: u(163), height: u(76) }}>
+    <Slab label="연속 학습" face="var(--c-FDE29B,#FDE29B)" edge="var(--c-E8B665,#E8B665)" base="var(--c-F2C46F,#F2C46F)" radius={16} onPress={onPress} style={{ width: u(163), height: u(76) }}>
       <span className="relative flex h-full items-center" style={{ paddingLeft: u(14), gap: u(10) }}>
         <span className="relative" style={{ width: u(42), height: u(46) }}>
           <Img src={fireball} w={42} h={46} />
@@ -192,24 +192,24 @@ export function StreakCard({ days, onPress }) {
 
 const MiniBars = () => (
   <svg viewBox="0 0 12 12" aria-hidden style={{ width: u(11), height: u(11) }}>
-    <rect x="0.5" y="7" width="2.6" height="4.5" rx="0.8" fill="#fff" />
-    <rect x="4.7" y="4" width="2.6" height="7.5" rx="0.8" fill="#fff" />
-    <rect x="8.9" y="0.5" width="2.6" height="11" rx="0.8" fill="#fff" />
+    <rect x="0.5" y="7" width="2.6" height="4.5" rx="0.8" fill="var(--c-FFFFFF,#FFFFFF)" />
+    <rect x="4.7" y="4" width="2.6" height="7.5" rx="0.8" fill="var(--c-FFFFFF,#FFFFFF)" />
+    <rect x="8.9" y="0.5" width="2.6" height="11" rx="0.8" fill="var(--c-FFFFFF,#FFFFFF)" />
   </svg>
 )
 
 export function StatsCard({ weak, onPress }) {
   return (
-    <Slab label="보카 통계" face="#D8CDF7" edge="#A796D1" base="#B9A8E6" radius={16} onPress={onPress} style={{ width: u(163), height: u(88) }}>
+    <Slab label="보카 통계" face="var(--c-D8CDF7,#D8CDF7)" edge="var(--c-A796D1,#A796D1)" base="var(--c-B9A8E6,#B9A8E6)" radius={16} onPress={onPress} style={{ width: u(163), height: u(88) }}>
       <span className="flex h-full flex-col items-center" style={{ padding: `${u(9)} ${u(8)} ${u(9)}` }}>
         <span className="flex items-center" style={{ gap: u(4) }}>
           <Img src={chart} w={56} />
           <svg viewBox="0 0 12 10" aria-hidden style={{ width: u(12), height: u(10), marginTop: u(-10) }}>
-            <path d="M1.5 5.2 L4.6 8 L10.5 1.6" stroke="#5FBF86" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M1.5 5.2 L4.6 8 L10.5 1.6" stroke="var(--c-5FBF86,#5FBF86)" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           <span className="text-center" style={{ fontSize: u(18), lineHeight: 1.08, color: INK, marginLeft: u(6) }}>보카<br />통계</span>
         </span>
-        <span className="mt-auto flex items-center justify-center rounded-full" style={{ height: u(21), padding: `0 ${u(10)}`, gap: u(5), background: '#A58FD3' }}>
+        <span className="mt-auto flex items-center justify-center rounded-full" style={{ height: u(21), padding: `0 ${u(10)}`, gap: u(5), background: 'var(--c-A58FD3,#A58FD3)' }}>
           <MiniBars />
           <span style={{ fontSize: u(12.5), color: '#fff' }}>취약 단어 {weak}개</span>
         </span>
@@ -227,7 +227,7 @@ export function GiftBadge({ endsAt, onPress }) {
   return (
     <button type="button" aria-label="선물" {...handlers} className="flex select-none touch-manipulation flex-col items-center transition-transform duration-[80ms]" style={{ transform: pressed ? 'scale(.9)' : 'none' }}>
       <Img src={gift} w={42} />
-      <span className="whitespace-nowrap rounded-full" style={{ marginTop: u(4), padding: `${u(1)} ${u(6)}`, fontSize: u(10), lineHeight: 1.3, color: '#B5585E', background: '#FFF7F4', border: `${u(1.5)} solid #D9858B` }}>
+      <span className="whitespace-nowrap rounded-full" style={{ marginTop: u(4), padding: `${u(1)} ${u(6)}`, fontSize: u(10), lineHeight: 1.3, color: 'var(--c-B5585E,#B5585E)', background: 'var(--c-FFF7F4,#FFF7F4)', border: `${u(1.5)} solid var(--c-D9858B,#D9858B)` }}>
         {d}일 {h}시간
       </span>
     </button>
@@ -238,16 +238,16 @@ export function GiftBadge({ endsAt, onPress }) {
 export function BigButton({ label, icon, iconW = 40, tone, onPress, sparkle = false, fontSize = 26, off = false }) {
   // off: 아직 쓸 수 없는 버튼 — 회색 판 + 흐린 아이콘(눌리면 이유만 알려 준다)
   const T = off
-    ? { face: '#E6DDD1', edge: '#CDBFAD', base: '#D8CBBA', stroke: '#B3A497' }
+    ? { face: 'var(--c-E6DDD1,#E6DDD1)', edge: 'var(--c-CDBFAD,#CDBFAD)', base: 'var(--c-D8CBBA,#D8CBBA)', stroke: 'var(--c-B3A497,#B3A497)' }
     : {
-      orange: { face: '#FD9F76', edge: '#D17552', base: '#E98660', stroke: '#C9663F' },
-      mint: { face: '#A4E7DC', edge: '#86C5BA', base: '#8FD3C7', stroke: '#6AAEA3' },
+      orange: { face: 'var(--c-FD9F76,#FD9F76)', edge: 'var(--c-D17552,#D17552)', base: 'var(--c-E98660,#E98660)', stroke: 'var(--c-C9663F,#C9663F)' },
+      mint: { face: 'var(--c-A4E7DC,#A4E7DC)', edge: 'var(--c-86C5BA,#86C5BA)', base: 'var(--c-8FD3C7,#8FD3C7)', stroke: 'var(--c-6AAEA3,#6AAEA3)' },
     }[tone]
   return (
     <Slab label={label} face={T.face} edge={T.edge} base={T.base} depth={6} radius={20} onPress={onPress} style={{ width: u(283), height: u(66) }}>
       <span className="relative flex h-full items-center" style={{ paddingLeft: u(14) }}>
         <Img src={icon} w={iconW} style={off ? { filter: 'grayscale(1)', opacity: 0.45 } : undefined} />
-        <span className="flex-1 text-center" style={{ fontSize: u(fontSize), lineHeight: 1, paddingRight: u(iconW * 0.55), ...(off ? { color: '#FBF7F1', WebkitTextStroke: `${u(5)} ${T.stroke}`, paintOrder: 'stroke fill' } : outlined(T.stroke, 5)) }}>{label}</span>
+        <span className="flex-1 text-center" style={{ fontSize: u(fontSize), lineHeight: 1, paddingRight: u(iconW * 0.55), ...(off ? { color: 'var(--c-FBF7F1,#FBF7F1)', WebkitTextStroke: `${u(5)} ${T.stroke}`, paintOrder: 'stroke fill' } : outlined(T.stroke, 5)) }}>{label}</span>
         {sparkle && <Sparkle size={22} color="rgba(255,255,255,.75)" style={{ right: u(12), top: '50%', marginTop: u(-11) }} />}
       </span>
     </Slab>

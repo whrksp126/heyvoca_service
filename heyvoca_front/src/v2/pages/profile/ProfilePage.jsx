@@ -15,13 +15,13 @@ import icEdit from '../../assets/hv/profile/ic_edit@2x.webp'
 
 const badgeUrls = import.meta.glob('../../assets/hv/profile/badge_*@2x.webp', { eager: true, query: '?url', import: 'default' })
 const badgeSrc = (c) => badgeUrls[`../../assets/hv/profile/badge_${c}@2x.webp`]
-const RIBBON = { red: '#C9504D', purple: '#8E5CC4', orange: '#D57728', blue: '#3F86C4', yellow: '#C79A1C', green: '#5A9A3A' }
+const RIBBON = { red: 'var(--c-C9504D,#C9504D)', purple: 'var(--c-8E5CC4,#8E5CC4)', orange: 'var(--c-D57728,#D57728)', blue: 'var(--c-3F86C4,#3F86C4)', yellow: 'var(--c-C79A1C,#C79A1C)', green: 'var(--c-5A9A3A,#5A9A3A)' }
 
-const CARD = '#FFFBF0'
-const EDGE = '#CDB89C'
-const BASE = '#EEDDC2'
-const SUB = '#8C7466'
-const TITLE = '#8A7566'
+const CARD = 'var(--c-FFFBF0,#FFFBF0)'
+const EDGE = 'var(--c-CDB89C,#CDB89C)'
+const BASE = 'var(--c-EEDDC2,#EEDDC2)'
+const SUB = 'var(--c-8C7466,#8C7466)'
+const TITLE = 'var(--c-8A7566,#8A7566)'
 
 const Img = ({ src, w, style, className = '' }) => (
   <img src={src} alt="" draggable={false} className={`pointer-events-none select-none object-contain ${className}`} style={{ width: u(w), ...style }} />
@@ -36,7 +36,7 @@ function Panel({ children, style }) {
   )
 }
 
-const Chevron = ({ color = '#A8968A' }) => (
+const Chevron = ({ color = 'var(--c-A8968A,#A8968A)' }) => (
   <svg viewBox="0 0 10 16" aria-hidden style={{ width: u(7), height: u(11) }}>
     <path d="M2 2 L8 8 L2 14" stroke={color} strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
@@ -46,7 +46,7 @@ function LinkBtn({ children, onPress }) {
   const { pressed, handlers } = usePress(onPress, { minMs: 60 })
   return (
     <button type="button" {...handlers} className="flex items-center select-none" style={{ gap: u(4), opacity: pressed ? 0.6 : 1 }}>
-      <span className="hv-body" style={{ fontSize: u(14), color: '#7A6253' }}>{children}</span><Chevron />
+      <span className="hv-body" style={{ fontSize: u(14), color: 'var(--c-7A6253,#7A6253)' }}>{children}</span><Chevron />
     </button>
   )
 }
@@ -57,7 +57,7 @@ const statSrc = (k) => statUrls[`../../assets/hv/profile/st_${k}@2x.webp`]
 
 function StatTile({ icon, title, value, unit, sub }) {
   return (
-    <div className="flex min-w-0 flex-col justify-center" style={{ height: u(60), padding: `0 ${u(9)}`, borderRadius: u(12), background: '#FFFFFF', boxShadow: `0 0 0 ${u(1)} #EFE5D6` }}>
+    <div className="flex min-w-0 flex-col justify-center" style={{ height: u(60), padding: `0 ${u(9)}`, borderRadius: u(12), background: 'var(--c-FFFFFF,#FFFFFF)', boxShadow: `0 0 0 ${u(1)} var(--c-EFE5D6,#EFE5D6)` }}>
       <span className="flex items-center" style={{ gap: u(4) }}>
         <Img src={statSrc(icon)} w={16} className="shrink-0" style={{ height: u(16) }} />
         <span className="hv-body truncate" style={{ fontSize: u(12.5), lineHeight: 1.2, color: TITLE }}>{title}</span>
@@ -81,9 +81,9 @@ function Badge({ item, onPress }) {
       style={{ width: u(108), transform: pressed ? 'scale(.93)' : 'none' }}>
       <span className="relative" style={{ width: u(72), filter: locked ? 'grayscale(1) opacity(.45)' : 'none' }}>
         <Img src={badgeSrc(item.badge)} w={72} />
-        {!locked && <span className="absolute inset-x-0 text-center" style={{ bottom: '9%', fontSize: u(11.5), lineHeight: 1, ...outlined(RIBBON[item.badge] || '#B07040', 3) }}>Lv.{item.lv}</span>}
+        {!locked && <span className="absolute inset-x-0 text-center" style={{ bottom: '9%', fontSize: u(11.5), lineHeight: 1, ...outlined(RIBBON[item.badge] || 'var(--c-B07040,#B07040)', 3) }}>Lv.{item.lv}</span>}
       </span>
-      <span style={{ marginTop: u(3), fontSize: u(15), color: locked ? '#A8968A' : INK }}>{item.name}{!locked && ` Lv.${item.lv}`}</span>
+      <span style={{ marginTop: u(3), fontSize: u(15), color: locked ? 'var(--c-A8968A,#A8968A)' : INK }}>{item.name}{!locked && ` Lv.${item.lv}`}</span>
       <span className="hv-body truncate" style={{ maxWidth: '100%', fontSize: u(11), color: SUB }}>{achDesc(item)}</span>
     </button>
   )
@@ -102,13 +102,13 @@ function MottoField({ value, onSave }) {
     if (t !== (value || '')) onSave(t)
   }
   return (
-    <label className="flex items-center" style={{ height: u(32), padding: `0 ${u(9)} 0 ${u(11)}`, gap: u(6), borderRadius: u(9), background: '#FFFFFF',
-      border: `${u(1.5)} solid ${focus ? '#F2B866' : '#E6D8C2'}`, boxShadow: `inset 0 ${u(1.5)} 0 rgba(120,90,60,.06)` }}>
+    <label className="flex items-center" style={{ height: u(32), padding: `0 ${u(9)} 0 ${u(11)}`, gap: u(6), borderRadius: u(9), background: 'var(--c-FFFFFF,#FFFFFF)',
+      border: `${u(1.5)} solid ${focus ? 'var(--c-F2B866,#F2B866)' : 'var(--c-E6D8C2,#E6D8C2)'}`, boxShadow: `inset 0 ${u(1.5)} 0 rgba(120,90,60,.06)` }}>
       <input value={shown} maxLength={30} onChange={(e) => setText(e.target.value)} onFocus={() => setFocus(true)} onBlur={done}
         onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} placeholder="한마디를 적어 보세요" aria-label="한마디"
-        className="hv-body min-w-0 flex-1 bg-transparent outline-none placeholder:text-[#BBA88F]" style={{ fontSize: u(13), color: '#5B4338' }} />
+        className="hv-body min-w-0 flex-1 bg-transparent outline-none placeholder:text-[var(--c-BBA88F,#BBA88F)]" style={{ fontSize: u(13), color: 'var(--c-5B4338,#5B4338)' }} />
       <svg viewBox="0 0 24 24" aria-hidden className="shrink-0" style={{ width: u(13), height: u(13), opacity: focus ? 0 : 0.7 }}>
-        <path d="M4 20 L4.8 15.6 L15.5 4.9 a2.2 2.2 0 0 1 3.1 0 l0.5 0.5 a2.2 2.2 0 0 1 0 3.1 L8.4 19.2 Z M13.5 6.9 L17.1 10.5" stroke="#B49C86" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M4 20 L4.8 15.6 L15.5 4.9 a2.2 2.2 0 0 1 3.1 0 l0.5 0.5 a2.2 2.2 0 0 1 0 3.1 L8.4 19.2 Z M13.5 6.9 L17.1 10.5" stroke="var(--c-B49C86,#B49C86)" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     </label>
   )
@@ -135,11 +135,11 @@ function NicknameSheet({ value, close }) {
   return (
     <SheetFrame title="닉네임 바꾸기" close={close}
       footer={(
-        <Slab label="바꾸기" face={ok ? '#FD9F76' : '#EAE1D5'} edge={ok ? '#D17552' : '#D3C5B3'} base={ok ? '#E98660' : '#DDD0BF'} depth={ok ? 5 : 3} radius={16} onPress={ok ? save : undefined} style={{ width: '100%', height: u(54) }}>
-          <span className="flex h-full items-center justify-center" style={{ fontSize: u(20), ...(ok ? outlined('#C9663F', 4) : { color: '#B3A497' }) }}>바꾸기</span>
+        <Slab label="바꾸기" face={ok ? 'var(--c-FD9F76,#FD9F76)' : 'var(--c-EAE1D5,#EAE1D5)'} edge={ok ? 'var(--c-D17552,#D17552)' : 'var(--c-D3C5B3,#D3C5B3)'} base={ok ? 'var(--c-E98660,#E98660)' : 'var(--c-DDD0BF,#DDD0BF)'} depth={ok ? 5 : 3} radius={16} onPress={ok ? save : undefined} style={{ width: '100%', height: u(54) }}>
+          <span className="flex h-full items-center justify-center" style={{ fontSize: u(20), ...(ok ? outlined('var(--c-C9663F,#C9663F)', 4) : { color: 'var(--c-B3A497,#B3A497)' }) }}>바꾸기</span>
         </Slab>
       )}>
-      <label className="flex items-center" style={{ marginTop: u(4), height: u(52), padding: `0 ${u(14)}`, borderRadius: u(14), background: '#fff', border: `${u(2)} solid #F2B866` }}>
+      <label className="flex items-center" style={{ marginTop: u(4), height: u(52), padding: `0 ${u(14)}`, borderRadius: u(14), background: 'var(--c-FFFFFF,#FFFFFF)', border: `${u(2)} solid var(--c-F2B866,#F2B866)` }}>
         <input autoFocus value={text} maxLength={12} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') save() }}
           aria-label="닉네임" placeholder="닉네임" className="min-w-0 flex-1 bg-transparent font-hv outline-none" style={{ fontSize: u(19), color: INK }} />
         <span className="hv-body shrink-0" style={{ fontSize: u(12.5), color: SUB }}>{t.length} / 12</span>
@@ -203,7 +203,7 @@ export default function ProfilePage({ close }) {
               <button type="button" aria-label="닉네임 바꾸기" onClick={openNickname} className="flex min-w-0 items-center text-left" style={{ marginTop: u(9), gap: u(5) }}>
                 <span className="truncate" style={{ fontSize: u(22), lineHeight: 1.2 }}>{user.nickname || ' '}</span>
                 <svg viewBox="0 0 24 24" aria-hidden className="shrink-0" style={{ width: u(13), height: u(13), opacity: 0.6 }}>
-                  <path d="M4 20 L4.8 15.6 L15.5 4.9 a2.2 2.2 0 0 1 3.1 0 l0.5 0.5 a2.2 2.2 0 0 1 0 3.1 L8.4 19.2 Z M13.5 6.9 L17.1 10.5" stroke="#B49C86" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M4 20 L4.8 15.6 L15.5 4.9 a2.2 2.2 0 0 1 3.1 0 l0.5 0.5 a2.2 2.2 0 0 1 0 3.1 L8.4 19.2 Z M13.5 6.9 L17.1 10.5" stroke="var(--c-B49C86,#B49C86)" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </button>
               <span className="flex items-center" style={{ gap: u(4), marginTop: u(4) }}>
@@ -212,7 +212,7 @@ export default function ProfilePage({ close }) {
               </span>
             </div>
           </div>
-          <div className="grid grid-cols-3" style={{ gap: u(7), padding: `${u(11)} ${u(11)} ${u(12)}`, background: '#F7EFE0', borderTop: `${u(1.5)} solid #EDE2CF` }}>
+          <div className="grid grid-cols-3" style={{ gap: u(7), padding: `${u(11)} ${u(11)} ${u(12)}`, background: 'var(--c-F7EFE0,#F7EFE0)', borderTop: `${u(1.5)} solid var(--c-EDE2CF,#EDE2CF)` }}>
             {stats.map((s) => <StatTile key={s.icon} {...s} />)}
           </div>
         </Panel>

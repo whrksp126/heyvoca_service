@@ -8,15 +8,15 @@ import gemImg from '../../assets/hv/icons/gem@2x.webp'
 
 const badgeUrls = import.meta.glob('../../assets/hv/profile/badge_*@2x.webp', { eager: true, query: '?url', import: 'default' })
 const badgeSrc = (c) => badgeUrls[`../../assets/hv/profile/badge_${c}@2x.webp`]
-const RIBBON = { red: '#C9504D', purple: '#8E5CC4', orange: '#D57728', blue: '#3F86C4', yellow: '#C79A1C', green: '#5A9A3A' }
-const SUB = '#8C7466'
-const LINE = '#E6DCC9'
+const RIBBON = { red: 'var(--c-C9504D,#C9504D)', purple: 'var(--c-8E5CC4,#8E5CC4)', orange: 'var(--c-D57728,#D57728)', blue: 'var(--c-3F86C4,#3F86C4)', yellow: 'var(--c-C79A1C,#C79A1C)', green: 'var(--c-5A9A3A,#5A9A3A)' }
+const SUB = 'var(--c-8C7466,#8C7466)'
+const LINE = 'var(--c-E6DCC9,#E6DCC9)'
 
 /** 한 업적의 레벨표 — 이룬 단계는 체크, 다음 목표는 강조 */
 function Table({ item, rows, focus }) {
   const ref = useRef(null)
   useEffect(() => { if (focus) ref.current?.scrollIntoView({ block: 'start' }) }, [focus])
-  const tone = RIBBON[item.badge] || '#B07040'
+  const tone = RIBBON[item.badge] || 'var(--c-B07040,#B07040)'
   return (
     <section ref={ref} style={{ paddingTop: u(14), scrollMarginTop: u(4) }}>
       <div className="flex items-center" style={{ gap: u(10) }}>
@@ -27,18 +27,18 @@ function Table({ item, rows, focus }) {
         </div>
         <span className="shrink-0" style={{ fontSize: u(15), ...outlined(tone, 3.5) }}>{Math.min(item.lv, rows.length)} / {rows.length}</span>
       </div>
-      <div className="overflow-hidden" style={{ marginTop: u(10), borderRadius: u(14), background: '#FFFDF8', border: `${u(1.5)} solid #E6D8C2` }}>
+      <div className="overflow-hidden" style={{ marginTop: u(10), borderRadius: u(14), background: 'var(--c-FFFDF8,#FFFDF8)', border: `${u(1.5)} solid var(--c-E6D8C2,#E6D8C2)` }}>
         {rows.map((r, i) => {
           const done = r.level <= item.lv
           const next = r.level === item.lv + 1
           return (
-            <div key={r.level} className="flex items-center" style={{ gap: u(10), padding: `${u(10)} ${u(12)}`, background: next ? '#FFF3DE' : 'transparent', borderBottom: i === rows.length - 1 ? 'none' : `${u(1.2)} solid ${LINE}` }}>
-              <span className="flex shrink-0 items-center justify-center rounded-full" style={{ width: u(26), height: u(26), background: done ? tone : next ? '#fff' : '#F1E8DA', border: `${u(1.5)} solid ${done ? tone : next ? tone : '#E2D4BE'}`, fontSize: u(11.5), color: done ? '#fff' : next ? tone : '#A8968A' }}>
+            <div key={r.level} className="flex items-center" style={{ gap: u(10), padding: `${u(10)} ${u(12)}`, background: next ? 'var(--c-FFF3DE,#FFF3DE)' : 'transparent', borderBottom: i === rows.length - 1 ? 'none' : `${u(1.2)} solid ${LINE}` }}>
+              <span className="flex shrink-0 items-center justify-center rounded-full" style={{ width: u(26), height: u(26), background: done ? tone : next ? 'var(--c-FFFFFF,#FFFFFF)' : 'var(--c-F1E8DA,#F1E8DA)', border: `${u(1.5)} solid ${done ? tone : next ? tone : 'var(--c-E2D4BE,#E2D4BE)'}`, fontSize: u(11.5), color: done ? '#fff' : next ? tone : 'var(--c-A8968A,#A8968A)' }}>
                 {done ? (
-                  <svg viewBox="0 0 16 16" aria-hidden style={{ width: u(13), height: u(13) }}><path d="M3 8.5 L6.5 12 L13 4.5" stroke="#fff" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  <svg viewBox="0 0 16 16" aria-hidden style={{ width: u(13), height: u(13) }}><path d="M3 8.5 L6.5 12 L13 4.5" stroke="var(--c-FFFFFF,#FFFFFF)" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 ) : r.level}
               </span>
-              <span className="hv-body min-w-0 flex-1" style={{ fontSize: u(14.5), color: done ? '#9C8574' : INK, textDecoration: done ? 'line-through' : 'none', fontWeight: next ? 700 : 500 }}>{r.goal}</span>
+              <span className="hv-body min-w-0 flex-1" style={{ fontSize: u(14.5), color: done ? 'var(--c-9C8574,#9C8574)' : INK, textDecoration: done ? 'line-through' : 'none', fontWeight: next ? 700 : 500 }}>{r.goal}</span>
               {r.reward > 0 && (
                 <span className="flex shrink-0 items-center" style={{ gap: u(3), opacity: done ? 0.5 : 1 }}>
                   <img src={gemImg} alt="" style={{ width: u(16) }} />

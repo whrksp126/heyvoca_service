@@ -17,7 +17,7 @@ export function BackButton({ onClick }) {
 function Leaf({ className }) {
   return (
     <svg viewBox="0 0 16 12" className={`absolute h-3 w-4 ${className}`} aria-hidden>
-      <path d="M1 11C2 3 8 0 15 1c0 7-6 11-14 10z" fill="#7CCB7E" stroke="#3F8F55" strokeWidth="1.5" strokeLinejoin="round" />
+      <path d="M1 11C2 3 8 0 15 1c0 7-6 11-14 10z" fill="var(--c-7CCB7E,#7CCB7E)" stroke="var(--c-3F8F55,#3F8F55)" strokeWidth="1.5" strokeLinejoin="round" />
     </svg>
   )
 }
@@ -28,8 +28,8 @@ export function VineBar({ done, total, label }) {
   return (
     <div className="relative min-w-0 flex-1 pt-6" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label={label}>
       <div className="relative mr-4">
-        <div className="relative h-5 overflow-hidden rounded-full border-2 border-[#A9D9AE] bg-white">
-          <motion.div className="h-full rounded-full bg-[#8FD694] shadow-[inset_0_3px_0_rgba(255,255,255,.45)]" initial={false}
+        <div className="relative h-5 overflow-hidden rounded-full border-2 border-[var(--c-A9D9AE,#A9D9AE)] bg-white">
+          <motion.div className="h-full rounded-full bg-[var(--c-8FD694,#8FD694)] shadow-[inset_0_3px_0_rgba(255,255,255,.45)]" initial={false}
             animate={{ width: `${pct}%` }} transition={{ duration: 0.3, ease: 'easeOut' }} />
           <span className="absolute inset-0 text-center font-hv text-[13px] leading-4 text-hv-ink">{label}</span>
         </div>
@@ -58,8 +58,8 @@ export function Instruction({ icon = 'sprout', children }) {
 function SpeakerArt() {
   return (
     <svg viewBox="0 0 32 32" className="h-7 w-7" aria-hidden>
-      <path d="M4 12h5l8-7v22l-8-7H4z" fill="#FF88DC" stroke="#6B3F55" strokeWidth="2.5" strokeLinejoin="round" />
-      <path d="M22 11c3 3 3 7 0 10M25.500 7c5 5 5 13 0 18" fill="none" stroke="#6B3F55" strokeWidth="2.5" strokeLinecap="round" />
+      <path d="M4 12h5l8-7v22l-8-7H4z" fill="var(--c-FF88DC,#FF88DC)" stroke="var(--c-6B3F55,#6B3F55)" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M22 11c3 3 3 7 0 10M25.500 7c5 5 5 13 0 18" fill="none" stroke="var(--c-6B3F55,#6B3F55)" strokeWidth="2.5" strokeLinecap="round" />
     </svg>
   )
 }
@@ -118,7 +118,7 @@ export function MeetCard({ prompt, onSpeak }) {
   const ex = prompt.example
   return (
     <div className={`${PAPER} flex flex-col items-center py-6`}>
-      <span className="absolute -top-3 rounded-full border-2 border-white bg-[#4FAE5D] px-3 py-1 font-hv text-[13px] leading-none text-white">새 씨앗</span>
+      <span className="absolute -top-3 rounded-full border-2 border-white bg-[var(--c-4FAE5D,#4FAE5D)] px-3 py-1 font-hv text-[13px] leading-none text-white">새 씨앗</span>
       <p className={`max-w-full break-words font-hv leading-tight text-hv-ink ${wordSize(prompt.word)}`}>{prompt.word}</p>
       <Reading prompt={prompt} />
       <div className="mt-3"><SpeakerButton onClick={onSpeak} /></div>
@@ -138,8 +138,8 @@ export function MeetCard({ prompt, onSpeak }) {
 const TILE = {
   idle: '[--face:var(--hv-soft-hi)] [--edge:var(--hv-soft-edge)] text-hv-ink',
   picked: '[--face:var(--hv-pink-card)] [--edge:var(--hv-pink-edge)] text-hv-ink',
-  correct: '[--face:var(--hv-mint-card)] [--edge:var(--hv-good)] text-[#1F6B48]',
-  wrong: '[--face:#FFD9D3] [--edge:var(--hv-bad)] text-[#A33627]',
+  correct: '[--face:var(--hv-mint-card)] [--edge:var(--hv-good)] text-[var(--c-1F6B48,#1F6B48)]',
+  wrong: '[--face:var(--c-FFD9D3,#FFD9D3)] [--edge:var(--hv-bad)] text-[var(--c-A33627,#A33627)]',
   dim: '[--face:var(--hv-soft-hi)] [--edge:var(--hv-soft-edge)] text-hv-ink-3',
 }
 
@@ -163,11 +163,11 @@ export function ResultBand({ result, nextLabel, onNext }) {
   const ok = result.correct
   return (
     <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.16 }}
-      className={`rounded-t-[24px] border-2 border-b-0 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 ${ok ? 'border-hv-good bg-[#EAF9F1]' : 'border-hv-bad bg-[#FFF0ED]'}`}>
+      className={`rounded-t-[24px] border-2 border-b-0 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 ${ok ? 'border-hv-good bg-[var(--c-EAF9F1,#EAF9F1)]' : 'border-hv-bad bg-[var(--c-FFF0ED,#FFF0ED)]'}`}>
       <div className="flex items-center gap-3">
         <HvArt group="hey_b" name={ok ? 'cheer' : 'pout'} className="h-[76px] w-[76px] shrink-0 !bg-transparent" />
         <div className="min-w-0 flex-1" aria-live="polite">
-          <p className={`font-hv text-[22px] leading-tight ${ok ? 'text-[#1F7A52]' : 'text-[#B5402F]'}`}>{ok ? '정답이에요!' : '아쉬워요!'}</p>
+          <p className={`font-hv text-[22px] leading-tight ${ok ? 'text-[var(--c-1F7A52,#1F7A52)]' : 'text-[var(--c-B5402F,#B5402F)]'}`}>{ok ? '정답이에요!' : '아쉬워요!'}</p>
           <p className="mt-1 break-keep text-[16px] leading-snug text-hv-ink [overflow-wrap:anywhere]">{result.word} : {result.meaning}</p>
         </div>
       </div>

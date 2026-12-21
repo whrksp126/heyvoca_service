@@ -16,10 +16,10 @@ import { useBackHandler } from '../../lib/back'
 
 const CAT_COVER = { daily: 'bk_daily', exam: 'bk_exam', biz: 'bk_biz', theme: 'bk_theme' }
 
-const EDGE = '#CDB89C'
-const BASE = '#EEDDC2'
-const SUB = '#8C7466'
-const LINE = '#EFE5D6'
+const EDGE = 'var(--c-CDB89C,#CDB89C)'
+const BASE = 'var(--c-EEDDC2,#EEDDC2)'
+const SUB = 'var(--c-8C7466,#8C7466)'
+const LINE = 'var(--c-EFE5D6,#EFE5D6)'
 
 const Img = ({ src, w, style, className = '' }) => (
   <img src={src} alt="" draggable={false} className={`pointer-events-none select-none object-contain ${className}`} style={{ width: u(w), ...style }} />
@@ -29,7 +29,7 @@ function Panel({ children, style }) {
   return (
     <div className="relative" style={{ paddingBottom: u(4), ...style }}>
       <div aria-hidden className="absolute inset-x-0 bottom-0" style={{ top: u(4), borderRadius: u(18), background: BASE, border: `${u(2)} solid ${EDGE}` }} />
-      <div className="relative overflow-hidden" style={{ borderRadius: u(18), background: '#FFFBF0', border: `${u(2)} solid ${EDGE}` }}>{children}</div>
+      <div className="relative overflow-hidden" style={{ borderRadius: u(18), background: 'var(--c-FFFBF0,#FFFBF0)', border: `${u(2)} solid ${EDGE}` }}>{children}</div>
     </div>
   )
 }
@@ -38,8 +38,8 @@ function Chip({ active, children, onPress }) {
   const { pressed, handlers } = usePress(onPress, { minMs: 60 })
   return (
     <button type="button" {...handlers} className="shrink-0 select-none touch-manipulation rounded-full transition-transform duration-[80ms]"
-      style={{ height: u(30), padding: `0 ${u(12)}`, background: active ? '#7A5240' : '#FFFDF8', border: `${u(1.5)} solid ${active ? '#7A5240' : '#E2CFB2'}`, transform: pressed ? 'scale(.94)' : 'none' }}>
-      <span className="hv-body" style={{ fontSize: u(13), fontWeight: active ? 700 : 500, color: active ? '#fff' : '#5B4338' }}>{children}</span>
+      style={{ height: u(30), padding: `0 ${u(12)}`, background: active ? 'var(--c-7A5240,#7A5240)' : 'var(--c-FFFDF8,#FFFDF8)', border: `${u(1.5)} solid ${active ? 'var(--c-7A5240,#7A5240)' : 'var(--c-E2CFB2,#E2CFB2)'}`, transform: pressed ? 'scale(.94)' : 'none' }}>
+      <span className="hv-body" style={{ fontSize: u(13), fontWeight: active ? 700 : 500, color: active ? '#fff' : 'var(--c-5B4338,#5B4338)' }}>{children}</span>
     </button>
   )
 }
@@ -52,14 +52,14 @@ function Tag({ tone, children, icon }) {
   )
 }
 
-const OWNED = ['#E9F5E4', '#B9DAAE', '#4E8A3E']
+const OWNED = ['var(--c-E9F5E4,#E9F5E4)', 'var(--c-B9DAAE,#B9DAAE)', 'var(--c-4E8A3E,#4E8A3E)']
 
 function WordRow({ w, last, right, dim }) {
   return (
     <div className="relative flex items-center" style={{ minHeight: u(50), padding: `${u(7)} ${u(14)} ${u(7)} ${u(16)}`, gap: u(10) }}>
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate" style={{ fontSize: u(16.5), lineHeight: 1.2, color: dim ? '#9C8A7C' : INK }}>{w.word}</span>
-        <span className="hv-body truncate" style={{ marginTop: u(2), fontSize: u(12.5), color: dim ? '#B3A497' : '#6E5A4E' }}>{w.meaning}</span>
+        <span className="truncate" style={{ fontSize: u(16.5), lineHeight: 1.2, color: dim ? 'var(--c-9C8A7C,#9C8A7C)' : INK }}>{w.word}</span>
+        <span className="hv-body truncate" style={{ marginTop: u(2), fontSize: u(12.5), color: dim ? 'var(--c-B3A497,#B3A497)' : 'var(--c-6E5A4E,#6E5A4E)' }}>{w.meaning}</span>
       </div>
       {right}
       {!last && <span aria-hidden className="absolute bottom-0" style={{ left: u(16), right: u(14), height: u(1.2), background: LINE }} />}
@@ -71,7 +71,7 @@ const Stars = ({ n }) => (
   <span className="flex" style={{ gap: u(1.5) }} aria-label={`난이도 ${n}`}>
     {[1, 2, 3, 4, 5].map((i) => (
       <svg key={i} viewBox="0 0 24 24" aria-hidden style={{ width: u(13), height: u(13) }}>
-        <path d="M12 2.8 L14.7 8.6 L21 9.3 L16.3 13.6 L17.6 19.9 L12 16.7 L6.4 19.9 L7.7 13.6 L3 9.3 L9.3 8.6 Z" fill={i <= n ? '#F2A33A' : 'none'} stroke={i <= n ? '#D98A26' : '#D9C9B5'} strokeWidth="1.8" strokeLinejoin="round" />
+        <path d="M12 2.8 L14.7 8.6 L21 9.3 L16.3 13.6 L17.6 19.9 L12 16.7 L6.4 19.9 L7.7 13.6 L3 9.3 L9.3 8.6 Z" fill={i <= n ? 'var(--c-F2A33A,#F2A33A)' : 'none'} stroke={i <= n ? 'var(--c-D98A26,#D98A26)' : 'var(--c-D9C9B5,#D9C9B5)'} strokeWidth="1.8" strokeLinejoin="round" />
       </svg>
     ))}
   </span>
@@ -83,7 +83,7 @@ function SheetRow({ label, sub, onPress, danger }) {
     <button type="button" {...handlers} className="flex w-full select-none items-center text-left"
       style={{ minHeight: u(58), padding: `0 ${u(6)}`, borderBottom: `${u(1.2)} solid ${LINE}`, background: pressed ? 'rgba(180,150,110,.1)' : 'transparent' }}>
       <span className="flex flex-1 flex-col">
-        <span style={{ fontSize: u(16.5), color: danger ? '#C4503F' : INK }}>{label}</span>
+        <span style={{ fontSize: u(16.5), color: danger ? 'var(--c-C4503F,#C4503F)' : INK }}>{label}</span>
         {sub && <span className="hv-body" style={{ marginTop: u(2), fontSize: u(12.5), color: SUB }}>{sub}</span>}
       </span>
     </button>
@@ -104,23 +104,23 @@ function BookSettingsSheet({ book, close, onDeleted }) {
     try { await fn(); ov.toast(msg); close(); return true } catch (e) { ov.toast(e?.message || '처리하지 못했어요'); setBusy(false); return false }
   }
   const btn = (label, on, onPress, tone = 'orange') => {
-    const T = !on ? ['#EAE1D5', '#D3C5B3', '#DDD0BF', null] : tone === 'red' ? ['#F08A7E', '#C95E52', '#DB7266', '#B9554A'] : ['#FD9F76', '#D17552', '#E98660', '#C9663F']
+    const T = !on ? ['var(--c-EAE1D5,#EAE1D5)', 'var(--c-D3C5B3,#D3C5B3)', 'var(--c-DDD0BF,#DDD0BF)', null] : tone === 'red' ? ['var(--c-F08A7E,#F08A7E)', 'var(--c-C95E52,#C95E52)', 'var(--c-DB7266,#DB7266)', 'var(--c-B9554A,#B9554A)'] : ['var(--c-FD9F76,#FD9F76)', 'var(--c-D17552,#D17552)', 'var(--c-E98660,#E98660)', 'var(--c-C9663F,#C9663F)']
     return (
       <Slab label={label} face={T[0]} edge={T[1]} base={T[2]} depth={on ? 5 : 3} radius={16} onPress={on ? onPress : undefined} style={{ flex: 1, height: u(52) }}>
-        <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...(on ? outlined(T[3], 4) : { color: '#B3A497' }) }}>{label}</span>
+        <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...(on ? outlined(T[3], 4) : { color: 'var(--c-B3A497,#B3A497)' }) }}>{label}</span>
       </Slab>
     )
   }
   const cancel = (
-    <Slab label="취소" face="#FFFDF8" edge="#D6C2A4" base="#E6D5BA" depth={5} radius={16} onPress={() => setStep('menu')} style={{ width: u(110), height: u(52) }}>
-      <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: '#7A6253' }}>취소</span>
+    <Slab label="취소" face="var(--c-FFFDF8,#FFFDF8)" edge="var(--c-D6C2A4,#D6C2A4)" base="var(--c-E6D5BA,#E6D5BA)" depth={5} radius={16} onPress={() => setStep('menu')} style={{ width: u(110), height: u(52) }}>
+      <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: 'var(--c-7A6253,#7A6253)' }}>취소</span>
     </Slab>
   )
   if (step === 'rename') {
     const ok = t.length > 0 && t !== book.title
     return (
       <SheetFrame title="이름 바꾸기" close={close} footer={<div className="flex" style={{ gap: u(10) }}>{cancel}{btn('바꾸기', ok, () => run(() => renameBook(book.id, t), '이름을 바꿨어요'))}</div>}>
-        <label className="flex items-center" style={{ marginTop: u(4), height: u(52), padding: `0 ${u(14)}`, borderRadius: u(14), background: '#fff', border: `${u(2)} solid #F2B866` }}>
+        <label className="flex items-center" style={{ marginTop: u(4), height: u(52), padding: `0 ${u(14)}`, borderRadius: u(14), background: 'var(--c-FFFFFF,#FFFFFF)', border: `${u(2)} solid var(--c-F2B866,#F2B866)` }}>
           <input autoFocus value={name} maxLength={36} onChange={(e) => setName(e.target.value)} aria-label="단어장 이름"
             className="min-w-0 flex-1 bg-transparent font-hv outline-none" style={{ fontSize: u(18), color: INK }} />
           <span className="hv-body shrink-0" style={{ fontSize: u(12.5), color: SUB }}>{t.length} / 36</span>
@@ -228,7 +228,7 @@ export default function BookWordsPage({ source, id, close }) {
           </div>}
 
           {/* 단어 목록 */}
-          <div className="overflow-hidden" style={{ marginTop: u(10), borderRadius: u(16), background: '#FFFDF8', border: `${u(1.5)} solid #E6D8C2` }}>
+          <div className="overflow-hidden" style={{ marginTop: u(10), borderRadius: u(16), background: 'var(--c-FFFDF8,#FFFDF8)', border: `${u(1.5)} solid var(--c-E6D8C2,#E6D8C2)` }}>
             {!d && <div className="hv-body text-center" style={{ padding: u(24), fontSize: u(13.5), color: SUB }}>불러오는 중…</div>}
             {d && shown.length === 0 && <div className="hv-body text-center" style={{ padding: u(24), fontSize: u(13.5), color: SUB }}>{source === 'mine' && words.length === 0 ? '아직 담은 단어가 없어요. 사전에서 단어를 담아 보세요!' : '해당하는 단어가 없어요'}</div>}
             {shown.map((w, i) => (
@@ -246,10 +246,10 @@ export default function BookWordsPage({ source, id, close }) {
       {source === 'shop' && d && (
         <div className="relative flex shrink-0 justify-center" style={{ padding: `${u(10)} 0 calc(env(safe-area-inset-bottom) + ${u(18)})`, background: 'linear-gradient(to bottom, rgba(var(--hv-page-rgb),0), var(--hv-page) 30%)' }}>
           {d.bought ? (
-            <div className="flex items-center justify-center" style={{ width: u(343), height: u(56), borderRadius: u(18), background: '#E6EFE9', border: `${u(2)} solid #C6DACD`, fontSize: u(18), color: '#7C9A88' }}>내 단어장에 있어요</div>
+            <div className="flex items-center justify-center" style={{ width: u(343), height: u(56), borderRadius: u(18), background: 'var(--c-E6EFE9,#E6EFE9)', border: `${u(2)} solid var(--c-C6DACD,#C6DACD)`, fontSize: u(18), color: 'var(--c-7C9A88,#7C9A88)' }}>내 단어장에 있어요</div>
           ) : (
-            <Slab label="구매하기" face="#FDB660" edge="#D98C34" base="#E9A04B" depth={6} radius={18} onPress={buy} style={{ width: u(343), height: u(60) }}>
-              <span className="flex h-full items-center justify-center" style={{ gap: u(8), fontSize: u(21), ...outlined('#C77B26', 5) }}>
+            <Slab label="구매하기" face="var(--c-FDB660,#FDB660)" edge="var(--c-D98C34,#D98C34)" base="var(--c-E9A04B,#E9A04B)" depth={6} radius={18} onPress={buy} style={{ width: u(343), height: u(60) }}>
+              <span className="flex h-full items-center justify-center" style={{ gap: u(8), fontSize: u(21), ...outlined('var(--c-C77B26,#C77B26)', 5) }}>
                 <span className="flex items-center" style={{ gap: u(3) }}><Img src={gem} w={22} /><span>{d.price}</span></span>구매하기
               </span>
             </Slab>

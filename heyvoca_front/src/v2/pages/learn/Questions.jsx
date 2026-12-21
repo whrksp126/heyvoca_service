@@ -9,10 +9,10 @@ import { RoundBtn } from '../common/TopBar'
 import { TONES as TONE, Stamp, Shake } from './fx'
 import icSpeaker from '../../assets/hv/dict/ic_speaker@2x.webp'
 
-const SUB = '#8C7466'
-const CARD = '#FFFDF8'
-const LINE = '#E3D3BC'
-const SHADE = '#E9DCC8'
+const SUB = 'var(--c-8C7466,#8C7466)'
+const CARD = 'var(--c-FFFDF8,#FFFDF8)'
+const LINE = 'var(--c-E3D3BC,#E3D3BC)'
+const SHADE = 'var(--c-E9DCC8,#E9DCC8)'
 
 const Img = ({ src, w, style }) => (
   <img src={src} alt="" draggable={false} className="pointer-events-none select-none object-contain" style={{ width: u(w), ...style }} />
@@ -26,7 +26,7 @@ function Pos({ children, tone = 'idle' }) {
   const [, edge, ink] = TONE[tone]
   return (
     <span className="hv-body inline-flex shrink-0 items-center whitespace-nowrap"
-      style={{ height: u(21), padding: `0 ${u(6)}`, borderRadius: u(6), fontSize: u(11.5), background: tone === 'idle' ? '#F6EEE3' : 'rgba(255,255,255,.7)', border: `${u(1.2)} solid ${tone === 'idle' ? '#E3D3BC' : edge}`, color: tone === 'idle' ? '#8C7466' : ink }}>
+      style={{ height: u(21), padding: `0 ${u(6)}`, borderRadius: u(6), fontSize: u(11.5), background: tone === 'idle' ? 'var(--c-F6EEE3,#F6EEE3)' : 'rgba(var(--hv-glass-rgb),.7)', border: `${u(1.2)} solid ${tone === 'idle' ? 'var(--c-E3D3BC,#E3D3BC)' : edge}`, color: tone === 'idle' ? 'var(--c-8C7466,#8C7466)' : ink }}>
       {children}
     </span>
   )
@@ -96,7 +96,7 @@ function Veil({ open, children, onOpen, className = '', style, pad = 8, labelLef
       {!on && <span aria-hidden className="absolute" style={{ inset: `-${u(pad)}`, cursor: 'pointer' }} />}
       <span className="block" style={{ filter: on ? 'none' : `blur(${u(7)})`, opacity: on ? 1 : 0.75, transition: 'filter .25s, opacity .25s', userSelect: on ? 'auto' : 'none' }}>{children}</span>
       {!on && (
-        <span aria-label="눌러서 보기" className={`hv-body pointer-events-none absolute inset-0 flex items-center whitespace-nowrap ${labelLeft ? 'justify-start' : 'justify-center'}`} style={{ fontSize: u(12), color: '#A08672', fontWeight: 700, paddingLeft: labelLeft ? u(14) : 0 }}>
+        <span aria-label="눌러서 보기" className={`hv-body pointer-events-none absolute inset-0 flex items-center whitespace-nowrap ${labelLeft ? 'justify-start' : 'justify-center'}`} style={{ fontSize: u(12), color: 'var(--c-A08672,#A08672)', fontWeight: 700, paddingLeft: labelLeft ? u(14) : 0 }}>
           눌러서 보기
         </span>
       )}
@@ -107,7 +107,7 @@ function Veil({ open, children, onOpen, className = '', style, pad = 8, labelLef
 /** 카드 위 '듣기 문제' 띠 */
 function ListenBadge() {
   return (
-    <span className="hv-body absolute flex items-center" style={{ left: u(14), top: u(-13), height: u(24), padding: `0 ${u(10)}`, borderRadius: u(12), background: '#EAF3FB', border: `${u(1.6)} solid #A9CBEF`, fontSize: u(12), color: '#2F6FB0', fontWeight: 700 }}>듣기 문제</span>
+    <span className="hv-body absolute flex items-center" style={{ left: u(14), top: u(-13), height: u(24), padding: `0 ${u(10)}`, borderRadius: u(12), background: 'var(--c-EAF3FB,#EAF3FB)', border: `${u(1.6)} solid var(--c-A9CBEF,#A9CBEF)`, fontSize: u(12), color: 'var(--c-2F6FB0,#2F6FB0)', fontWeight: 700 }}>듣기 문제</span>
   )
 }
 
@@ -117,7 +117,7 @@ function MiniSpeaker({ onPress, size = 30 }) {
   return (
     <span role="button" aria-label="듣기" className="flex shrink-0 items-center justify-center rounded-full"
       onPointerDown={stop} onClick={stop} onPointerUp={(e) => { stop(e); onPress() }}
-      style={{ width: u(size), height: u(size), background: '#fff', border: `${u(1.5)} solid #E6D5BC`, boxShadow: `0 ${u(2)} 0 #EADFCD`, cursor: 'pointer' }}>
+      style={{ width: u(size), height: u(size), background: 'var(--c-FFFFFF,#FFFFFF)', border: `${u(1.5)} solid var(--c-E6D5BC,#E6D5BC)`, boxShadow: `0 ${u(2)} 0 var(--c-EADFCD,#EADFCD)`, cursor: 'pointer' }}>
       <Img src={icSpeaker} w={size * 0.6} />
     </span>
   )
@@ -126,9 +126,9 @@ function MiniSpeaker({ onPress, size = 30 }) {
 /** 신규 단어 확인 띠 — 'NEW · 이 단어 아시나요?' */
 function NewBadge() {
   return (
-    <span className="absolute left-1/2 flex items-center whitespace-nowrap" style={{ top: u(-14), transform: 'translateX(-50%)', height: u(27), padding: `0 ${u(11)} 0 ${u(4)}`, gap: u(6), borderRadius: u(14), background: '#E4F5F0', border: `${u(1.8)} solid #8FD3C2`, boxShadow: `0 ${u(2)} 0 #BFE6DB` }}>
-      <span className="font-hv flex items-center" style={{ height: u(19), padding: `0 ${u(7)}`, borderRadius: u(10), background: '#4FB7A2', color: '#fff', fontSize: u(11.5), letterSpacing: '0.04em' }}>NEW</span>
-      <span className="font-hv" style={{ fontSize: u(13.5), color: '#2F7F72' }}>이 단어 아시나요?</span>
+    <span className="absolute left-1/2 flex items-center whitespace-nowrap" style={{ top: u(-14), transform: 'translateX(-50%)', height: u(27), padding: `0 ${u(11)} 0 ${u(4)}`, gap: u(6), borderRadius: u(14), background: 'var(--c-E4F5F0,#E4F5F0)', border: `${u(1.8)} solid var(--c-8FD3C2,#8FD3C2)`, boxShadow: `0 ${u(2)} 0 var(--c-BFE6DB,#BFE6DB)` }}>
+      <span className="font-hv flex items-center" style={{ height: u(19), padding: `0 ${u(7)}`, borderRadius: u(10), background: 'var(--c-4FB7A2,#4FB7A2)', color: '#fff', fontSize: u(11.5), letterSpacing: '0.04em' }}>NEW</span>
+      <span className="font-hv" style={{ fontSize: u(13.5), color: 'var(--c-2F7F72,#2F7F72)' }}>이 단어 아시나요?</span>
     </span>
   )
 }
@@ -206,11 +206,11 @@ export const McQuestion = forwardRef(function McQuestion({ q, graded, result, on
       </Shake>
       <div className="relative flex flex-col" style={{ marginTop: u(20), gap: u(13) }}>
         {covered && !graded && (
-          <div className="absolute z-[2] flex flex-col items-center justify-center text-center" style={{ inset: `${u(-4)} ${u(-4)}`, borderRadius: u(18), background: 'rgba(253,248,239,.86)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', border: `${u(2)} dashed ${LINE}` }}>
+          <div className="absolute z-[2] flex flex-col items-center justify-center text-center" style={{ inset: `${u(-4)} ${u(-4)}`, borderRadius: u(18), background: 'rgba(var(--hv-page-rgb),.86)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', border: `${u(2)} dashed ${LINE}` }}>
             <p className="font-hv" style={{ fontSize: u(19), color: INK }}>{m2w ? '먼저 단어를 떠올려 보세요' : '먼저 뜻을 떠올려 보세요'}</p>
             <p className="hv-body" style={{ marginTop: u(6), fontSize: u(13.5), color: SUB }}>떠올렸으면 보기를 열어 확인해요</p>
             <button type="button" onClick={() => { feel.pick(); setCovered(false) }} className="font-hv"
-              style={{ marginTop: u(16), height: u(46), padding: `0 ${u(26)}`, borderRadius: u(14), background: '#FD9F76', border: `${u(1.8)} solid #D17552`, boxShadow: `0 ${u(3)} 0 #E98660`, fontSize: u(17), color: '#fff' }}>
+              style={{ marginTop: u(16), height: u(46), padding: `0 ${u(26)}`, borderRadius: u(14), background: 'var(--c-FD9F76,#FD9F76)', border: `${u(1.8)} solid var(--c-D17552,#D17552)`, boxShadow: `0 ${u(3)} 0 var(--c-E98660,#E98660)`, fontSize: u(17), color: '#fff' }}>
               보기 열기
             </button>
           </div>
@@ -488,15 +488,15 @@ export const SpellQuestion = forwardRef(function SpellQuestion({ q, graded, resu
     const c = letters[i]
     const shownCh = revealed && graded ? chars[i] : c
     let color = INK
-    let line = '#CDB89C'
+    let line = 'var(--c-CDB89C,#CDB89C)'
     if (!slots[i]) line = 'transparent'
     else if (graded) {
       const ok = !revealed && norm(c) === norm(chars[i])
       color = revealed ? TONE.show[2] : ok ? TONE.good[2] : TONE.bad[2]
       line = revealed ? TONE.show[1] : ok ? TONE.good[1] : TONE.bad[1]
-    } else if (i < given) { color = '#A08A78' }
-    else if (hinted[i]) { color = '#3E9A8C'; line = '#8FD3C7' }
-    else if (i === cursor) { line = '#F08A4B' }
+    } else if (i < given) { color = 'var(--c-A08A78,#A08A78)' }
+    else if (hinted[i]) { color = 'var(--c-3E9A8C,#3E9A8C)'; line = 'var(--c-8FD3C7,#8FD3C7)' }
+    else if (i === cursor) { line = 'var(--c-F08A4B,#F08A4B)' }
     return (
       <span key={i} className="relative flex items-end justify-center font-hv"
         style={{ width: u(slots[i] ? cell : cell * 0.5), height: u(cell * 1.45), fontSize: u(cell * (ja ? 0.92 : 1.05)), lineHeight: 1, color, paddingBottom: u(3) }}>
@@ -553,7 +553,7 @@ function Chunk({ text, en, tone = 'idle', onPress, disabled, ghost, size = 0, ke
     // 자리만 남긴다(조각을 쓰면 아래 줄이 다시 흐르지 않게)
     return (
       <span aria-hidden className={en ? 'font-hv' : 'hv-body'}
-        style={{ display: 'inline-flex', alignItems: 'center', height: u(Z.h), padding: `0 ${u(Z.p)}`, borderRadius: u(12), border: `${u(1.8)} dashed #E3D3BC`, background: 'rgba(240,230,215,.45)', fontSize: u(en ? Z.en : Z.ko), color: 'transparent' }}>
+        style={{ display: 'inline-flex', alignItems: 'center', height: u(Z.h), padding: `0 ${u(Z.p)}`, borderRadius: u(12), border: `${u(1.8)} dashed var(--c-E3D3BC,#E3D3BC)`, background: 'rgba(var(--hv-glass-rgb),.45)', fontSize: u(en ? Z.en : Z.ko), color: 'transparent' }}>
         {text}
       </span>
     )
@@ -564,7 +564,7 @@ function Chunk({ text, en, tone = 'idle', onPress, disabled, ghost, size = 0, ke
         style={{ padding: `0 ${u(Z.p)}`, fontSize: u(en ? Z.en : Z.ko), color: tone === 'idle' ? INK : TONE[tone][2] }}>
         {text}
       </span>
-      {keyNo != null && <span aria-hidden className="hv-body absolute" style={{ left: u(4), top: u(1), fontSize: u(9.5), color: '#B6A08A' }}>{keyNo}</span>}
+      {keyNo != null && <span aria-hidden className="hv-body absolute" style={{ left: u(4), top: u(1), fontSize: u(9.5), color: 'var(--c-B6A08A,#B6A08A)' }}>{keyNo}</span>}
     </Tile>
   )
 }
@@ -729,12 +729,12 @@ export const SentenceQuestion = forwardRef(function SentenceQuestion({ q, graded
       {Array.from({ length: need }, (_, i) => {
         const shown = revealed && graded ? { id: `r${i}`, t: q.chunks[i] } : placed[i] != null ? byId[placed[i]] : null
         const mk = marks[i] || {}
-        const P = (t) => (t ? <span aria-hidden className={enBlank && latin ? 'font-hv' : 'hv-body'} style={{ fontSize: u(enBlank && latin ? CHUNK[size].en + 1 : CHUNK[size].ko + 1), color: '#8A6A55', margin: `0 ${u(-3)}` }}>{t}</span> : null)
+        const P = (t) => (t ? <span aria-hidden className={enBlank && latin ? 'font-hv' : 'hv-body'} style={{ fontSize: u(enBlank && latin ? CHUNK[size].en + 1 : CHUNK[size].ko + 1), color: 'var(--c-8A6A55,#8A6A55)', margin: `0 ${u(-3)}` }}>{t}</span> : null)
         // 끌고 있는 자리 표시 — 여기 들어간다
         const gapHere = drag && drag.at === i
         return (
           <span key={shown ? shown.id : `s${i}`} className="inline-flex items-center" style={{ gap: u(3) }}>
-            {gapHere && <span aria-hidden className="inline-block rounded-full" style={{ width: u(4), height: u(CHUNK[size].h - 8), background: '#F08A4B' }} />}
+            {gapHere && <span aria-hidden className="inline-block rounded-full" style={{ width: u(4), height: u(CHUNK[size].h - 8), background: 'var(--c-F08A4B,#F08A4B)' }} />}
             {P(mk.pre)}
             {shown ? (
               <motion.div data-pi={shown.id} initial={{ scale: 0.6, y: 18, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: drag?.id === shown.id ? 0.3 : 1 }} transition={{ type: 'spring', damping: 17, stiffness: 520 }}
@@ -744,19 +744,19 @@ export const SentenceQuestion = forwardRef(function SentenceQuestion({ q, graded
               </motion.div>
             ) : !graded ? (
               <span aria-hidden className="inline-block rounded-full"
-                style={{ width: u(46 - size * 8), height: u(3.5), marginTop: u(CHUNK[size].h - 17), background: i === placed.length ? '#F08A4B' : '#D9C7AE' }} />
+                style={{ width: u(46 - size * 8), height: u(3.5), marginTop: u(CHUNK[size].h - 17), background: i === placed.length ? 'var(--c-F08A4B,#F08A4B)' : 'var(--c-D9C7AE,#D9C7AE)' }} />
             ) : null}
             {P(mk.post)}
           </span>
         )
       })}
-      {drag && drag.at === placed.length && placed.length < need && <span aria-hidden className="inline-block rounded-full" style={{ width: u(4), height: u(CHUNK[size].h - 8), background: '#F08A4B' }} />}
+      {drag && drag.at === placed.length && placed.length < need && <span aria-hidden className="inline-block rounded-full" style={{ width: u(4), height: u(CHUNK[size].h - 8), background: 'var(--c-F08A4B,#F08A4B)' }} />}
     </div>
   )
   const keyBold = (text, word) => {
     const i = text.toLowerCase().indexOf((word || '').toLowerCase())
     if (i < 0) return text
-    return <>{text.slice(0, i)}<b style={{ color: '#C9663F' }}>{text.slice(i, i + word.length)}</b>{text.slice(i + word.length)}</>
+    return <>{text.slice(0, i)}<b style={{ color: 'var(--c-C9663F,#C9663F)' }}>{text.slice(i, i + word.length)}</b>{text.slice(i + word.length)}</>
   }
 
   const veil = (el) => (listen ? <Veil open={graded} className="w-full" style={{ display: 'block' }} pad={8}>{el}</Veil> : el)
@@ -772,7 +772,7 @@ export const SentenceQuestion = forwardRef(function SentenceQuestion({ q, graded
   const koRow = (
     <div className="flex" style={{ gap: u(8) }}>
       <div className="min-w-0 flex-1">
-        {!enBlank ? answer : veil(<p className="hv-body break-keep" style={{ fontSize: u(16.5), lineHeight: 1.5, color: '#6E5345' }}>{q.ko}</p>)}
+        {!enBlank ? answer : veil(<p className="hv-body break-keep" style={{ fontSize: u(16.5), lineHeight: 1.5, color: 'var(--c-6E5345,#6E5345)' }}>{q.ko}</p>)}
       </div>
       <RowSpeaker onSpeak={onSpeak} text={q.ko} lang="ko" show={enBlank || graded} />
     </div>
@@ -785,7 +785,7 @@ export const SentenceQuestion = forwardRef(function SentenceQuestion({ q, graded
           {listen && !graded && <ListenBadge />}
           {/* 위: 영어 / 아래: 한글 — 빈칸이 어느 쪽이든 배치는 같다 */}
           {enRow}
-          <div aria-hidden style={{ margin: `${u(10)} 0`, borderTop: `${u(1.5)} dashed #E3D3BC` }} />
+          <div aria-hidden style={{ margin: `${u(10)} 0`, borderTop: `${u(1.5)} dashed var(--c-E3D3BC,#E3D3BC)` }} />
           {koRow}
           {/* 정답 줄 — 정답 문장이 차지할 높이만큼만 처음부터 잡아 두고 틀렸을 때만 채운다(카드 높이 고정) */}
           <div className="relative" style={{ marginTop: u(8), height: fixH || u(20) }}>
@@ -808,8 +808,8 @@ export const SentenceQuestion = forwardRef(function SentenceQuestion({ q, graded
         <Tile tone="idle" onPress={reset} label="처음부터 다시" radius={12} style={{ width: u(CHUNK[0].h), height: u(CHUNK[0].h), opacity: placed.length ? 1 : 0.55 }}>
           <span className="flex h-full w-full items-center justify-center">
             <svg viewBox="0 0 24 24" aria-hidden style={{ width: u(21), height: u(21) }}>
-              <path d="M5 12 a7 7 0 1 0 2.2 -5.1" fill="none" stroke="#8A5A3C" strokeWidth="2.6" strokeLinecap="round" />
-              <path d="M6.2 2.8 L6.9 7.4 L11.4 6.4" fill="none" stroke="#8A5A3C" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M5 12 a7 7 0 1 0 2.2 -5.1" fill="none" stroke="var(--c-8A5A3C,#8A5A3C)" strokeWidth="2.6" strokeLinecap="round" />
+              <path d="M6.2 2.8 L6.9 7.4 L11.4 6.4" fill="none" stroke="var(--c-8A5A3C,#8A5A3C)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </span>
         </Tile>
@@ -843,13 +843,13 @@ const keyFeel = (fn) => { vibe.key(); if (fn) sfx.tap() }
 
 function Key({ label, onPress, wide, children, h = 42, tone, fs = 19, grow, fn }) {
   const [down, setDown] = useState(false)
-  const bg = tone === 'dark' ? '#E8D9C2' : tone === 'on' ? '#FFE1CC' : CARD
+  const bg = tone === 'dark' ? 'var(--c-E8D9C2,#E8D9C2)' : tone === 'on' ? 'var(--c-FFE1CC,#FFE1CC)' : CARD
   return (
     <button type="button" aria-label={label}
       onPointerDown={(e) => { e.preventDefault(); setDown(true); keyFeel(fn); onPress() }}
       onPointerUp={() => setDown(false)} onPointerLeave={() => setDown(false)} onPointerCancel={() => setDown(false)}
       className="relative flex min-w-0 select-none touch-manipulation items-center justify-center font-hv"
-      style={{ flex: grow ?? (wide ? 1.55 : 1), height: u(h), borderRadius: u(9), background: down ? '#F3E6D2' : bg, border: `${u(1.5)} solid #DCCBB2`, boxShadow: down ? 'none' : `0 ${u(3)} 0 #DCCBB2`, transform: down ? `translateY(${u(2)})` : 'none', fontSize: u(fs), color: INK }}>
+      style={{ flex: grow ?? (wide ? 1.55 : 1), height: u(h), borderRadius: u(9), background: down ? 'var(--c-F3E6D2,#F3E6D2)' : bg, border: `${u(1.5)} solid var(--c-DCCBB2,#DCCBB2)`, boxShadow: down ? 'none' : `0 ${u(3)} 0 var(--c-DCCBB2,#DCCBB2)`, transform: down ? `translateY(${u(2)})` : 'none', fontSize: u(fs), color: INK }}>
       {children ?? label}
     </button>
   )
@@ -857,14 +857,14 @@ function Key({ label, onPress, wide, children, h = 42, tone, fs = 19, grow, fn }
 
 const IcBack = () => (
   <svg viewBox="0 0 28 20" aria-hidden style={{ width: u(24), height: u(17) }}>
-    <path d="M9 2 H25 a2 2 0 0 1 2 2 V16 a2 2 0 0 1 -2 2 H9 L2 10 Z" fill="none" stroke="#8A5A3C" strokeWidth="2.2" strokeLinejoin="round" />
-    <path d="M13 7 L19 13 M19 7 L13 13" stroke="#8A5A3C" strokeWidth="2.2" strokeLinecap="round" />
+    <path d="M9 2 H25 a2 2 0 0 1 2 2 V16 a2 2 0 0 1 -2 2 H9 L2 10 Z" fill="none" stroke="var(--c-8A5A3C,#8A5A3C)" strokeWidth="2.2" strokeLinejoin="round" />
+    <path d="M13 7 L19 13 M19 7 L13 13" stroke="var(--c-8A5A3C,#8A5A3C)" strokeWidth="2.2" strokeLinecap="round" />
   </svg>
 )
 const IcShift = ({ on, lock }) => (
   <svg viewBox="0 0 24 24" aria-hidden style={{ width: u(20), height: u(20) }}>
-    <path d="M12 3 L21 12 H16 V19 H8 V12 H3 Z" fill={on ? '#8A5A3C' : 'none'} stroke="#8A5A3C" strokeWidth="2" strokeLinejoin="round" />
-    {lock && <path d="M8 22 H16" stroke="#8A5A3C" strokeWidth="2" strokeLinecap="round" />}
+    <path d="M12 3 L21 12 H16 V19 H8 V12 H3 Z" fill={on ? 'var(--c-8A5A3C,#8A5A3C)' : 'none'} stroke="var(--c-8A5A3C,#8A5A3C)" strokeWidth="2" strokeLinejoin="round" />
+    {lock && <path d="M8 22 H16" stroke="var(--c-8A5A3C,#8A5A3C)" strokeWidth="2" strokeLinecap="round" />}
   </svg>
 )
 
@@ -895,7 +895,7 @@ export function Keypad({ onType, onBack }) {
   }
   const rows = sym ? SYMS : ROWS
   return (
-    <div className="w-full" style={{ background: '#F4E9D8', borderTop: `${u(1.5)} solid ${LINE}`, padding: `${u(8)} ${u(5)} calc(env(safe-area-inset-bottom) + ${u(PAD_BOTTOM)})` }}>
+    <div className="w-full" style={{ background: 'var(--c-F4E9D8,#F4E9D8)', borderTop: `${u(1.5)} solid ${LINE}`, padding: `${u(8)} ${u(5)} calc(env(safe-area-inset-bottom) + ${u(PAD_BOTTOM)})` }}>
       <div className="mx-auto flex flex-col" style={{ maxWidth: u(430), gap: u(8) }}>
         <div className="flex" style={{ gap: u(4) }}>
           {NUMS.split('').map((ch) => <Key key={ch} label={ch} h={36} fs={17} tone="dark" onPress={() => onType(ch)} />)}
@@ -915,7 +915,7 @@ export function Keypad({ onType, onBack }) {
         <div className="flex" style={{ gap: u(4) }}>
           <Key label={sym ? '영문' : '기호'} grow={1.6} tone="dark" fs={15} fn onPress={() => setSym((v) => !v)}>{sym ? 'ABC' : '#+='}</Key>
           <Key label="하이픈" tone="dark" onPress={() => onType('-')}>-</Key>
-          <Key label="띄어쓰기" grow={4.6} onPress={() => onType(' ')}><span className="hv-body" style={{ fontSize: u(13), color: '#A08672' }}>space</span></Key>
+          <Key label="띄어쓰기" grow={4.6} onPress={() => onType(' ')}><span className="hv-body" style={{ fontSize: u(13), color: 'var(--c-A08672,#A08672)' }}>space</span></Key>
           <Key label="아포스트로피" tone="dark" onPress={() => onType("'")}>{"'"}</Key>
           <Key label="마침표" tone="dark" onPress={() => onType('.')}>.</Key>
         </div>
@@ -960,11 +960,11 @@ function KanaKey({ row, onTap, onFlick }) {
       onPointerUp={(e) => { const d = dirOf(e); setDown(null); setDir(0); if (d && chs[d]) onFlick(chs[d]); else onTap() }}
       onPointerCancel={() => { setDown(null); setDir(0) }}
       className="relative flex flex-1 select-none touch-manipulation items-center justify-center font-hv"
-      style={{ height: u(48), borderRadius: u(10), background: down ? '#F3E6D2' : CARD, border: `${u(1.5)} solid #DCCBB2`, boxShadow: down ? 'none' : `0 ${u(3)} 0 #DCCBB2`, transform: down ? `translateY(${u(2)})` : 'none', fontSize: u(21), color: INK }}>
-      {down && dir && chs[dir] ? <span style={{ color: '#E07A3A' }}>{chs[dir]}</span> : chs[0]}
+      style={{ height: u(48), borderRadius: u(10), background: down ? 'var(--c-F3E6D2,#F3E6D2)' : CARD, border: `${u(1.5)} solid var(--c-DCCBB2,#DCCBB2)`, boxShadow: down ? 'none' : `0 ${u(3)} 0 var(--c-DCCBB2,#DCCBB2)`, transform: down ? `translateY(${u(2)})` : 'none', fontSize: u(21), color: INK }}>
+      {down && dir && chs[dir] ? <span style={{ color: 'var(--c-E07A3A,#E07A3A)' }}>{chs[dir]}</span> : chs[0]}
       {/* 밀어 쓰기 안내 — 누르고 있는 동안 둘레에 */}
       {down && !dir && (
-        <span aria-hidden className="pointer-events-none absolute inset-0 hv-body" style={{ fontSize: u(10.5), color: '#B3A497' }}>
+        <span aria-hidden className="pointer-events-none absolute inset-0 hv-body" style={{ fontSize: u(10.5), color: 'var(--c-B3A497,#B3A497)' }}>
           {chs[1] && <span className="absolute" style={{ left: u(5), top: '50%', transform: 'translateY(-50%)' }}>{chs[1]}</span>}
           {chs[2] && <span className="absolute" style={{ top: u(2), left: '50%', transform: 'translateX(-50%)' }}>{chs[2]}</span>}
           {chs[3] && <span className="absolute" style={{ right: u(5), top: '50%', transform: 'translateY(-50%)' }}>{chs[3]}</span>}
@@ -1012,7 +1012,7 @@ export function KanaKeypad({ onType, onReplace, onBack, getLast }) {
 
   const side = (label, onPress, children) => <Key label={label} onPress={onPress} h={46} tone="dark">{children}</Key>
   return (
-    <div className="w-full" style={{ background: '#F4E9D8', borderTop: `${u(1.5)} solid ${LINE}`, padding: `${u(8)} ${u(8)} calc(env(safe-area-inset-bottom) + ${u(PAD_BOTTOM)})` }}>
+    <div className="w-full" style={{ background: 'var(--c-F4E9D8,#F4E9D8)', borderTop: `${u(1.5)} solid ${LINE}`, padding: `${u(8)} ${u(8)} calc(env(safe-area-inset-bottom) + ${u(PAD_BOTTOM)})` }}>
       <div className="mx-auto flex flex-col" style={{ maxWidth: u(380), gap: u(7) }}>
         <div className="flex" style={{ gap: u(4) }}>
           {NUMS.split('').map((ch) => <Key key={ch} label={ch} h={34} fs={16} tone="dark" onPress={() => flick(ch)} />)}
@@ -1026,7 +1026,7 @@ export function KanaKeypad({ onType, onReplace, onBack, getLast }) {
               {r === 0 && side('지우기', back, <IcBack />)}
               {r === 1 && side('탁점·반탁점·작은 글자', mark, <span style={{ fontSize: u(15) }}>゛゜小</span>)}
               {r === 2 && side('장음', () => flick('ー'), 'ー')}
-              {r === 3 && side('띄어쓰기', () => flick(' '), <span className="hv-body" style={{ fontSize: u(12), color: '#A08672' }}>空白</span>)}
+              {r === 3 && side('띄어쓰기', () => flick(' '), <span className="hv-body" style={{ fontSize: u(12), color: 'var(--c-A08672,#A08672)' }}>空白</span>)}
             </div>
           </div>
         ))}

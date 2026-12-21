@@ -22,14 +22,14 @@ import sceneProps from '../../assets/hv/settings/scene_props@2x.webp'
 import groundEdge from '../../assets/hv/settings/ground_edge@2x.webp'
 import groundTile from '../../assets/hv/settings/ground_tile@2x.webp'
 
-const CARD = '#FFFBF0'
-const EDGE = '#CDB89C'
-const BASE = '#EEDDC2'
-const HEAD = '#FCEDCE'
-const LINE = '#E6DCC9'
-const SUB = '#8C7466'
-const SAND = '#F5CE93'
-const THEME = { cream: '기본 크림', blossom: '봄 벚꽃', mint: '새싹 민트', sky: '맑은 하늘' }
+const CARD = 'var(--c-FFFBF0,#FFFBF0)'
+const EDGE = 'var(--c-CDB89C,#CDB89C)'
+const BASE = 'var(--c-EEDDC2,#EEDDC2)'
+const HEAD = 'var(--c-FCEDCE,#FCEDCE)'
+const LINE = 'var(--c-E6DCC9,#E6DCC9)'
+const SUB = 'var(--c-8C7466,#8C7466)'
+const SAND = 'var(--c-F5CE93,#F5CE93)'
+const THEME = { cream: '기본 크림', blossom: '봄 벚꽃', mint: '새싹 민트', sky: '맑은 하늘', night: '밤 농장' }
 
 const Img = ({ src, w, style, className = '' }) => (
   <img src={src} alt="" draggable={false} className={`pointer-events-none select-none object-contain ${className}`} style={{ width: u(w), ...style }} />
@@ -57,17 +57,17 @@ function ToggleCard({ tile, label, on, onChange }) {
       className="relative block select-none touch-manipulation"
       style={{ width: u(106) }}>
       <span aria-hidden className="absolute inset-x-0 bottom-0" style={{ top: u(d), borderRadius: u(16), background: BASE, border: `${u(2)} solid ${EDGE}` }} />
-      <span className="relative flex flex-col items-center" style={{ marginBottom: u(d), transform: `translateY(${pressed ? u(3) : 0})`, transition: 'transform 80ms', padding: `${u(14)} 0 ${u(12)}`, borderRadius: u(16), background: on ? CARD : '#F4EEE5', border: `${u(2)} solid ${EDGE}` }}>
+      <span className="relative flex flex-col items-center" style={{ marginBottom: u(d), transform: `translateY(${pressed ? u(3) : 0})`, transition: 'transform 80ms', padding: `${u(14)} 0 ${u(12)}`, borderRadius: u(16), background: on ? CARD : 'var(--c-F4EEE5,#F4EEE5)', border: `${u(2)} solid ${EDGE}` }}>
         <span className="relative" style={{ width: u(46), height: u(46) }}>
           <Img src={tile} w={46} style={{ filter: on ? 'none' : 'grayscale(1) opacity(.45)', transition: 'filter .15s' }} />
           {!on && (
             <svg viewBox="0 0 46 46" aria-hidden className="absolute inset-0" style={{ width: u(46), height: u(46) }}>
-              <path d="M7 7 L39 39" stroke="#fff" strokeWidth="7" strokeLinecap="round" />
-              <path d="M7 7 L39 39" stroke="#C0574A" strokeWidth="3.6" strokeLinecap="round" />
+              <path d="M7 7 L39 39" stroke="var(--c-FFFFFF,#FFFFFF)" strokeWidth="7" strokeLinecap="round" />
+              <path d="M7 7 L39 39" stroke="var(--c-C0574A,#C0574A)" strokeWidth="3.6" strokeLinecap="round" />
             </svg>
           )}
         </span>
-        <span className="whitespace-nowrap" style={{ marginTop: u(8), fontSize: u(15), color: on ? INK : '#B3A497' }}>{label}</span>
+        <span className="whitespace-nowrap" style={{ marginTop: u(8), fontSize: u(15), color: on ? INK : 'var(--c-B3A497,#B3A497)' }}>{label}</span>
       </span>
     </button>
   )
@@ -87,7 +87,7 @@ export function FeelToggles({ style }) {
 
 const Chevron = () => (
   <svg viewBox="0 0 10 16" aria-hidden style={{ width: u(8), height: u(13) }}>
-    <path d="M2 2 L8 8 L2 14" stroke="#A8968A" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M2 2 L8 8 L2 14" stroke="var(--c-A8968A,#A8968A)" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 )
 
@@ -101,7 +101,7 @@ function Row({ title, sub, value, extra, onPress, last }) {
         <span style={{ fontSize: u(16.5), lineHeight: 1.2, color: INK }}>{title}</span>
         {sub && <span className="hv-body truncate" style={{ marginTop: u(2), fontSize: u(12), color: SUB }}>{sub}</span>}
       </span>
-      <span className="hv-body flex shrink-0 items-center" style={{ gap: u(6), fontSize: u(15.5), color: '#6E5A4E' }}>
+      <span className="hv-body flex shrink-0 items-center" style={{ gap: u(6), fontSize: u(15.5), color: 'var(--c-6E5A4E,#6E5A4E)' }}>
         {value}{extra}<Chevron />
       </span>
       {!last && <span aria-hidden className="absolute bottom-0" style={{ left: u(14), right: u(14), height: u(1.5), background: LINE }} />}
@@ -134,10 +134,10 @@ function SectionHead({ title, right }) {
 
 const GoogleG = () => (
   <svg viewBox="0 0 48 48" aria-hidden style={{ width: u(16), height: u(16) }}>
-    <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" />
-    <path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z" />
-    <path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z" />
-    <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.8-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z" />
+    <path fill="var(--c-EA4335,#EA4335)" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" />
+    <path fill="var(--c-4285F4,#4285F4)" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z" />
+    <path fill="var(--c-FBBC05,#FBBC05)" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z" />
+    <path fill="var(--c-34A853,#34A853)" d="M24 48c6.5 0 11.9-2.1 15.8-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z" />
   </svg>
 )
 
@@ -150,9 +150,9 @@ function GuideButton({ onPress }) {
       <button type="button" aria-label="헤이보카 학습 가이드" {...handlers}
         className="relative block w-full select-none touch-manipulation"
         style={{ height: u(50) }}>
-        <span aria-hidden className="absolute inset-x-0 bottom-0" style={{ top: u(d), borderRadius: u(16), background: '#A9CDB5', border: `${u(2)} solid #8FB59C` }} />
+        <span aria-hidden className="absolute inset-x-0 bottom-0" style={{ top: u(d), borderRadius: u(16), background: 'var(--c-A9CDB5,#A9CDB5)', border: `${u(2)} solid var(--c-8FB59C,#8FB59C)` }} />
         <span className="relative flex items-center justify-center"
-          style={{ height: `calc(100% - ${u(d)})`, borderRadius: u(16), background: '#D6EEDD', border: `${u(2)} solid #93BBA0`, boxShadow: `inset 0 ${u(2)} 0 rgba(255,255,255,.6)`, gap: u(8), filter: pressed ? 'brightness(.95)' : 'none', transform: `translateY(${pressed ? u(4) : 0})`, transition: 'transform 80ms' }}>
+          style={{ height: `calc(100% - ${u(d)})`, borderRadius: u(16), background: 'var(--c-D6EEDD,#D6EEDD)', border: `${u(2)} solid var(--c-93BBA0,#93BBA0)`, boxShadow: `inset 0 ${u(2)} 0 rgba(255,255,255,.6)`, gap: u(8), filter: pressed ? 'brightness(.95)' : 'none', transform: `translateY(${pressed ? u(4) : 0})`, transition: 'transform 80ms' }}>
           <Img src={gradcap} w={30} />
           <span style={{ fontSize: u(17), color: INK }}>헤이보카 학습 가이드 (튜토리얼)</span>
           <Img src={sprout} w={24} />
@@ -241,22 +241,22 @@ export default function SettingsPage({ close }) {
         <div className="relative w-full" style={{ marginTop: u(0) }}>
           <div className="relative z-[1] mx-auto" style={{ width: u(370), marginBottom: u(-40) }}>
             <Img src={sceneProps} w={370} className="block" />
-            <span className="absolute text-center" style={{ left: u(5), width: u(64), top: u(38), fontSize: u(9.5), lineHeight: 1.25, color: '#6A4430' }}>
+            <span className="absolute text-center" style={{ left: u(5), width: u(64), top: u(38), fontSize: u(9.5), lineHeight: 1.25, color: 'var(--c-6A4430,#6A4430)' }}>
               여기는<br />보카 농장
             </span>
           </div>
           <div aria-hidden style={{ height: u(34), backgroundImage: `url(${groundEdge})`, backgroundRepeat: 'repeat-x', backgroundSize: `auto ${u(34)}`, backgroundPosition: 'center bottom' }} />
           <div className="relative flex flex-col items-center"
             style={{ backgroundColor: SAND, backgroundImage: `url(${groundTile})`, backgroundRepeat: 'repeat', backgroundSize: `${u(300)} auto`, backgroundPosition: 'center top', paddingTop: u(10), paddingBottom: `calc(env(safe-area-inset-bottom) + ${u(14)})` }}>
-            <div className="hv-body flex items-center" style={{ gap: u(10), fontSize: u(14.5), fontWeight: 500, color: '#5B4338' }}>
+            <div className="hv-body flex items-center" style={{ gap: u(10), fontSize: u(14.5), fontWeight: 500, color: 'var(--c-5B4338,#5B4338)' }}>
               <button type="button" onClick={() => openExternalUrl('mailto:ceo@ghmate.com?subject=%5B%ED%97%A4%EC%9D%B4%EB%B3%B4%EC%B9%B4%5D%20%EB%AC%B8%EC%9D%98')}>고객지원</button>
-              <span style={{ color: '#CDB28C' }}>|</span>
+              <span style={{ color: 'var(--c-CDB28C,#CDB28C)' }}>|</span>
               <button type="button" onClick={() => openExternalUrl('https://heyvoca.ghmate.com/privacy-policy')}>개인정보처리방침</button>
-              <span style={{ color: '#CDB28C' }}>|</span>
+              <span style={{ color: 'var(--c-CDB28C,#CDB28C)' }}>|</span>
               <button type="button" onClick={() => openExternalUrl('https://heyvoca.ghmate.com/terms-of-service')}>이용약관</button>
             </div>
-            <span className="hv-body" style={{ marginTop: u(4), fontSize: u(13.5), color: '#7A6253' }}>{appVersion()}</span>
-            <span className="hv-body" style={{ marginTop: u(2), fontSize: u(11.5), color: '#9A8170' }}>Sound effects obtained from https://www.zapsplat.com</span>
+            <span className="hv-body" style={{ marginTop: u(4), fontSize: u(13.5), color: 'var(--c-7A6253,#7A6253)' }}>{appVersion()}</span>
+            <span className="hv-body" style={{ marginTop: u(2), fontSize: u(11.5), color: 'var(--c-9A8170,#9A8170)' }}>Sound effects obtained from https://www.zapsplat.com</span>
           </div>
         </div>
       </div>

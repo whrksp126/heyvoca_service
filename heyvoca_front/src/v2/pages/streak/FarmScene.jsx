@@ -24,7 +24,7 @@ import growBurst from '../../assets/hv/streak/grow_burst@2x.webp'
 // 농작물 단계 그림 — 원본이 같은 배율로 잘려 있어(px) CROP_K 를 곱하면 단계끼리 크기가 맞는다
 const CROPS = [null, [c1, 215, 92], [c2, 208, 119], [c3, 206, 146], [c4, 208, 177], [c5, 217, 225], [c6, 215, 261], [c7, 255, 283]]
 const CROP_K = 0.3
-const SIGN_INK = '#6A4430'
+const SIGN_INK = 'var(--c-6A4430,#6A4430)'
 
 const Img = ({ src, style, className = '' }) => (
   <img src={src} alt="" draggable={false} className={`pointer-events-none absolute select-none ${className}`} style={style} />
@@ -47,7 +47,7 @@ function Crop({ stage, x, soil, pop }) {
 function Drops({ x, y }) {
   return Array.from({ length: 7 }).map((_, i) => (
     <motion.span key={i} aria-hidden className="absolute rounded-full"
-      style={{ left: u(x - i * 3.2), top: u(y), width: u(5), height: u(7), background: '#8CC8EE', border: `${u(1)} solid #5E9BD6` }}
+      style={{ left: u(x - i * 3.2), top: u(y), width: u(5), height: u(7), background: 'var(--c-8CC8EE,#8CC8EE)', border: `${u(1)} solid var(--c-5E9BD6,#5E9BD6)` }}
       initial={{ opacity: 0, y: 0, x: 0 }}
       animate={{ opacity: [0, 1, 1, 0], y: [0, 18, 34], x: [0, -6, -10] }}
       transition={{ duration: 0.7, delay: i * 0.11, repeat: 2, ease: 'easeIn' }} />
@@ -59,7 +59,7 @@ const Twinkle = ({ x, y, d = 0, s = 14 }) => (
   <motion.svg viewBox="0 0 20 20" aria-hidden className="pointer-events-none absolute" style={{ left: u(x), top: u(y), width: u(s), height: u(s) }}
     initial={{ scale: 0, opacity: 0 }} animate={{ scale: [0, 1.2, 1, 0], opacity: [0, 1, 1, 0], rotate: [0, 20, 40] }}
     transition={{ duration: 1.1, delay: d, repeat: Infinity, repeatDelay: 1.2 }}>
-    <path d="M10 0 C11 7 13 9 20 10 C13 11 11 13 10 20 C9 13 7 11 0 10 C7 9 9 7 10 0 Z" fill="#FFD75E" stroke="#E0A93B" strokeWidth="1" />
+    <path d="M10 0 C11 7 13 9 20 10 C13 11 11 13 10 20 C9 13 7 11 0 10 C7 9 9 7 10 0 Z" fill="var(--c-FFD75E,#FFD75E)" stroke="var(--c-E0A93B,#E0A93B)" strokeWidth="1" />
   </motion.svg>
 )
 

@@ -19,7 +19,7 @@ import giftPink from '../../assets/hv/streak/gift_pink@2x.webp'
 import giftToday from '../../assets/hv/streak/gift_today@2x.webp'
 import BuySheet from '../shop/BuySheet'
 
-const ORANGE = '#F5832F'
+const ORANGE = 'var(--c-F5832F,#F5832F)'
 const DOW = ['월', '화', '수', '목', '금', '토', '일']
 
 const Img = ({ src, w, style, className = '' }) => (
@@ -43,13 +43,13 @@ const IcEye = ({ off }) => (
 function ShieldChip({ count, onPlus }) {
   const { pressed, handlers } = usePress(onPlus, { minMs: 90 })
   return (
-    <div className="flex items-center rounded-full" style={{ height: u(25), padding: `0 ${u(3)} 0 ${u(6)}`, gap: u(8), background: '#FFFDF8', boxShadow: `0 ${u(2)} ${u(6)} rgba(120,90,60,.14)` }}>
+    <div className="flex items-center rounded-full" style={{ height: u(25), padding: `0 ${u(3)} 0 ${u(6)}`, gap: u(8), background: 'var(--c-FFFDF8,#FFFDF8)', boxShadow: `0 ${u(2)} ${u(6)} rgba(120,90,60,.14)` }}>
       <Img src={shield} w={17} />
       <span style={{ fontSize: u(15), color: INK, minWidth: u(10), textAlign: 'center' }}>{count}</span>
       <button type="button" aria-label="보호권 더 받기" {...handlers}
         className="flex items-center justify-center rounded-full transition-transform duration-[80ms]"
-        style={{ width: u(19), height: u(19), background: '#5E9BD6', boxShadow: `inset 0 ${u(-1.5)} 0 #4A82BE`, transform: pressed ? 'scale(.85)' : 'none' }}>
-        <svg viewBox="0 0 12 12" style={{ width: u(10), height: u(10) }} aria-hidden><path d="M6 1.5 V10.5 M1.5 6 H10.5" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" /></svg>
+        style={{ width: u(19), height: u(19), background: 'var(--c-5E9BD6,#5E9BD6)', boxShadow: `inset 0 ${u(-1.5)} 0 var(--c-4A82BE,#4A82BE)`, transform: pressed ? 'scale(.85)' : 'none' }}>
+        <svg viewBox="0 0 12 12" style={{ width: u(10), height: u(10) }} aria-hidden><path d="M6 1.5 V10.5 M1.5 6 H10.5" stroke="var(--c-FFFFFF,#FFFFFF)" strokeWidth="2.4" strokeLinecap="round" /></svg>
       </button>
     </div>
   )
@@ -82,7 +82,7 @@ function DayCell({ label, day, idx, onOpen }) {
           ? <Img src={shield} w={30} />
           : <Img src={flameCheck} w={34} style={done ? undefined : { filter: 'grayscale(1)', opacity: 0.32 }} />}
         {gift?.state === 'opened' && (
-          <span className="absolute flex items-center rounded-full" style={{ bottom: u(-8), height: u(17), padding: `0 ${u(5)} 0 ${u(2)}`, gap: u(1), background: '#FFFDF8', border: `${u(1.2)} solid #E6D5BC`, fontSize: u(11), color: INK }}>
+          <span className="absolute flex items-center rounded-full" style={{ bottom: u(-8), height: u(17), padding: `0 ${u(5)} 0 ${u(2)}`, gap: u(1), background: 'var(--c-FFFDF8,#FFFDF8)', border: `${u(1.2)} solid var(--c-E6D5BC,#E6D5BC)`, fontSize: u(11), color: INK }}>
             <Img src={gift.reward?.kind === 'shield' ? shield : gem} w={12} />{gift.reward?.amount}
           </span>
         )}
@@ -93,7 +93,7 @@ function DayCell({ label, day, idx, onOpen }) {
     <button type="button" aria-label={ready ? `${label}요일 선물 열기` : `${label}요일`} {...handlers} disabled={!canOpen}
       className="flex flex-col items-center transition-transform duration-[80ms]" style={{ gap: u(6), width: u(47), transform: pressed ? 'scale(.9)' : 'none', cursor: canOpen ? 'pointer' : 'default' }}>
       {/* 오늘은 요일 글자에만 표시(주황 동그라미 + 흰 글자) — 불꽃·선물 자리는 그대로 */}
-      <span className="flex items-center justify-center rounded-full" style={{ fontSize: u(15), width: u(26), height: u(26), color: today ? '#fff' : '#A2826B', background: today ? ORANGE : 'transparent' }}>{label}</span>
+      <span className="flex items-center justify-center rounded-full" style={{ fontSize: u(15), width: u(26), height: u(26), color: today ? '#fff' : 'var(--c-A2826B,#A2826B)', background: today ? ORANGE : 'transparent' }}>{label}</span>
       {body}
     </button>
   )
@@ -125,7 +125,7 @@ function GiftOpen({ idx, reward, onClose }) {
           ) : (
             <motion.div key="got" className="relative flex flex-col items-center" initial={{ scale: 0.2, y: 30 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', damping: 10, stiffness: 260 }}>
               <Img src={isShield ? shield : gem} w={isShield ? 92 : 86} />
-              {!isShield && reward?.amount > 1 && <span className="absolute font-hv" style={{ right: u(-18), bottom: u(-4), fontSize: u(30), ...outlined('#C9663F', 5) }}>×{reward.amount}</span>}
+              {!isShield && reward?.amount > 1 && <span className="absolute font-hv" style={{ right: u(-18), bottom: u(-4), fontSize: u(30), ...outlined('var(--c-C9663F,#C9663F)', 5) }}>×{reward.amount}</span>}
             </motion.div>
           )}
         </AnimatePresence>
@@ -133,11 +133,11 @@ function GiftOpen({ idx, reward, onClose }) {
       <AnimatePresence>
         {open && (
           <motion.div className="flex flex-col items-center" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
-            <p className="font-hv" style={{ fontSize: u(25), ...outlined('#C9663F', 5) }}>{isShield ? `보호권 ${reward.amount}개!` : `보석 ${reward.amount}개!`}</p>
-            <p className="hv-body" style={{ marginTop: u(6), fontSize: u(14), color: '#FFF4E2' }}>{idx === 6 ? '한 주를 잘 마무리했어요!' : '오늘도 학습한 선물이에요'}</p>
+            <p className="font-hv" style={{ fontSize: u(25), ...outlined('var(--c-C9663F,#C9663F)', 5) }}>{isShield ? `보호권 ${reward.amount}개!` : `보석 ${reward.amount}개!`}</p>
+            <p className="hv-body" style={{ marginTop: u(6), fontSize: u(14), color: 'var(--c-FFF4E2,#FFF4E2)' }}>{idx === 6 ? '한 주를 잘 마무리했어요!' : '오늘도 학습한 선물이에요'}</p>
             <div style={{ marginTop: u(22) }}>
-              <Slab label="받기" face="#FB8F6E" edge="#D46B4E" base="#E67A5B" depth={6} radius={20} onPress={onClose} style={{ width: u(180), height: u(52) }}>
-                <span className="flex h-full items-center justify-center" style={{ fontSize: u(21), ...outlined('#C85F43', 5) }}>받기</span>
+              <Slab label="받기" face="var(--c-FB8F6E,#FB8F6E)" edge="var(--c-D46B4E,#D46B4E)" base="var(--c-E67A5B,#E67A5B)" depth={6} radius={20} onPress={onClose} style={{ width: u(180), height: u(52) }}>
+                <span className="flex h-full items-center justify-center" style={{ fontSize: u(21), ...outlined('var(--c-C85F43,#C85F43)', 5) }}>받기</span>
               </Slab>
             </div>
           </motion.div>
@@ -250,20 +250,20 @@ export default function StreakSheet({ streak: initial, close }) {
         <motion.div className="flex flex-col items-center" {...fade}>
           {/* 최고 기록 */}
           <div className="flex items-center justify-center rounded-full"
-            style={{ marginTop: u(12), width: u(166), height: u(31), background: '#FFFDF8', boxShadow: `0 ${u(2)} ${u(7)} rgba(120,90,60,.13)`, fontSize: u(16), color: INK }}>
+            style={{ marginTop: u(12), width: u(166), height: u(31), background: 'var(--c-FFFDF8,#FFFDF8)', boxShadow: `0 ${u(2)} ${u(7)} rgba(120,90,60,.13)`, fontSize: u(16), color: INK }}>
             최고 기록 {streak?.best ?? 0}일
           </div>
 
           {/* 이번 주 */}
           <div style={{ marginTop: u(22) }}><WeekRow days={days} onOpen={openGift} /></div>
-          <p className="hv-body text-center" style={{ marginTop: u(14), fontSize: u(12.5), color: '#A2826B' }}>
+          <p className="hv-body text-center" style={{ marginTop: u(14), fontSize: u(12.5), color: 'var(--c-A2826B,#A2826B)' }}>
             수 · 금 · 일에 학습하면 선물 상자를 열 수 있어요
           </p>
 
           {/* 계속하기 */}
           <div style={{ marginTop: u(22) }}>
-            <Slab label="계속하기" face="#FB8F6E" edge="#D46B4E" base="#E67A5B" depth={6} radius={22} onPress={close} style={{ width: u(224), height: u(56) }}>
-              <span className="flex h-full items-center justify-center" style={{ fontSize: u(23), ...outlined('#C85F43', 5) }}>계속하기</span>
+            <Slab label="계속하기" face="var(--c-FB8F6E,#FB8F6E)" edge="var(--c-D46B4E,#D46B4E)" base="var(--c-E67A5B,#E67A5B)" depth={6} radius={22} onPress={close} style={{ width: u(224), height: u(56) }}>
+              <span className="flex h-full items-center justify-center" style={{ fontSize: u(23), ...outlined('var(--c-C85F43,#C85F43)', 5) }}>계속하기</span>
             </Slab>
           </div>
         </motion.div>

@@ -28,7 +28,7 @@ import { useMe } from '../../api/me'
 import { ComboWord, comboOf } from './fx'
 import Result from './Result'
 
-const SUB = '#8C7466'
+const SUB = 'var(--c-8C7466,#8C7466)'
 import SpriteActor, { preloadSprites } from '../common/SpriteActor'
 import icUnknown from '../../assets/hv/learn/ic_unknown@2x.webp'
 import icHint from '../../assets/hv/learn/ic_hint@2x.webp'
@@ -105,7 +105,7 @@ function feedback(q, r) {
   }
 }
 
-const ok = (fb) => (fb.good ? ['#B9DAAE', '#D6EBCF', '#3F7F35'] : ['#EBCF8F', '#F3E3BE', '#A0631C'])
+const ok = (fb) => (fb.good ? ['var(--c-B9DAAE,#B9DAAE)', 'var(--c-D6EBCF,#D6EBCF)', 'var(--c-3F7F35,#3F7F35)'] : ['var(--c-EBCF8F,#EBCF8F)', 'var(--c-F3E3BE,#F3E3BE)', 'var(--c-A0631C,#A0631C)'])
 
 /** 채점 피드백 자리 — 문제와 버튼 사이에 늘 같은 높이로 비워 두고, 채점 뒤 말풍선만 뜬다 */
 function FeedbackZone({ fb }) {
@@ -116,9 +116,9 @@ function FeedbackZone({ fb }) {
           <motion.div key={fb.good ? 'g' : 'b'} className="absolute" style={{ left: u(112), right: 0, bottom: u(8), transformOrigin: '0% 100%' }}
             initial={{ opacity: 0, scale: 0.7, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.1 } }}
             transition={{ delay: 0.16, type: 'spring', damping: 15, stiffness: 330 }}>
-            <div className="relative hv-body" style={{ padding: `${u(10)} ${u(14)}`, borderRadius: u(16), background: '#FFFDF8', border: `${u(1.8)} solid ${ok(fb)[0]}`, boxShadow: `0 ${u(3)} 0 ${ok(fb)[1]}`, fontSize: u(13.5), lineHeight: 1.45, color: INK }}>
+            <div className="relative hv-body" style={{ padding: `${u(10)} ${u(14)}`, borderRadius: u(16), background: 'var(--c-FFFDF8,#FFFDF8)', border: `${u(1.8)} solid ${ok(fb)[0]}`, boxShadow: `0 ${u(3)} 0 ${ok(fb)[1]}`, fontSize: u(13.5), lineHeight: 1.45, color: INK }}>
               {/* 꼬리 — 왼쪽 아래 토끼 쪽으로 */}
-              <span aria-hidden className="absolute" style={{ left: u(-7), bottom: u(14), width: u(12), height: u(12), background: '#FFFDF8', borderLeft: `${u(1.8)} solid ${ok(fb)[0]}`, borderBottom: `${u(1.8)} solid ${ok(fb)[0]}`, transform: 'rotate(45deg)' }} />
+              <span aria-hidden className="absolute" style={{ left: u(-7), bottom: u(14), width: u(12), height: u(12), background: 'var(--c-FFFDF8,#FFFDF8)', borderLeft: `${u(1.8)} solid ${ok(fb)[0]}`, borderBottom: `${u(1.8)} solid ${ok(fb)[0]}`, transform: 'rotate(45deg)' }} />
               <p className="font-hv" style={{ fontSize: u(15), color: ok(fb)[2] }}>{fb.text[0]}</p>
               <p className="break-keep" style={{ marginTop: u(2) }}>{fb.text[1]}</p>
             </div>
@@ -165,11 +165,11 @@ function LeftSlot({ fb, onUnknown, onHint, buttons = true, noHint = false, hintL
 function SquareBtn({ label, icon, onPress, badge }) {
   return (
     <span className="relative block">
-      <Slab label={label} face="#FFFDF8" edge="#D6C2A4" base="#E6D5BA" depth={4} radius={16} onPress={onPress} style={{ width: u(54), height: u(54) }}>
+      <Slab label={label} face="var(--c-FFFDF8,#FFFDF8)" edge="var(--c-D6C2A4,#D6C2A4)" base="var(--c-E6D5BA,#E6D5BA)" depth={4} radius={16} onPress={onPress} style={{ width: u(54), height: u(54) }}>
         <span className="flex h-full items-center justify-center"><Img src={icon} w={30} /></span>
       </Slab>
       {badge != null && (
-        <span className="font-hv pointer-events-none absolute flex items-center justify-center" style={{ right: u(-5), top: u(-6), minWidth: u(20), height: u(20), padding: `0 ${u(5)}`, borderRadius: u(10), background: badge > 0 ? '#F29A4A' : '#C9B9A6', border: `${u(1.6)} solid #fff`, fontSize: u(11.5), color: '#fff' }}>{badge}</span>
+        <span className="font-hv pointer-events-none absolute flex items-center justify-center" style={{ right: u(-5), top: u(-6), minWidth: u(20), height: u(20), padding: `0 ${u(5)}`, borderRadius: u(10), background: badge > 0 ? 'var(--c-F29A4A,#F29A4A)' : 'var(--c-C9B9A6,#C9B9A6)', border: `${u(1.6)} solid var(--c-FFFFFF,#FFFFFF)`, fontSize: u(11.5), color: '#fff' }}>{badge}</span>
       )}
     </span>
   )
@@ -182,12 +182,12 @@ function HintBuySheet({ close, gems, onBuy }) {
     <SheetFrame title="힌트를 다 썼어요" close={close}
       footer={(
         <div className="flex justify-center" style={{ gap: u(10) }}>
-          <Slab label="닫기" face="#FFFDF8" edge="#D6C2A4" base="#E6D5BA" depth={5} radius={16} onPress={close} style={{ width: u(120), height: u(52) }}>
-            <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: '#7A6253' }}>닫기</span>
+          <Slab label="닫기" face="var(--c-FFFDF8,#FFFDF8)" edge="var(--c-D6C2A4,#D6C2A4)" base="var(--c-E6D5BA,#E6D5BA)" depth={5} radius={16} onPress={close} style={{ width: u(120), height: u(52) }}>
+            <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: 'var(--c-7A6253,#7A6253)' }}>닫기</span>
           </Slab>
-          <Slab label="보석 2개로 사기" face="#FD9F76" edge="#D17552" base="#E98660" depth={5} radius={16}
+          <Slab label="보석 2개로 사기" face="var(--c-FD9F76,#FD9F76)" edge="var(--c-D17552,#D17552)" base="var(--c-E98660,#E98660)" depth={5} radius={16}
             onPress={async () => { if (busy) return; setBusy(true); try { await onBuy() } finally { setBusy(false) } }} style={{ width: u(190), height: u(52) }}>
-            <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...outlined('#C9663F', 4) }}>보석 2개로 사기</span>
+            <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...outlined('var(--c-C9663F,#C9663F)', 4) }}>보석 2개로 사기</span>
           </Slab>
         </div>
       )}>
@@ -196,7 +196,7 @@ function HintBuySheet({ close, gems, onBuy }) {
         <p className="hv-body break-keep" style={{ marginTop: u(10), fontSize: u(14.5), lineHeight: 1.55, color: SUB }}>
           오늘 무료 힌트 3번을 다 썼어요.<br />힌트 돋보기 1개로 힌트를 한 번 더 볼 수 있어요.
         </p>
-        {gems != null && <p className="hv-body" style={{ marginTop: u(6), fontSize: u(13), color: '#A08672' }}>내 보석 {gems}개</p>}
+        {gems != null && <p className="hv-body" style={{ marginTop: u(6), fontSize: u(13), color: 'var(--c-A08672,#A08672)' }}>내 보석 {gems}개</p>}
       </div>
     </SheetFrame>
   )
@@ -206,7 +206,7 @@ function HintBuySheet({ close, gems, onBuy }) {
 function CountBadge({ n }) {
   return (
     <span aria-label={`보유 ${n}개`} className="absolute flex items-center justify-center rounded-full tabular-nums"
-      style={{ right: u(-4), bottom: u(2), minWidth: u(30), height: u(30), padding: `0 ${u(7)}`, background: n > 0 ? '#F08A3C' : '#BFB2A3', border: `${u(2.5)} solid #fff`, boxShadow: `0 ${u(2)} 0 rgba(120,80,40,.25)`, fontSize: u(15), color: '#fff', fontWeight: 800 }}>
+      style={{ right: u(-4), bottom: u(2), minWidth: u(30), height: u(30), padding: `0 ${u(7)}`, background: n > 0 ? 'var(--c-F08A3C,#F08A3C)' : 'var(--c-BFB2A3,#BFB2A3)', border: `${u(2.5)} solid var(--c-FFFFFF,#FFFFFF)`, boxShadow: `0 ${u(2)} 0 rgba(120,80,40,.25)`, fontSize: u(15), color: '#fff', fontWeight: 800 }}>
       {n}
     </span>
   )
@@ -224,11 +224,11 @@ function ComboSaveSheet({ n, owned, onSave, onGiveUp }) {
     <SheetFrame title={`${n} 콤보가 끊기려 해요!`} close={run(onGiveUp)}
       footer={(
         <div className="flex justify-center" style={{ gap: u(10) }}>
-          <Slab label="그냥 끊기" face="#FFFDF8" edge="#D6C2A4" base="#E6D5BA" depth={5} radius={16} onPress={run(onGiveUp)} style={{ width: u(120), height: u(52) }}>
-            <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: '#7A6253' }}>그냥 끊기</span>
+          <Slab label="그냥 끊기" face="var(--c-FFFDF8,#FFFDF8)" edge="var(--c-D6C2A4,#D6C2A4)" base="var(--c-E6D5BA,#E6D5BA)" depth={5} radius={16} onPress={run(onGiveUp)} style={{ width: u(120), height: u(52) }}>
+            <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: 'var(--c-7A6253,#7A6253)' }}>그냥 끊기</span>
           </Slab>
-          <Slab label={label} face="#FD9F76" edge="#D17552" base="#E98660" depth={5} radius={16} onPress={run(onSave)} style={{ width: u(190), height: u(52) }}>
-            <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...outlined('#C9663F', 4) }}>{label}</span>
+          <Slab label={label} face="var(--c-FD9F76,#FD9F76)" edge="var(--c-D17552,#D17552)" base="var(--c-E98660,#E98660)" depth={5} radius={16} onPress={run(onSave)} style={{ width: u(190), height: u(52) }}>
+            <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...outlined('var(--c-C9663F,#C9663F)', 4) }}>{label}</span>
           </Slab>
         </div>
       )}>
@@ -248,11 +248,11 @@ function AskSheet({ title, icon, text, yes, close, onYes }) {
     <SheetFrame title={title} close={close}
       footer={(
         <div className="flex justify-center" style={{ gap: u(10) }}>
-          <Slab label="취소" face="#FFFDF8" edge="#D6C2A4" base="#E6D5BA" depth={5} radius={16} onPress={close} style={{ width: u(120), height: u(52) }}>
-            <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: '#7A6253' }}>취소</span>
+          <Slab label="취소" face="var(--c-FFFDF8,#FFFDF8)" edge="var(--c-D6C2A4,#D6C2A4)" base="var(--c-E6D5BA,#E6D5BA)" depth={5} radius={16} onPress={close} style={{ width: u(120), height: u(52) }}>
+            <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: 'var(--c-7A6253,#7A6253)' }}>취소</span>
           </Slab>
-          <Slab label={yes} face="#FD9F76" edge="#D17552" base="#E98660" depth={5} radius={16} onPress={onYes} style={{ width: u(180), height: u(52) }}>
-            <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...outlined('#C9663F', 4) }}>{yes}</span>
+          <Slab label={yes} face="var(--c-FD9F76,#FD9F76)" edge="var(--c-D17552,#D17552)" base="var(--c-E98660,#E98660)" depth={5} radius={16} onPress={onYes} style={{ width: u(180), height: u(52) }}>
+            <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...outlined('var(--c-C9663F,#C9663F)', 4) }}>{yes}</span>
           </Slab>
         </div>
       )}>
@@ -267,17 +267,17 @@ function AskSheet({ title, icon, text, yes, close, onYes }) {
 /** 채점 / 다음 버튼 */
 function MainBtn({ label, on, onPress, arrow }) {
   const T = on
-    ? { face: '#FD9F76', edge: '#D17552', base: '#E98660', stroke: '#C9663F' }
-    : { face: '#EAE1D5', edge: '#D3C5B3', base: '#DDD0BF', stroke: null }
+    ? { face: 'var(--c-FD9F76,#FD9F76)', edge: 'var(--c-D17552,#D17552)', base: 'var(--c-E98660,#E98660)', stroke: 'var(--c-C9663F,#C9663F)' }
+    : { face: 'var(--c-EAE1D5,#EAE1D5)', edge: 'var(--c-D3C5B3,#D3C5B3)', base: 'var(--c-DDD0BF,#DDD0BF)', stroke: null }
   return (
     <Slab label={label} face={T.face} edge={T.edge} base={T.base} depth={on ? 5 : 3} radius={18} onPress={on ? onPress : undefined}
       className="flex-1" style={{ height: u(54), cursor: on ? 'pointer' : 'default' }}>
       <span className="flex h-full items-center justify-center" style={{ gap: u(4) }}>
-        <span style={{ fontSize: u(21), lineHeight: 1, ...(on ? outlined(T.stroke, 4.5) : { color: '#B3A497' }) }}>{label}</span>
+        <span style={{ fontSize: u(21), lineHeight: 1, ...(on ? outlined(T.stroke, 4.5) : { color: 'var(--c-B3A497,#B3A497)' }) }}>{label}</span>
         {arrow && on && (
           <svg viewBox="0 0 12 18" aria-hidden style={{ width: u(10), height: u(15) }}>
             <path d="M3 3 L9 9 L3 15" stroke={T.stroke} strokeWidth="5.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M3 3 L9 9 L3 15" stroke="#fff" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M3 3 L9 9 L3 15" stroke="var(--c-FFFFFF,#FFFFFF)" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         )}
       </span>
@@ -290,11 +290,11 @@ function ConfirmLeave({ close, onLeave }) {
     <SheetFrame title="학습을 그만할까요?" close={close}
       footer={(
         <div className="flex justify-center" style={{ gap: u(10) }}>
-          <Slab label="그만하기" face="#FFFDF8" edge="#D6C2A4" base="#E6D5BA" depth={5} radius={16} onPress={onLeave} style={{ width: u(130), height: u(52) }}>
-            <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: '#7A6253' }}>그만하기</span>
+          <Slab label="그만하기" face="var(--c-FFFDF8,#FFFDF8)" edge="var(--c-D6C2A4,#D6C2A4)" base="var(--c-E6D5BA,#E6D5BA)" depth={5} radius={16} onPress={onLeave} style={{ width: u(130), height: u(52) }}>
+            <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: 'var(--c-7A6253,#7A6253)' }}>그만하기</span>
           </Slab>
-          <Slab label="계속하기" face="#FD9F76" edge="#D17552" base="#E98660" depth={5} radius={16} onPress={close} style={{ width: u(180), height: u(52) }}>
-            <span className="flex h-full items-center justify-center" style={{ fontSize: u(20), ...outlined('#C9663F', 4) }}>계속하기</span>
+          <Slab label="계속하기" face="var(--c-FD9F76,#FD9F76)" edge="var(--c-D17552,#D17552)" base="var(--c-E98660,#E98660)" depth={5} radius={16} onPress={close} style={{ width: u(180), height: u(52) }}>
+            <span className="flex h-full items-center justify-center" style={{ fontSize: u(20), ...outlined('var(--c-C9663F,#C9663F)', 4) }}>계속하기</span>
           </Slab>
         </div>
       )}>
@@ -309,9 +309,9 @@ function ConfirmLeave({ close, onLeave }) {
 function MoreRow({ label, sub, onPress, danger }) {
   return (
     <button type="button" onClick={onPress} className="flex w-full items-center text-left"
-      style={{ minHeight: u(56), padding: `0 ${u(4)}`, borderBottom: `${u(1.2)} solid #EFE5D6` }}>
+      style={{ minHeight: u(56), padding: `0 ${u(4)}`, borderBottom: `${u(1.2)} solid var(--c-EFE5D6,#EFE5D6)` }}>
       <span className="flex-1">
-        <span className="block" style={{ fontSize: u(16), color: danger ? '#C4503F' : INK }}>{label}</span>
+        <span className="block" style={{ fontSize: u(16), color: danger ? 'var(--c-C4503F,#C4503F)' : INK }}>{label}</span>
         {sub && <span className="hv-body block" style={{ fontSize: u(12.5), color: SUB }}>{sub}</span>}
       </span>
     </button>
@@ -355,22 +355,22 @@ function Waiting({ phase, mode, reason, onHome, onRetry, onMore, onShop }) {
       </motion.div>
       {phase !== 'loading' && (
         <div className="relative flex" style={{ marginTop: u(28), gap: u(10) }}>
-          <Slab label="홈으로" face="#FFFDF8" edge="#D6C2A4" base="#E6D5BA" depth={5} radius={16} onPress={onHome} style={{ width: u(130), height: u(52) }}>
-            <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: '#7A6253' }}>홈으로</span>
+          <Slab label="홈으로" face="var(--c-FFFDF8,#FFFDF8)" edge="var(--c-D6C2A4,#D6C2A4)" base="var(--c-E6D5BA,#E6D5BA)" depth={5} radius={16} onPress={onHome} style={{ width: u(130), height: u(52) }}>
+            <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: 'var(--c-7A6253,#7A6253)' }}>홈으로</span>
           </Slab>
           {phase === 'empty' && reason === 'daily_limit_or_no_words' && (
-            <Slab label="더 배울래요" face="#7FD3C2" edge="#4FA896" base="#63BBA9" depth={5} radius={16} onPress={onMore} style={{ width: u(150), height: u(52) }}>
-              <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...outlined('#3E9483', 4) }}>더 배울래요</span>
+            <Slab label="더 배울래요" face="var(--c-7FD3C2,#7FD3C2)" edge="var(--c-4FA896,#4FA896)" base="var(--c-63BBA9,#63BBA9)" depth={5} radius={16} onPress={onMore} style={{ width: u(150), height: u(52) }}>
+              <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...outlined('var(--c-3E9483,#3E9483)', 4) }}>더 배울래요</span>
             </Slab>
           )}
           {phase === 'empty' && isNew && reason !== 'daily_limit_or_no_words' && (
-            <Slab label="상점 가기" face="#FD9F76" edge="#D17552" base="#E98660" depth={5} radius={16} onPress={onShop} style={{ width: u(150), height: u(52) }}>
-              <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...outlined('#C9663F', 4) }}>상점 가기</span>
+            <Slab label="상점 가기" face="var(--c-FD9F76,#FD9F76)" edge="var(--c-D17552,#D17552)" base="var(--c-E98660,#E98660)" depth={5} radius={16} onPress={onShop} style={{ width: u(150), height: u(52) }}>
+              <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...outlined('var(--c-C9663F,#C9663F)', 4) }}>상점 가기</span>
             </Slab>
           )}
           {phase === 'error' && (
-            <Slab label="다시 시도" face="#FD9F76" edge="#D17552" base="#E98660" depth={5} radius={16} onPress={onRetry} style={{ width: u(150), height: u(52) }}>
-              <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...outlined('#C9663F', 4) }}>다시 시도</span>
+            <Slab label="다시 시도" face="var(--c-FD9F76,#FD9F76)" edge="var(--c-D17552,#D17552)" base="var(--c-E98660,#E98660)" depth={5} radius={16} onPress={onRetry} style={{ width: u(150), height: u(52) }}>
+              <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...outlined('var(--c-C9663F,#C9663F)', 4) }}>다시 시도</span>
             </Slab>
           )}
         </div>
@@ -407,15 +407,15 @@ function PickWords({ data, onStart, onClose }) {
             const on = sel.includes(w.id)
             return (
               <button key={w.id} type="button" onClick={() => toggle(w.id)} className="flex w-full items-center text-left"
-                style={{ minHeight: u(58), padding: `${u(8)} ${u(14)}`, gap: u(12), borderRadius: u(14), background: on ? '#FFF4E2' : '#FFFDF8', border: `${u(2)} solid ${on ? '#F29A4A' : '#E6D8C2'}` }}>
-                <span className="flex shrink-0 items-center justify-center" style={{ width: u(24), height: u(24), borderRadius: u(8), background: on ? '#F29A4A' : '#fff', border: `${u(2)} solid ${on ? '#F29A4A' : '#D9C7AE'}` }}>
-                  {on && <svg viewBox="0 0 12 10" style={{ width: u(12), height: u(10) }}><path d="M1.5 5.2 L4.6 8 L10.5 1.6" stroke="#fff" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+                style={{ minHeight: u(58), padding: `${u(8)} ${u(14)}`, gap: u(12), borderRadius: u(14), background: on ? 'var(--c-FFF4E2,#FFF4E2)' : 'var(--c-FFFDF8,#FFFDF8)', border: `${u(2)} solid ${on ? 'var(--c-F29A4A,#F29A4A)' : 'var(--c-E6D8C2,#E6D8C2)'}` }}>
+                <span className="flex shrink-0 items-center justify-center" style={{ width: u(24), height: u(24), borderRadius: u(8), background: on ? 'var(--c-F29A4A,#F29A4A)' : 'var(--c-FFFFFF,#FFFFFF)', border: `${u(2)} solid ${on ? 'var(--c-F29A4A,#F29A4A)' : 'var(--c-D9C7AE,#D9C7AE)'}` }}>
+                  {on && <svg viewBox="0 0 12 10" style={{ width: u(12), height: u(10) }}><path d="M1.5 5.2 L4.6 8 L10.5 1.6" stroke="var(--c-FFFFFF,#FFFFFF)" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="break-words" style={{ fontSize: u(18), lineHeight: 1.2 }}>{w.word}</span>
                   <span className="hv-body truncate" style={{ marginTop: u(2), fontSize: u(13), color: SUB }}>{w.meaning}</span>
                 </span>
-                {w.level && <span className="hv-body shrink-0" style={{ padding: `${u(2)} ${u(8)}`, borderRadius: u(8), background: '#F3E6D2', fontSize: u(12), color: '#7A6253', fontWeight: 700 }}>{w.level}</span>}
+                {w.level && <span className="hv-body shrink-0" style={{ padding: `${u(2)} ${u(8)}`, borderRadius: u(8), background: 'var(--c-F3E6D2,#F3E6D2)', fontSize: u(12), color: 'var(--c-7A6253,#7A6253)', fontWeight: 700 }}>{w.level}</span>}
               </button>
             )
           })}
@@ -478,10 +478,10 @@ function FlyOrb({ from, to, onArrive }) {
   return (
     <motion.span aria-hidden className="pointer-events-none fixed z-[60]" style={{ left: 0, top: 0, width: 0, height: 0 }}
       initial={{ x: from.x, y: from.y }} animate={{ x: [from.x, mid.x, to.x], y: [from.y, mid.y, to.y] }} transition={{ duration: 0.52, times: [0, 0.45, 1], ease: 'easeIn' }}>
-      <motion.span className="absolute rounded-full" style={{ left: -11, top: -11, width: 22, height: 22, background: 'radial-gradient(circle, #FFFBE0 0%, #FFE071 45%, rgba(255,200,60,0) 72%)', boxShadow: '0 0 14px 6px rgba(255,214,80,.55)' }}
+      <motion.span className="absolute rounded-full" style={{ left: -11, top: -11, width: 22, height: 22, background: 'radial-gradient(circle, var(--c-FFFBE0,#FFFBE0) 0%, var(--c-FFE071,#FFE071) 45%, rgba(255,200,60,0) 72%)', boxShadow: '0 0 14px 6px rgba(255,214,80,.55)' }}
         initial={{ scale: 0.4 }} animate={{ scale: [0.4, 1.35, 0.8] }} transition={{ duration: 0.52 }} />
       <svg viewBox="0 0 20 20" className="absolute" style={{ left: -7, top: -7, width: 14, height: 14 }}>
-        <path d="M10 0 C11 7 13 9 20 10 C13 11 11 13 10 20 C9 13 7 11 0 10 C7 9 9 7 10 0 Z" fill="#fff" />
+        <path d="M10 0 C11 7 13 9 20 10 C13 11 11 13 10 20 C9 13 7 11 0 10 C7 9 9 7 10 0 Z" fill="var(--c-FFFFFF,#FFFFFF)" />
       </svg>
     </motion.span>
   )
@@ -915,10 +915,10 @@ export default function LearnScreen() {
       <div className="relative mx-auto w-full shrink-0" style={{ maxWidth: u(560), padding: `calc(env(safe-area-inset-top) + ${u(52)}) ${u(23)} 0` }}>
         <motion.div className="relative flex items-center justify-between" initial={{ opacity: 0, y: -14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: 'easeOut' }}>
           <RoundBtn label="닫기" size={36} onPress={askLeave}><IcClose /></RoundBtn>
-          <div className="relative flex items-center" style={{ height: u(32), padding: `0 ${u(14)}`, gap: u(4), borderRadius: u(16), background: '#F3E6D2', border: `${u(1.5)} solid #E6D5BC` }}>
+          <div className="relative flex items-center" style={{ height: u(32), padding: `0 ${u(14)}`, gap: u(4), borderRadius: u(16), background: 'var(--c-F3E6D2,#F3E6D2)', border: `${u(1.5)} solid var(--c-E6D5BC,#E6D5BC)` }}>
             {comboFlash && mode !== 'new' && <ComboWord key={comboFlash.id} n={comboFlash.n} />}
             <motion.span ref={countRef} key={bump} style={{ display: 'inline-block', fontSize: u(16), color: INK }}
-              initial={bump ? { scale: 1.6, color: '#F08A00' } : false} animate={{ scale: 1, color: INK }} transition={{ type: 'spring', damping: 10, stiffness: 400 }}>
+              initial={bump ? { scale: 1.6, color: 'var(--c-F08A00,#F08A00)' } : false} animate={{ scale: 1, color: INK }} transition={{ type: 'spring', damping: 10, stiffness: 400 }}>
               {String(doneN).padStart(2, '0')}
             </motion.span>
             <span className="hv-body" style={{ fontSize: u(14), color: SUB }}>/ {String(totalWords).padStart(2, '0')}</span>

@@ -10,7 +10,7 @@ import postMessageManager from '../../../utils/postMessageManager'
 import { getNativeEnv, nativeUnavailableReason, describeBridgeError } from '../../../utils/nativeBridge'
 import gem from '../../assets/hv/profile/ic_gem@2x.webp'
 
-const SUB = '#8C7466'
+const SUB = 'var(--c-8C7466,#8C7466)'
 const ACK_MS = 15000 // 앱이 '결제 시작' 신호를 줄 때까지
 const RESULT_MS = 5 * 60 * 1000 // 시작은 했는데 결과가 안 올 때 — 결제를 취소하지 않고 화면만 풀어 준다
 
@@ -72,8 +72,8 @@ export default function GemSheet({ close, reason, onCharged }) {
   }
 
   const btn = (label, onPress, main) => (
-    <Slab label={label} face={main ? '#FD9F76' : '#FFFDF8'} edge={main ? '#D17552' : '#D6C2A4'} base={main ? '#E98660' : '#E6D5BA'} depth={5} radius={16} onPress={onPress} style={{ width: u(main ? 180 : 130), height: u(52) }}>
-      <span className="flex h-full items-center justify-center" style={{ fontSize: u(main ? 19 : 18), ...(main ? outlined('#C9663F', 4) : { color: '#7A6253' }) }}>{label}</span>
+    <Slab label={label} face={main ? 'var(--c-FD9F76,#FD9F76)' : 'var(--c-FFFDF8,#FFFDF8)'} edge={main ? 'var(--c-D17552,#D17552)' : 'var(--c-D6C2A4,#D6C2A4)'} base={main ? 'var(--c-E98660,#E98660)' : 'var(--c-E6D5BA,#E6D5BA)'} depth={5} radius={16} onPress={onPress} style={{ width: u(main ? 180 : 130), height: u(52) }}>
+      <span className="flex h-full items-center justify-center" style={{ fontSize: u(main ? 19 : 18), ...(main ? outlined('var(--c-C9663F,#C9663F)', 4) : { color: 'var(--c-7A6253,#7A6253)' }) }}>{label}</span>
     </Slab>
   )
 
@@ -82,7 +82,7 @@ export default function GemSheet({ close, reason, onCharged }) {
       <SheetFrame title="충전 완료" close={close} footer={<div className="flex justify-center">{btn(onCharged ? '이어서 하기' : '좋아요', () => { close(); onCharged?.(st.total) }, true)}</div>}>
         <div className="flex flex-col items-center" style={{ paddingTop: u(6) }}>
           <motion.span initial={{ scale: 0.4, rotate: -10 }} animate={{ scale: [0.4, 1.2, 1], rotate: [-10, 6, 0] }} transition={{ duration: 0.45 }}><GemPile n={st.added} /></motion.span>
-          <span style={{ marginTop: u(8), fontSize: u(26), ...outlined('#4E8FD0', 5) }}>+{st.added}</span>
+          <span style={{ marginTop: u(8), fontSize: u(26), ...outlined('var(--c-4E8FD0,#4E8FD0)', 5) }}>+{st.added}</span>
           <span className="hv-body" style={{ marginTop: u(6), fontSize: u(14.5), color: SUB }}>지금 보석 {st.total.toLocaleString('ko-KR')}개</span>
         </div>
       </SheetFrame>
@@ -95,7 +95,7 @@ export default function GemSheet({ close, reason, onCharged }) {
         footer={paying ? null : <div className="flex justify-center" style={{ gap: u(10) }}>{btn('닫기', close)}{st.p && btn('다시 시도', () => pay(st.p), true)}</div>}>
         <div className="flex flex-col items-center text-center" style={{ padding: `${u(6)} 0 ${u(4)}` }}>
           <motion.span animate={paying ? { y: [0, -6, 0] } : {}} transition={{ repeat: Infinity, duration: 0.8 }}><GemPile n={st.p?.gems || 10} /></motion.span>
-          <p className="hv-body whitespace-pre-line break-keep" style={{ marginTop: u(12), fontSize: u(14.5), lineHeight: 1.55, color: paying ? SUB : '#B4483A' }}>
+          <p className="hv-body whitespace-pre-line break-keep" style={{ marginTop: u(12), fontSize: u(14.5), lineHeight: 1.55, color: paying ? SUB : 'var(--c-B4483A,#B4483A)' }}>
             {paying ? '스토어 결제 창에서 진행해 주세요.\n완료되면 보석이 바로 들어와요.' : st.msg}
           </p>
         </div>
@@ -104,23 +104,23 @@ export default function GemSheet({ close, reason, onCharged }) {
   }
   return (
     <SheetFrame title="보석 충전" close={close}>
-      {reason && <p className="hv-body text-center break-keep" style={{ marginBottom: u(12), fontSize: u(14.5), lineHeight: 1.5, color: '#B4552A', fontWeight: 700 }}>{reason}</p>}
+      {reason && <p className="hv-body text-center break-keep" style={{ marginBottom: u(12), fontSize: u(14.5), lineHeight: 1.5, color: 'var(--c-B4552A,#B4552A)', fontWeight: 700 }}>{reason}</p>}
       <div className="flex flex-col" style={{ gap: u(10), paddingTop: u(2) }}>
         {!products.length && <p className="hv-body text-center" style={{ padding: `${u(20)} 0`, fontSize: u(14), color: SUB }}>상품을 불러오는 중…</p>}
         {products.map((p, i) => (
-          <Slab key={p.product_id} label={`${p.name} ${won(p.price)}`} face="#FFFDF8" edge="#D6C2A4" base="#E6D5BA" depth={4} radius={16} onPress={() => pay(p)} style={{ width: '100%', height: u(70) }}>
+          <Slab key={p.product_id} label={`${p.name} ${won(p.price)}`} face="var(--c-FFFDF8,#FFFDF8)" edge="var(--c-D6C2A4,#D6C2A4)" base="var(--c-E6D5BA,#E6D5BA)" depth={4} radius={16} onPress={() => pay(p)} style={{ width: '100%', height: u(70) }}>
             <span className="flex h-full items-center" style={{ padding: `0 ${u(14)} 0 ${u(8)}`, gap: u(8) }}>
               <GemPile n={p.gems} />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span style={{ fontSize: u(18), color: INK }}>보석 {p.gems}개</span>
-                {i === products.length - 1 && products.length > 1 && <span className="hv-body" style={{ fontSize: u(12), color: '#C26B3F', fontWeight: 700 }}>가장 넉넉해요</span>}
+                {i === products.length - 1 && products.length > 1 && <span className="hv-body" style={{ fontSize: u(12), color: 'var(--c-C26B3F,#C26B3F)', fontWeight: 700 }}>가장 넉넉해요</span>}
               </span>
-              <span className="flex items-center justify-center" style={{ height: u(38), padding: `0 ${u(14)}`, borderRadius: u(12), background: '#FFEDE0', border: `${u(1.6)} solid #F4B98F`, fontSize: u(16), color: '#B4552A' }}>{won(p.price)}</span>
+              <span className="flex items-center justify-center" style={{ height: u(38), padding: `0 ${u(14)}`, borderRadius: u(12), background: 'var(--c-FFEDE0,#FFEDE0)', border: `${u(1.6)} solid var(--c-F4B98F,#F4B98F)`, fontSize: u(16), color: 'var(--c-B4552A,#B4552A)' }}>{won(p.price)}</span>
             </span>
           </Slab>
         ))}
       </div>
-      <p className="hv-body text-center break-keep" style={{ marginTop: u(14), fontSize: u(12), lineHeight: 1.5, color: '#A8927F' }}>
+      <p className="hv-body text-center break-keep" style={{ marginTop: u(14), fontSize: u(12), lineHeight: 1.5, color: 'var(--c-A8927F,#A8927F)' }}>
         {env.isApp ? '결제는 스토어 계정으로 진행돼요.' : '보석 충전은 헤이보카 앱에서 할 수 있어요.'}
       </p>
     </SheetFrame>

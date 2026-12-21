@@ -100,7 +100,7 @@ html[data-hv-overlay]:not([data-hv-overlay="0"]) .hv-app-root .pointer-events-au
 
 /* 화면 테마 — 바탕색·바탕 무늬 색만 바뀐다(카드·글자는 그대로라 어느 테마에서도 읽힌다).
    <html data-hv-theme="..."> 로 고른다(설정 → 화면 테마). */
-:root { --hv-page: #FDF8EF; --hv-page-rgb: 253, 248, 239; --hv-pat-seed: #E9DCCB; --hv-pat-seed-in: #F1E7DA; --hv-pat-sprout: #D6E8D9; --hv-pat-dot: #EFE4D7; }
+:root { --hv-on-dark: #fff; --hv-glass-rgb: 255, 255, 255; --hv-ink-fixed: #5B3A30; --hv-page: #FDF8EF; --hv-page-rgb: 253, 248, 239; --hv-pat-seed: #E9DCCB; --hv-pat-seed-in: #F1E7DA; --hv-pat-sprout: #D6E8D9; --hv-pat-dot: #EFE4D7; }
 :root[data-hv-theme='blossom'] { --hv-page: #FDF1F3; --hv-page-rgb: 253, 241, 243; --hv-pat-seed: #F4D3DA; --hv-pat-seed-in: #F9E3E8; --hv-pat-sprout: #F7D9E0; --hv-pat-dot: #F6DFE4; }
 :root[data-hv-theme='mint'] { --hv-page: #F1F8F2; --hv-page-rgb: 241, 248, 242; --hv-pat-seed: #CFE6D4; --hv-pat-seed-in: #E0EFE3; --hv-pat-sprout: #C5E3CC; --hv-pat-dot: #DCEDE0; }
 :root[data-hv-theme='sky'] { --hv-page: #EFF5FC; --hv-page-rgb: 239, 245, 252; --hv-pat-seed: #D3E2F3; --hv-pat-seed-in: #E2ECF7; --hv-pat-sprout: #CFE6E4; --hv-pat-dot: #DDE8F4; }

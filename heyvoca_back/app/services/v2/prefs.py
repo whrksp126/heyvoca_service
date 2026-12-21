@@ -17,7 +17,7 @@ NEW_ORDERS = {'random', 'added', 'level', 'pick'}
 QUIZ_DIRS = {'w2m', 'm2w', 'mix'}
 COSTUMES = {'', 'safari', 'chef', 'crown', 'artist'}
 FRAMES = {'wood', 'pink', 'mint', 'sky', 'lilac', 'gold'}
-THEMES = {'cream', 'blossom', 'mint', 'sky'}
+THEMES = {'cream', 'blossom', 'mint', 'sky', 'night'}
 
 
 def _key(user_id):
