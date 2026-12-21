@@ -5,10 +5,10 @@ import { useEffect, useState } from 'react'
  * 하나하나 크기·간격·기울기를 조금씩 다르게 둔다(시드 고정 → 새로고침해도 같은 배치).
  * 줄 구성은 시안과 같게: [씨앗·점] 줄과 [새싹·씨앗] 줄이 번갈아.
  */
-const SEED = '#E9DCCB'
-const SEED_IN = '#F1E7DA'
-const SPROUT = '#D6E8D9'
-const DOT = '#EFE4D7'
+const SEED = 'var(--hv-pat-seed)'
+const SEED_IN = 'var(--hv-pat-seed-in)'
+const SPROUT = 'var(--hv-pat-sprout)'
+const DOT = 'var(--hv-pat-dot)'
 
 function rng(seed) {
   let s = seed >>> 0
@@ -23,18 +23,18 @@ function rng(seed) {
 
 const Seed = ({ x, y, s, r }) => (
   <g transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`}>
-    <path d="M0 -9 C6 -6 7 4 0 9 C-7 4 -6 -6 0 -9 Z" fill={SEED} />
-    <path d="M-1 -5 C2 -3 2 3 -1 6" stroke={SEED_IN} strokeWidth="1.6" fill="none" strokeLinecap="round" />
+    <path d="M0 -9 C6 -6 7 4 0 9 C-7 4 -6 -6 0 -9 Z" style={{ fill: SEED }} />
+    <path d="M-1 -5 C2 -3 2 3 -1 6" strokeWidth="1.6" fill="none" style={{ stroke: SEED_IN }} strokeLinecap="round" />
   </g>
 )
 const Sprout = ({ x, y, s, r }) => (
-  <g transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} fill={SPROUT}>
+  <g transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} style={{ fill: SPROUT }}>
     <path d="M-1.3 9 L-1.3 -1 Q0 -3 1.3 -1 L1.3 9 Z" />
     <path d="M0 -1 C-3 -8 -10 -9 -13 -6 C-10 -1 -4 1 0 -1 Z" />
     <path d="M0 -1 C3 -8 10 -9 13 -6 C10 -1 4 1 0 -1 Z" />
   </g>
 )
-const Dot = ({ x, y, s }) => <circle cx={x} cy={y} r={3 * s} fill={DOT} />
+const Dot = ({ x, y, s }) => <circle cx={x} cy={y} r={3 * s} style={{ fill: DOT }} />
 
 function buildItems(w, h) {
   // 무늬도 화면 단위에 맞춰 커진다(아이패드에서 촘촘해 보이지 않게)

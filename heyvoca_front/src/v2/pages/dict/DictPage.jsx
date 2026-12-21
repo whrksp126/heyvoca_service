@@ -487,7 +487,7 @@ export default function DictPage({ close, initialWord = '' }) {
   }
 
   return (
-    <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: '#FDF8EF', color: INK }}>
+    <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: INK }}>
       <Backdrop />
       {/* 머리글 */}
       <div className="relative mx-auto w-full shrink-0" style={{ maxWidth: u(560), padding: `calc(env(safe-area-inset-top) + ${u(56)}) ${u(23)} 0` }}>

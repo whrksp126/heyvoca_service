@@ -10,6 +10,7 @@ import StatsPage from '../stats/StatsPage'
 import { useMe, useSettings } from '../../api'
 import StreakSheet from '../streak/StreakSheet'
 import Backdrop from './Backdrop'
+import { useNotifPrompt } from './NotifPrompt'
 import { Header, DailyCard, StreakCard, StatsCard, GiftBadge, BigButton, Slab } from './HomeParts'
 import { u, UNIT_STYLE } from './scale'
 import { MOCK_HOME } from './mock'
@@ -43,6 +44,7 @@ const pop = (i) => ({
  * 헤더만 화면 폭을 따라 넓게(최대 530u) 펼쳐진다. 남는 세로 공간은 로고 영역이 가져간다.
  */
 export default function HomeScreen({ home, openSettingsOnMount = false, openOnMount = null }) {
+  useNotifPrompt(!!(openOnMount || openSettingsOnMount))
   const ov = useOverlay()
   const navigate = useNavigate()
   const h = home || MOCK_HOME
@@ -77,7 +79,7 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
   }, [])
 
   return (
-    <div className="relative min-h-full w-full overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: '#FDF8EF', color: '#5B3A30' }}>
+    <div className="relative min-h-full w-full overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: '#5B3A30' }}>
       <Backdrop />
       <div
         className="relative mx-auto flex min-h-[100dvh] flex-col items-center"

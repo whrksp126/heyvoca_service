@@ -178,7 +178,7 @@ export default function ProfilePage({ close }) {
   ]
 
   return (
-    <div className="relative min-h-full w-full overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: '#FDF8EF', color: INK }}>
+    <div className="relative min-h-full w-full overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: INK }}>
       <Backdrop />
       <div className="relative mx-auto flex min-h-[100dvh] flex-col items-center"
         style={{ paddingTop: `calc(env(safe-area-inset-top) + ${u(56)})`, paddingBottom: `calc(env(safe-area-inset-bottom) + ${u(28)})` }}>

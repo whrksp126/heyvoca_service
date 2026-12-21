@@ -109,7 +109,7 @@ function Cheer({ perfect, title, summary, onContinue, gem }) {
           initial={{ scale: 0.5, opacity: 0, y: 30 }}
           animate={{ scale: [0.5, 1.12, 0.97, 1], opacity: 1, y: 0 }}
           transition={{ delay: 0.2, duration: 0.45, times: [0, 0.45, 0.75, 1] }}>
-          <SpriteActor name={perfect ? 'perfect' : 'good'} height={300} delay={220} />
+          <SpriteActor name={perfect ? 'perfect' : 'good'} height={perfect ? 337 : 332} delay={220} />
         </motion.div>
         <Burst count={perfect ? 36 : 24} />
       </div>
@@ -159,7 +159,7 @@ function FarmWater({ before, after, days, prevDays, onContinue }) {
   return (
     <motion.div className="absolute inset-0 flex flex-col items-center overflow-hidden" onClick={() => { if (canGo) { feel.tap(); onContinue() } }}
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.18 } }}
-      style={{ background: '#FDF8EF', padding: `calc(env(safe-area-inset-top) + ${u(76)}) 0 calc(env(safe-area-inset-bottom) + ${u(26)})` }}>
+      style={{ background: 'var(--hv-page)', padding: `calc(env(safe-area-inset-top) + ${u(76)}) 0 calc(env(safe-area-inset-bottom) + ${u(26)})` }}>
       <Backdrop />
       <motion.p className="relative" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: [0.4, 1.15, 1], opacity: 1 }} transition={{ duration: 0.35 }}
         style={{ fontSize: u(30), ...outlined('#E8742E', 7) }}>
@@ -376,7 +376,7 @@ function Words({ mode, answers, seconds, onHome, onNext, known, learned }) {
   useEffect(() => { const t = setTimeout(() => setShowBtns(true), (0.65 + words.length * 0.14) * 1000); return () => clearTimeout(t) }, [words.length])
 
   return (
-    <motion.div className="absolute inset-0 flex flex-col overflow-hidden" style={{ background: '#FDF8EF' }}
+    <motion.div className="absolute inset-0 flex flex-col overflow-hidden" style={{ background: 'var(--hv-page)' }}
       initial={{ x: '100%' }} animate={{ x: 0 }} transition={{ type: 'spring', damping: 30, stiffness: 300 }}>
       <Backdrop />
       <div className="relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto" style={{ scrollbarWidth: 'none', padding: `calc(env(safe-area-inset-top) + ${u(54)}) 0 ${u(12)}` }}>

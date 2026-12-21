@@ -8,14 +8,15 @@ import fxGood from '../../assets/hv/learn/fx_good.webp'
 
 /**
  * 마스코트 스프라이트 — 가로 띠 그림(8칸).
- * 0~5: 등장 동작(한 번만) → 6: 멈춤 자세(등장의 끝 = 멈춤의 시작) → 7: 6 과 같은 그림에 눈만 감은 칸(깜빡임).
+ * 0~5: 등장 동작(한 번만) → 6: 원래 그림 그대로(등장의 끝 = 멈춤) → 7: 6 에 눈만 감은 칸(눈 뜬 그림만 깜빡임).
+ * 띠는 scripts/hv-sprites 시트 + 원본 그림으로 만든다(칸 6 은 원본을 그대로 붙임).
  * seq 는 [칸, 머무는 ms] 목록.
  */
 export const SPRITES = {
-  cheer: { src: fxCheer, ratio: 285 / 400, seq: [[0, 90], [1, 80], [2, 150], [3, 90], [4, 170], [5, 150]] },
-  comfort: { src: fxComfort, ratio: 280 / 400, seq: [[0, 170], [1, 340], [2, 280], [3, 170], [4, 280], [5, 150]] },
-  perfect: { src: fxPerfect, ratio: 479 / 620, seq: [[0, 130], [1, 100], [2, 220], [3, 110], [4, 240], [5, 170]] },
-  good: { src: fxGood, ratio: 411 / 620, seq: [[0, 130], [1, 100], [2, 220], [3, 110], [4, 240], [5, 170]] },
+  cheer: { src: fxCheer, ratio: 598 / 755, blink: false, seq: [[0, 90], [1, 90], [2, 140], [3, 110], [4, 110], [5, 110]] },
+  comfort: { src: fxComfort, ratio: 580 / 700, blink: true, seq: [[0, 260], [1, 300], [3, 180], [4, 160], [5, 150]] },
+  perfect: { src: fxPerfect, ratio: 778 / 869, blink: false, seq: [[0, 140], [1, 120], [2, 200], [3, 140], [4, 130], [5, 130]] },
+  good: { src: fxGood, ratio: 722 / 865, blink: true, seq: [[0, 140], [1, 120], [2, 200], [3, 140], [4, 130], [5, 130]] },
 }
 const N = 8, REST = 6, BLINK = 7
 
@@ -42,6 +43,7 @@ export default function SpriteActor({ name, height, style, className = '', onEnt
       let t = delay
       for (const [k, ms] of s.seq) { at(t, () => setF(k)); t += ms }
       at(t, () => { setF(REST); onEntered?.() })
+      if (!s.blink) return
       // 멈춤 — 2.4~4.4초마다 눈 깜빡임(가끔 두 번)
       const blink = (start) => at(start, () => {
         setF(BLINK)

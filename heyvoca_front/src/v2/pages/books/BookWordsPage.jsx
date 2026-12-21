@@ -187,7 +187,7 @@ export default function BookWordsPage({ source, id, close }) {
   ), { title: '구매', bare: true })
 
   return (
-    <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: '#FDF8EF', color: INK }}>
+    <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: INK }}>
       <Backdrop />
       {/* 머리글 */}
       <div className="relative mx-auto w-full shrink-0" style={{ maxWidth: u(560), padding: `calc(env(safe-area-inset-top) + ${u(56)}) ${u(23)} 0` }}>
@@ -244,7 +244,7 @@ export default function BookWordsPage({ source, id, close }) {
 
       {/* 아래 고정 — 구매 */}
       {source === 'shop' && d && (
-        <div className="relative flex shrink-0 justify-center" style={{ padding: `${u(10)} 0 calc(env(safe-area-inset-bottom) + ${u(18)})`, background: 'linear-gradient(to bottom, rgba(253,248,239,0), #FDF8EF 30%)' }}>
+        <div className="relative flex shrink-0 justify-center" style={{ padding: `${u(10)} 0 calc(env(safe-area-inset-bottom) + ${u(18)})`, background: 'linear-gradient(to bottom, rgba(var(--hv-page-rgb),0), var(--hv-page) 30%)' }}>
           {d.bought ? (
             <div className="flex items-center justify-center" style={{ width: u(343), height: u(56), borderRadius: u(18), background: '#E6EFE9', border: `${u(2)} solid #C6DACD`, fontSize: u(18), color: '#7C9A88' }}>내 단어장에 있어요</div>
           ) : (

@@ -71,7 +71,7 @@ function ToggleRow({ title, desc, on, onChange, last }) {
  */
 const NOTIF_MIN_APP = '1.0.3'
 const inApp = () => typeof window !== 'undefined' && !!window.ReactNativeWebView
-function askPermission() {
+export function askPermission() {
   return new Promise((resolve) => {
     if (!inApp() || !isAppVersionAtLeast(NOTIF_MIN_APP)) { resolve({ granted: true, token: null }); return }
     const done = (d) => { postMessageManager.removeListener('notification_permission_result'); resolve({ granted: !!d?.granted, token: d?.token || null }) }
@@ -111,7 +111,7 @@ export function NotifySheet({ close }) {
   )
 }
 
-/** 화면 테마 — 지금은 기본 크림만, 나머지는 곧 */
+/** 화면 테마 — 바탕색·바탕 무늬 색이 바뀐다(고르면 바로 적용) */
 export function ThemeSheet({ close }) {
   const ov = useOverlay()
   const st = useSettings().data
@@ -119,12 +119,13 @@ export function ThemeSheet({ close }) {
   const cur = st?.theme || 'cream'
   const themes = [
     { id: 'cream', name: '기본 크림', bg: '#FDF8EF', dot: '#E9DCCB', card: '#FFFBF0', accent: '#FD9F76' },
-    { id: 'blossom', name: '봄 벚꽃', bg: '#FDF0F2', dot: '#F4CFD6', card: '#FFF8F9', accent: '#F38BA0', soon: true },
-    { id: 'night', name: '밤 농장', bg: '#2F3550', dot: '#454D6E', card: '#3C4363', accent: '#F6C770', soon: true },
+    { id: 'blossom', name: '봄 벚꽃', bg: '#FDF1F3', dot: '#F4D3DA', card: '#FFF8F9', accent: '#F38BA0' },
+    { id: 'mint', name: '새싹 민트', bg: '#F1F8F2', dot: '#CFE6D4', card: '#FBFEFB', accent: '#6CC08A' },
+    { id: 'sky', name: '맑은 하늘', bg: '#EFF5FC', dot: '#D3E2F3', card: '#FAFCFF', accent: '#7FB2E5' },
   ]
   return (
     <SheetFrame title="화면 테마" close={close}>
-      <div className="grid grid-cols-3" style={{ gap: u(10), paddingTop: u(4) }}>
+      <div className="grid grid-cols-2" style={{ gap: u(10), paddingTop: u(4) }}>
         {themes.map((t) => (
           <Choice key={t.id} selected={cur === t.id} onPress={() => (t.soon ? ov.toast(`${t.name} 테마는 곧 나와요`) : save({ theme: t.id }))} style={{ padding: u(8), flexDirection: 'column', opacity: t.soon ? 0.7 : 1 }}>
             <span className="relative block w-full overflow-hidden" style={{ height: u(92), borderRadius: u(10), background: t.bg }}>

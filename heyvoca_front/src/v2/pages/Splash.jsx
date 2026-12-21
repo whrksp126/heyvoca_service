@@ -22,7 +22,7 @@ export default function Splash({ progress = 0, message = '', step, total }) {
   const p = Math.max(0.03, Math.min(1, progress))
   const pct = Math.round(p * 100)
   return (
-    <div className="fixed inset-0 z-[9999] flex flex-col items-center overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: '#FDF8EF', color: INK }}>
+    <div className="fixed inset-0 z-[9999] flex flex-col items-center overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: INK }}>
       <Backdrop />
       <div style={{ flex: 1 }} />
 

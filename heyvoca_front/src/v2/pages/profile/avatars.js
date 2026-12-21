@@ -46,7 +46,7 @@ export function placeOn(face, p) {
 const cos = import.meta.glob('../../assets/hv/profile/cos_*@2x.webp', { eager: true, query: '?url', import: 'default' })
 const cosSrc = (id) => cos[`../../assets/hv/profile/cos_${id}@2x.webp`]
 export const COSTUMES = [
-  { id: 'safari', name: '탐험 모자', parts: [{ src: cosSrc('safari'), w: 0.64, cx: 0.5, bottom: 0.42 }] },
+  { id: 'safari', name: '탐험 모자', parts: [{ src: cosSrc('safari'), w: 0.72, cx: 0.5, bottom: 0.435 }] },
   { id: 'chef', name: '요리사 모자', parts: [{ src: cosSrc('chef'), w: 0.6, cx: 0.5, bottom: 0.43 }] },
   { id: 'crown', name: '왕관', parts: [{ src: cosSrc('crown'), w: 0.42, cx: 0.5, bottom: 0.36 }] },
   { id: 'artist', name: '화가 베레모', parts: [{ src: cosSrc('beret'), w: 0.5, cx: 0.52, bottom: 0.385, rot: 6 }], glasses: true },

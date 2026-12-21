@@ -145,13 +145,14 @@ function LeftSlot({ fb, onUnknown, onHint, buttons = true, noHint = false, hintL
           </motion.div>
         )}
       </AnimatePresence>
-      <div className="pointer-events-none absolute overflow-hidden" style={{ left: u(-8), right: u(-4), bottom: u(-2), height: u(170) }}>
+      {/* 땅에서 솟는 느낌 — 아래만 자르고 위는 넉넉하게(점프해도 머리가 잘리지 않게) */}
+      <div className="pointer-events-none absolute overflow-hidden" style={{ left: u(-40), right: u(-36), bottom: u(-2), height: u(300) }}>
         <AnimatePresence>
           {fb && (
             <motion.div key={fb.good ? 'g' : 'b'} className="absolute flex justify-center" style={{ left: 0, right: 0, bottom: 0 }}
               initial={{ y: '105%' }} animate={{ y: 0 }} exit={{ y: '105%', transition: { duration: 0.15 } }}
               transition={{ delay: 0.06, type: 'spring', damping: 14, stiffness: 260 }}>
-              <SpriteActor name={fb.good ? 'cheer' : 'comfort'} height={150} />
+              <SpriteActor name={fb.good ? 'cheer' : 'comfort'} height={fb.good ? 149 : 145} />
             </motion.div>
           )}
         </AnimatePresence>
@@ -298,7 +299,7 @@ function ConfirmLeave({ close, onLeave }) {
         </div>
       )}>
       <div className="flex flex-col items-center text-center" style={{ padding: `${u(4)} 0 ${u(6)}` }}>
-        <SpriteActor name="comfort" height={126} />
+        <SpriteActor name="comfort" height={128} />
         <p className="hv-body break-keep" style={{ marginTop: u(10), fontSize: u(14.5), lineHeight: 1.5, color: SUB }}>지금까지 푼 문제는 기록돼요.<br />남은 문제는 이어서 풀 수 없어요.</p>
       </div>
     </SheetFrame>
@@ -343,11 +344,11 @@ function Waiting({ phase, mode, reason, onHome, onRetry, onMore, onShop }) {
     error: { title: '학습을 불러오지 못했어요', sub: reason || '잠시 뒤 다시 시도해 주세요.', art: 'comfort' },
   }[phase]
   return (
-    <div className="relative flex h-[100dvh] w-full flex-col items-center justify-center overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: '#FDF8EF', color: INK }}>
+    <div className="relative flex h-[100dvh] w-full flex-col items-center justify-center overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: INK }}>
       <Backdrop />
       <motion.div className="relative flex flex-col items-center text-center" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
         <motion.div animate={phase === 'loading' ? { y: [0, -8, 0] } : {}} transition={{ repeat: Infinity, duration: 0.9 }}>
-          <SpriteActor key={phase + T.title} name={T.art} height={160} />
+          <SpriteActor key={phase + T.title} name={T.art} height={T.art === 'cheer' ? 168 : 158} />
         </motion.div>
         <p style={{ marginTop: u(14), fontSize: u(22) }}>{T.title}</p>
         <p className="hv-body whitespace-pre-line" style={{ marginTop: u(8), fontSize: u(14.5), lineHeight: 1.5, color: SUB }}>{T.sub}</p>
@@ -389,7 +390,7 @@ function PickWords({ data, onStart, onClose }) {
   }
   const words = data?.words || []
   return (
-    <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: '#FDF8EF', color: INK }}>
+    <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: INK }}>
       <Backdrop />
       <div className="relative mx-auto w-full shrink-0" style={{ maxWidth: u(560), padding: `calc(env(safe-area-inset-top) + ${u(52)}) ${u(23)} 0` }}>
         <div className="relative flex items-center justify-center">
@@ -907,7 +908,7 @@ export default function LearnScreen() {
   }
 
   return (
-    <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: '#FDF8EF', color: INK }}>
+    <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: INK }}>
       <Backdrop />
 
       {/* 위 고정 — 닫기 · 진행 · 더보기 */}

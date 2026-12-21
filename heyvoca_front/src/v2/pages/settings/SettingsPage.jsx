@@ -29,7 +29,7 @@ const HEAD = '#FCEDCE'
 const LINE = '#E6DCC9'
 const SUB = '#8C7466'
 const SAND = '#F5CE93'
-const THEME = { cream: '기본 크림' }
+const THEME = { cream: '기본 크림', blossom: '봄 벚꽃', mint: '새싹 민트', sky: '맑은 하늘' }
 
 const Img = ({ src, w, style, className = '' }) => (
   <img src={src} alt="" draggable={false} className={`pointer-events-none select-none object-contain ${className}`} style={{ width: u(w), ...style }} />
@@ -181,20 +181,20 @@ export default function SettingsPage({ close }) {
   const soon = (m = '곧 열려요') => () => ov.toast(m)
 
   return (
-    <div className="relative min-h-full w-full overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: '#FDF8EF', color: INK }}>
+    <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: INK }}>
       <Backdrop />
-      <div className="relative mx-auto flex min-h-[100dvh] flex-col items-center" style={{ paddingTop: `calc(env(safe-area-inset-top) + ${u(56)})` }}>
-
-        {/* 머리글 */}
-        <div className="relative w-full" style={{ maxWidth: u(560), padding: `0 ${u(23)}` }}>
-          <div className="relative flex items-center">
-            <RoundBtn label="뒤로" onPress={close}><IcBack /></RoundBtn>
-            <h1 className="absolute left-1/2 -translate-x-1/2" style={{ fontSize: u(22), color: INK }}>설정</h1>
-          </div>
+      {/* 머리글 — 고정, 아래 내용만 스크롤 */}
+      <div className="relative mx-auto w-full shrink-0" style={{ maxWidth: u(560), padding: `calc(env(safe-area-inset-top) + ${u(56)}) ${u(23)} ${u(6)}` }}>
+        <div className="relative flex items-center">
+          <RoundBtn label="뒤로" onPress={close}><IcBack /></RoundBtn>
+          <h1 className="absolute left-1/2 -translate-x-1/2" style={{ fontSize: u(22), color: INK }}>설정</h1>
         </div>
+      </div>
+      <div className="relative min-h-0 w-full flex-1 overflow-y-auto overflow-x-hidden">
+      <div className="relative mx-auto flex min-h-full flex-col items-center">
 
         {/* 효과음·배경음·진동 */}
-        <FeelToggles style={{ marginTop: u(22) }} />
+        <FeelToggles style={{ marginTop: u(16) }} />
 
         {/* 일반 */}
         <Panel style={{ width: u(343), marginTop: u(14) }}>
@@ -259,6 +259,7 @@ export default function SettingsPage({ close }) {
             <span className="hv-body" style={{ marginTop: u(2), fontSize: u(11.5), color: '#9A8170' }}>Sound effects obtained from https://www.zapsplat.com</span>
           </div>
         </div>
+      </div>
       </div>
     </div>
   )

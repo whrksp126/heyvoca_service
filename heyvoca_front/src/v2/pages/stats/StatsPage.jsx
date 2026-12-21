@@ -127,7 +127,7 @@ function MainBtn({ label, onPress, w = '100%', h = 52, tone = 'orange' }) {
 /** 풀시트 목록 화면 틀 — 배경 · 뒤로 · 제목 · (아래 고정) */
 function ListPage({ title, close, children, footer }) {
   return (
-    <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: '#FDF8EF', color: INK }}>
+    <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: INK }}>
       <Backdrop />
       <div className="relative mx-auto w-full shrink-0" style={{ maxWidth: u(560), padding: `calc(env(safe-area-inset-top) + ${u(56)}) ${u(23)} ${u(14)}` }}>
         <div className="relative flex items-center">
@@ -673,19 +673,21 @@ export default function StatsPage({ close }) {
   useEffect(() => { refetch() }, []) // eslint-disable-line react-hooks/exhaustive-deps -- 열 때마다 최신으로
 
   return (
-    <div className="relative min-h-full w-full overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: '#FDF8EF', color: INK }}>
+    <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: INK }}>
       <Backdrop />
-      <div className="relative mx-auto flex min-h-[100dvh] flex-col items-center" style={{ paddingTop: `calc(env(safe-area-inset-top) + ${u(56)})`, paddingBottom: `calc(env(safe-area-inset-bottom) + ${u(28)})` }}>
-        <div className="relative w-full" style={{ maxWidth: u(560), padding: `0 ${u(23)}` }}>
-          <div className="relative flex items-center">
-            <RoundBtn label="뒤로" onPress={close}><IcBack /></RoundBtn>
-            <h1 className="absolute left-1/2 -translate-x-1/2" style={{ fontSize: u(22) }}>보카 통계</h1>
-          </div>
+      {/* 머리글 — 고정, 아래 내용만 스크롤 */}
+      <div className="relative mx-auto w-full shrink-0" style={{ maxWidth: u(560), padding: `calc(env(safe-area-inset-top) + ${u(56)}) ${u(23)} ${u(6)}` }}>
+        <div className="relative flex items-center">
+          <RoundBtn label="뒤로" onPress={close}><IcBack /></RoundBtn>
+          <h1 className="absolute left-1/2 -translate-x-1/2" style={{ fontSize: u(22) }}>보카 통계</h1>
         </div>
-
-        <div style={{ marginTop: u(20) }}><WeekPanel onOpen={openWeek} /></div>
-        <div style={{ marginTop: u(58) }}><ReviewPanel onWeak={openWeak} onMaster={openMaster} onStudied={openStudied} onAll={openReviewAll} onStudy={study} /></div>
-        <div style={{ marginTop: u(16) }}><TimelinePanel onOpen={openSession} onAll={openTimelineAll} /></div>
+      </div>
+      <div className="relative min-h-0 w-full flex-1 overflow-y-auto overflow-x-hidden">
+        <div className="mx-auto flex flex-col items-center" style={{ paddingTop: u(14), paddingBottom: `calc(env(safe-area-inset-bottom) + ${u(28)})` }}>
+          <WeekPanel onOpen={openWeek} />
+          <div style={{ marginTop: u(58) }}><ReviewPanel onWeak={openWeak} onMaster={openMaster} onStudied={openStudied} onAll={openReviewAll} onStudy={study} /></div>
+          <div style={{ marginTop: u(16) }}><TimelinePanel onOpen={openSession} onAll={openTimelineAll} /></div>
+        </div>
       </div>
     </div>
   )

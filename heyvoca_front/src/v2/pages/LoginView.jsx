@@ -30,7 +30,7 @@ export default function LoginView({ onGoogle, onApple, showApple, children }) {
   const T = 'https://heyvoca.ghmate.com/terms-of-service'
   const P = 'https://heyvoca.ghmate.com/privacy-policy'
   return (
-    <div className="fixed inset-0 z-[50] mx-auto flex flex-col items-center overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: '#FDF8EF', color: INK, maxWidth: 'var(--app-max-w)' }}>
+    <div className="fixed inset-0 z-[50] mx-auto flex flex-col items-center overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: INK, maxWidth: 'var(--app-max-w)' }}>
       <Backdrop />
       <div style={{ flex: 1 }} />
 
@@ -77,7 +77,7 @@ export function LoginBusy() {
   useEffect(() => pushStatusBarOverride('dark-content'), [])
   useEffect(() => { document.getElementById('hv-boot')?.remove() }, [])
   return (
-    <div className="fixed inset-0 z-[100] mx-auto flex flex-col items-center justify-center font-hv" style={{ ...UNIT_STYLE, background: '#FDF8EF', maxWidth: 'var(--app-max-w)' }}>
+    <div className="fixed inset-0 z-[100] mx-auto flex flex-col items-center justify-center font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', maxWidth: 'var(--app-max-w)' }}>
       <Backdrop />
       <img src={wordmark} alt="HeyVoca" draggable={false} className="pointer-events-none relative select-none" style={{ width: u(220) }} />
       <div aria-hidden className="pointer-events-none relative hv-walk" style={{ height: u(170), marginTop: u(20) }} />

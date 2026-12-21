@@ -247,16 +247,18 @@ export default function ShopPage({ close, initialTab = 'books' }) {
   const onOpenBook = (id) => ov.openFullSheet(({ close: c }) => <BookWordsPage source="shop" id={id} close={c} />, { title: '단어장', bare: true })
 
   return (
-    <div className="relative min-h-full w-full overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: '#FDF8EF', color: INK }}>
+    <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: INK }}>
       <Backdrop />
-      <div className="relative mx-auto flex min-h-[100dvh] flex-col items-center"
+      {/* 고정 버튼 뒤 옅은 바탕 — 스크롤된 내용이 버튼과 겹쳐 보이지 않게 */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-[2]" style={{ height: `calc(env(safe-area-inset-top) + ${u(118)})`, background: 'linear-gradient(to bottom, var(--hv-page) 72%, rgba(var(--hv-page-rgb),0))' }} />
+      {/* 뒤로 · 보석 — 고정, 아래 내용만 스크롤 */}
+      <div className="absolute inset-x-0 z-[3] mx-auto flex items-center justify-between" style={{ top: `calc(env(safe-area-inset-top) + ${u(56)})`, maxWidth: u(560), padding: `0 ${u(23)}` }}>
+        <RoundBtn label="뒤로" onPress={close}><IcBack /></RoundBtn>
+        <GemChip n={shop?.gems} onPlus={() => ov.openSheet(({ close: c }) => <GemSheet close={c} />, { title: '보석 충전', bare: true })} />
+      </div>
+      <div className="absolute inset-0 overflow-y-auto overflow-x-hidden">
+      <div className="relative mx-auto flex flex-col items-center"
         style={{ paddingTop: `calc(env(safe-area-inset-top) + ${u(52)})`, paddingBottom: `calc(env(safe-area-inset-bottom) + ${u(28)})` }}>
-
-        {/* 뒤로 · 보석 */}
-        <div className="absolute inset-x-0 z-[2] mx-auto flex items-center justify-between" style={{ top: `calc(env(safe-area-inset-top) + ${u(56)})`, maxWidth: u(560), padding: `0 ${u(23)}` }}>
-          <RoundBtn label="뒤로" onPress={close}><IcBack /></RoundBtn>
-          <GemChip n={shop?.gems} onPlus={() => ov.openSheet(({ close: c }) => <GemSheet close={c} />, { title: '보석 충전', bare: true })} />
-        </div>
 
         {/* 처마 + 간판 */}
         <div className="relative" style={{ width: u(330), marginTop: u(22) }}>
@@ -270,6 +272,7 @@ export default function ShopPage({ close, initialTab = 'books' }) {
           {!shop ? <span className="hv-body" style={{ fontSize: u(14), color: SUB }}>불러오는 중…</span>
             : tab === 'books' ? <BookStore shop={shop} onBuy={onBuy} onOpenBook={onOpenBook} /> : <ItemShop shop={shop} onBuy={onBuy} />}
         </div>
+      </div>
       </div>
     </div>
   )

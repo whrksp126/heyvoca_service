@@ -950,6 +950,66 @@
       "cols": 4,
       "rows": 2,
       "prompt": "A game-style 2D sprite sheet animation of exactly the same character as the first reference (the cute pink bunny with the safari hat holding a small terracotta pot with a green sprout), drawn as a die-cut sticker with the same thick WHITE sticker outline around the whole character in every frame, but WITHOUT any ribbon or banner. The bunny is happily congratulating after finishing a study session. Frames: (1) crouching, hugging the sprout pot, eyes squeezed happily. (2) hopping up, pot held up proudly with one paw, other paw thrown up. (3) peak of the hop, ears flying, big open-mouth smile, the sprout leaves bouncing. (4) landing, knees bent. (5) proud pose giving a big thumbs up with the free paw, winking. (6) settling, thumbs up lowering slightly. (7) REST POSE: standing on both feet, holding the sprout pot in one arm and giving a thumbs up with the other paw, ears upright, eyes OPEN as small dark dots, gentle smile. (8) EXACTLY the same image as frame 7, pixel-identical pose, body, ears, arms and props, the ONLY difference is the eyes are closed as two short curved lines (a blink). IDENTICAL character size, proportions, colors, safari hat, outline thickness and drawing style in every frame. Each frame centered in its own cell, feet on the same baseline near the bottom of the cell, generous empty space around, frames never touching. 8 frames arranged 4 columns x 2 rows, read left-to-right then top-to-bottom. No ground, no shadow, no text, no motion lines, no effects outside the character unless stated, fully transparent background."
+    },
+    "fx2_cheer": {
+      "style": "style_bunny",
+      "refs": [
+        "refs/hey_cheer.png"
+      ],
+      "dir": "learn",
+      "cols": 4,
+      "rows": 2,
+      "prompt": "A game-style 2D sprite sheet animation that ENDS in exactly the pose of the reference image (the cute pink bunny with the safari hat jumping for joy with both arms up, one leg kicked, eyes closed happily, small confetti and yellow sparkles around). The animation is the bunny popping up to celebrate a correct answer and landing into that final pose. Frames: (1) crouched low, knees bent, arms tucked, eyes squeezed shut, no confetti yet. (2) springing upward, body stretched, arms starting to rise. (3) high in the air, arms fully up, legs together, big open smile, ears flying. (4) arms up wide, one leg starting to kick, a few confetti pieces appearing. (5) very close to the final pose with a little extra stretch, more confetti. (6) almost exactly the final pose. (7) the FINAL POSE: an exact faithful copy of the first reference image - same pose, same expression, same props and decorations, same proportions. (8) exactly the same as frame 7. IDENTICAL character size, proportions, colors, outline thickness and drawing style in every frame, matching the reference exactly. Each frame centered in its own cell, generous empty space around, frames never touching. 8 frames arranged 4 columns x 2 rows, read left-to-right then top-to-bottom. No ground, no shadow, no text, fully transparent background."
+    },
+    "fx2_comfort": {
+      "style": "style_bunny",
+      "refs": [
+        "refs/hey_comfort.png"
+      ],
+      "dir": "learn",
+      "cols": 4,
+      "rows": 2,
+      "prompt": "A game-style 2D sprite sheet animation that ENDS in exactly the pose of the reference image (the cute pink bunny with the safari hat waving one paw while hugging the orange book with a sprout, a small sparkle next to it). The animation is the bunny kindly comforting after a wrong answer. Frames: (1) ears drooping, sad little face, hugging the book with both arms. (2) ears drooping, looking up softly, small sympathetic smile. (3) ears rising, gentle smile, free paw starting to lift. (4) ears upright, paw raised, smiling. (5) paw waving slightly further, almost the final pose. (6) almost exactly the final pose. (7) the FINAL POSE: an exact faithful copy of the first reference image - same pose, same expression, same props and decorations, same proportions. (8) exactly the same as frame 7. IDENTICAL character size, proportions, colors, outline thickness and drawing style in every frame, matching the reference exactly. Each frame centered in its own cell, generous empty space around, frames never touching. 8 frames arranged 4 columns x 2 rows, read left-to-right then top-to-bottom. No ground, no shadow, no text, fully transparent background."
+    },
+    "fx2_perfect": {
+      "style": "style_bunny",
+      "refs": [
+        "refs/sticker_perfect.png"
+      ],
+      "dir": "learn",
+      "cols": 4,
+      "rows": 2,
+      "prompt": "A game-style 2D sprite sheet animation of the die-cut sticker in the reference (the cute pink bunny with the safari hat cheering with both arms up behind a big glossy yellow star, a pink ribbon banner at the bottom, orange spark lines, thick white sticker outline). The PINK RIBBON BANNER stays exactly the same size and in exactly the same place at the bottom of every frame; only the bunny and star move above it. The animation ENDS in exactly the reference image. Frames: (1) bunny ducked down low behind the ribbon, only ears and hat top visible above the ribbon, star hidden. (2) bunny popping up, head and shoulders above the ribbon, eyes squeezed. (3) bunny jumped high above the ribbon, arms up holding the star high overhead. (4) coming down, star in front of the chest, arms up. (5) almost the final pose, slight squash. (6) almost exactly the final pose without the spark lines. (7) the FINAL POSE: an exact faithful copy of the first reference image - same pose, same expression, same props and decorations, same proportions. (8) exactly the same as frame 7. Every frame keeps the thick white sticker outline around the whole shape. IDENTICAL character size, proportions, colors, outline thickness and drawing style in every frame, matching the reference exactly. Each frame centered in its own cell, generous empty space around, frames never touching. 8 frames arranged 4 columns x 2 rows, read left-to-right then top-to-bottom. No ground, no shadow, no text, fully transparent background."
+    },
+    "fx2_good": {
+      "style": "style_bunny",
+      "refs": [
+        "refs/sticker_good.png"
+      ],
+      "dir": "learn",
+      "cols": 4,
+      "rows": 2,
+      "prompt": "A game-style 2D sprite sheet animation of the die-cut sticker in the reference (the cute pink bunny with the safari hat giving a thumbs up and holding a small terracotta pot with a green sprout, a green ribbon banner at the bottom, yellow sparkles, thick white sticker outline). The GREEN RIBBON BANNER stays exactly the same size and in exactly the same place at the bottom of every frame; only the bunny moves above it. The animation ENDS in exactly the reference image. Frames: (1) bunny ducked down low behind the ribbon, only ears and hat top visible above it. (2) bunny popping up, head and shoulders above the ribbon, eyes squeezed happily, hugging the pot. (3) bunny hopped up high above the ribbon, pot raised, free paw up. (4) coming down, pot held, paw lowering. (5) almost the final pose, thumbs up starting. (6) almost exactly the final pose without the sparkles. (7) the FINAL POSE: an exact faithful copy of the first reference image - same pose, same expression, same props and decorations, same proportions. (8) exactly the same as frame 7. Every frame keeps the thick white sticker outline around the whole shape. IDENTICAL character size, proportions, colors, outline thickness and drawing style in every frame, matching the reference exactly. Each frame centered in its own cell, generous empty space around, frames never touching. 8 frames arranged 4 columns x 2 rows, read left-to-right then top-to-bottom. No ground, no shadow, no text, fully transparent background."
+    },
+    "cos_safari_flat": {
+      "style": "style_flat_prop",
+      "refs": [
+        "refs/cos_safari_cur.png"
+      ],
+      "dir": "profile",
+      "cols": 1,
+      "rows": 1,
+      "prompt": "The same tan safari pith helmet with the small green sprout as the reference, but drawn completely FLAT in pure front view like a simple 2D icon: the dome and the brown band, with the brim shown only as a thin flat strip under the band seen exactly edge-on. NO perspective, the top surface or back of the brim must NOT be visible, no inside of the hat visible. Same colors and dark brown outline. Centered, large, alone, no head, no text, fully transparent background."
+    },
+    "notify_bunny": {
+      "style": "style_bunny",
+      "refs": [
+        "refs/hey_comfort.png"
+      ],
+      "dir": "settings",
+      "cols": 1,
+      "rows": 1,
+      "prompt": "A single illustration of exactly the same character as the reference (the cute pink bunny with the safari hat), front view, cheerfully ringing a shiny golden hand bell held up in one paw, the other paw waving, happy open smile with dot eyes, two small yellow ring lines next to the bell and a tiny green sprout tucked in the hat band. Centered, large, alone, no ground, no shadow, no text, fully transparent background."
     }
   },
   "style2": "Mobile casual puzzle-game UI sticker illustration, THICK dark plum-brown outline (#6B3F55, never black), soft gradient shading with a glossy top-face highlight, plump chunky 3D-looking volumetric shapes, warm pastel palette (pink, carrot orange, leaf green, cream), clearly NOT a flat simple line icon. Transparent background, no text, no letters, no ground shadow, no background elements.",
