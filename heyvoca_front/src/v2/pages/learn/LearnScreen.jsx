@@ -33,6 +33,7 @@ import heyComfort from '../../assets/hv/learn/hey_comfort@2x.webp'
 import icUnknown from '../../assets/hv/learn/ic_unknown@2x.webp'
 import icHint from '../../assets/hv/learn/ic_hint@2x.webp'
 import icComboShield from '../../assets/hv/shop/it_combo@2x.webp'
+import { useBackHandler } from '../../lib/back'
 
 const Img = ({ src, w, style, className = '' }) => (
   <img src={src} alt="" draggable={false} className={`pointer-events-none select-none object-contain ${className}`} style={{ width: u(w), ...style }} />
@@ -792,6 +793,9 @@ export default function LearnScreen() {
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
   }, [phase])
+
+  // 뒤로가기 — 푸는 중이면 '학습을 그만할까요?' 시트, 결과·준비 화면이면 바로 나간다
+  useBackHandler(() => { if (phase === 'play') askLeave(); else leave() })
 
   const common = { ref: qref, q, graded, result, onReady: setReady, onSpeak: speak, autoSpeak }
   // 개발 확인용 — 자동 풀이 스크립트가 지금 문제를 읽는다(빌드에는 들어가지 않음)

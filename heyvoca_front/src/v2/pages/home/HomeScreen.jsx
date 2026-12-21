@@ -51,7 +51,6 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
 
   const study = (mode) => () => navigate(`/v2/study?mode=${mode}`, { state: { fromHome: true } })
   const openSettings = () => ov.openFullSheet(({ close }) => <SettingsPage close={close} />, { title: '설정', bare: true })
-  const soon = (msg) => () => ov.toast(msg)
   const me = useMe().data
   const openDict = (w = '') => ov.openFullSheet(({ close }) => <DictPage close={close} initialWord={w} />, { title: '단어 사전', bare: true })
   const openProfile = () => ov.openFullSheet(({ close }) => <ProfilePage close={close} />, { title: '프로필', bare: true })
@@ -97,7 +96,7 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
         <div className="relative flex w-full flex-1 items-center justify-center" style={{ minHeight: u(270), width: u(356) }}>
           {h.gift?.ends_at && (
             <div className="absolute" style={{ top: u(10), right: u(8) }}>
-              <GiftBadge endsAt={h.gift.ends_at} onPress={soon('선물은 곧 열려요')} />
+              <GiftBadge endsAt={h.gift.ends_at} onPress={openStreak} />
             </div>
           )}
           <div className="relative" style={{ width: u(222), marginTop: u(14) }}>

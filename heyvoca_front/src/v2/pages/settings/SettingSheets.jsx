@@ -8,6 +8,7 @@ import postMessageManager from '../../../utils/postMessageManager'
 import { INK, Slab } from '../home/HomeParts'
 import { u } from '../home/scale'
 import { SheetFrame, Toggle, Choice } from '../common/Sheet'
+import { logout, withdraw } from '../../api/auth'
 
 /*
  * 설정 항목별 바텀시트 — 고르는 즉시 저장(POST /v2/settings).
@@ -178,26 +179,61 @@ const GoogleG = () => (
   </svg>
 )
 
+const AppleA = () => (
+  <svg viewBox="0 0 24 24" aria-hidden style={{ width: u(22), height: u(22) }}>
+    <path fill="#1F1F1F" d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.8-.8-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.7zM14.1 5.5c.6-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z" />
+  </svg>
+)
+
+/** 로그아웃 · 계정 삭제 확인 — 학습 그만하기 시트와 같은 두 버튼 */
+function ConfirmAccount({ close, danger }) {
+  const ov = useOverlay()
+  const busy = useRef(false)
+  const run = async () => {
+    if (busy.current) return
+    busy.current = true
+    try { await (danger ? withdraw() : logout()) } catch (e) { busy.current = false; ov.toast(e?.message || '처리하지 못했어요') }
+  }
+  return (
+    <SheetFrame title={danger ? '정말 계정을 삭제할까요?' : '로그아웃할까요?'} close={close}
+      footer={(
+        <div className="flex justify-center" style={{ gap: u(10) }}>
+          <Slab label="취소" face="#FFFDF8" edge="#D6C2A4" base="#E6D5BA" depth={5} radius={16} onPress={close} style={{ width: u(130), height: u(52) }}>
+            <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: '#7A6253' }}>취소</span>
+          </Slab>
+          <Slab label={danger ? '삭제하기' : '로그아웃'} face={danger ? '#E8705F' : '#FD9F76'} edge={danger ? '#B9493B' : '#D17552'} base={danger ? '#D25C4C' : '#E98660'} depth={5} radius={16} onPress={run} style={{ width: u(180), height: u(52) }}>
+            <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), color: '#fff', textShadow: `0 ${u(1.5)} 0 ${danger ? '#A63E31' : '#C9663F'}` }}>{danger ? '삭제하기' : '로그아웃'}</span>
+          </Slab>
+        </div>
+      )}>
+      <p className="hv-body break-keep text-center" style={{ padding: `${u(6)} 0 ${u(8)}`, fontSize: u(14.5), lineHeight: 1.55, color: SUB }}>
+        {danger ? <>학습 기록·단어장·보석이 모두 지워지고<br />되돌릴 수 없어요.</> : <>같은 계정으로 다시 로그인하면<br />학습 기록을 그대로 이어 갈 수 있어요.</>}
+      </p>
+    </SheetFrame>
+  )
+}
+
 /** 계정 — 연결된 계정 · 로그아웃 · 계정 삭제 */
 export function AccountSheet({ close }) {
   const ov = useOverlay()
   const acc = useSettings().data?.account || {}
+  const ask = (danger) => ov.openSheet(({ close: c }) => <ConfirmAccount close={c} danger={danger} />, { title: danger ? '계정 삭제' : '로그아웃', bare: true })
   return (
     <SheetFrame title="계정" close={close}
       footer={(
         <div className="flex flex-col items-center">
-          <Slab label="로그아웃" face="#FFFDF8" edge="#D6C2A4" base="#E6D5BA" depth={5} radius={16} onPress={() => ov.toast('로그아웃은 실제 연결 때 동작해요')} style={{ width: u(320), height: u(52) }}>
+          <Slab label="로그아웃" face="#FFFDF8" edge="#D6C2A4" base="#E6D5BA" depth={5} radius={16} onPress={() => ask(false)} style={{ width: u(320), height: u(52) }}>
             <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: '#7A6253' }}>로그아웃</span>
           </Slab>
-          <button type="button" onClick={() => ov.toast('계정 삭제는 실제 연결 때 동작해요')} style={{ marginTop: u(14) }}>
+          <button type="button" onClick={() => ask(true)} style={{ marginTop: u(14) }}>
             <span className="hv-body" style={{ fontSize: u(13), color: '#C0574A', textDecoration: 'underline', textUnderlineOffset: u(3) }}>계정 삭제</span>
           </button>
         </div>
       )}>
       <div className="flex items-center" style={{ marginTop: u(4), padding: `${u(14)} ${u(14)}`, gap: u(12), borderRadius: u(16), background: '#FFFDF8', border: `${u(1.5)} solid #E6D8C2` }}>
-        <span className="flex shrink-0 items-center justify-center rounded-full" style={{ width: u(44), height: u(44), background: '#fff', border: `${u(1.5)} solid #EADFCC` }}><GoogleG /></span>
+        <span className="flex shrink-0 items-center justify-center rounded-full" style={{ width: u(44), height: u(44), background: '#fff', border: `${u(1.5)} solid #EADFCC` }}>{acc.provider === 'apple' ? <AppleA /> : <GoogleG />}</span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span style={{ fontSize: u(16.5), color: INK }}>{acc.linked ? 'Google 계정으로 저장 중' : '연결된 계정이 없어요'}</span>
+          <span style={{ fontSize: u(16.5), color: INK }}>{acc.linked ? `${acc.provider === 'apple' ? 'Apple' : 'Google'} 계정으로 저장 중` : '연결된 계정이 없어요'}</span>
           {acc.email && <span className="hv-body" style={{ marginTop: u(2), fontSize: u(13), color: SUB }}>{acc.email}</span>}
         </span>
       </div>

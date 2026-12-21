@@ -12,6 +12,7 @@ import { RoundBtn, IcBack } from '../common/TopBar'
 import BuySheet from '../shop/BuySheet'
 import { coverSrc } from './covers'
 import gem from '../../assets/hv/profile/ic_gem@2x.webp'
+import { useBackHandler } from '../../lib/back'
 
 const CAT_COVER = { daily: 'bk_daily', exam: 'bk_exam', biz: 'bk_biz', theme: 'bk_theme' }
 
@@ -95,6 +96,7 @@ function BookSettingsSheet({ book, close, onDeleted }) {
   const [step, setStep] = useState('menu') // menu | rename | delete
   const [name, setName] = useState(book.title || '')
   const [busy, setBusy] = useState(false)
+  useBackHandler(() => setStep('menu'), step !== 'menu') // 이름 바꾸기·지우기 → 메뉴로 한 단계
   const t = name.trim()
   const run = async (fn, msg) => {
     if (busy) return

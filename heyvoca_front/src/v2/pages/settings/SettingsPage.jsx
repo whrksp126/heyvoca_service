@@ -1,3 +1,4 @@
+import { openExternalUrl } from '../../../utils/osFunction'
 import usePress from '../../components/usePress'
 import { useOverlay } from '../../overlay'
 import { useSettings } from '../../api'
@@ -211,7 +212,7 @@ export default function SettingsPage({ close }) {
         <Panel style={{ width: u(343), marginTop: u(12) }}>
           <SectionHead title="계정" />
           <Row title="진행 상황 저장"
-            value={st?.account?.linked ? 'Google 연동됨' : '연동 안 됨'}
+            value={st?.account?.linked ? `${st?.account?.provider === 'apple' ? 'Apple' : 'Google'} 연동됨` : '연동 안 됨'}
             extra={st?.account?.provider === 'google' && st?.account?.linked ? <GoogleG /> : null}
             onPress={sheet(AccountSheet, '계정')} last />
         </Panel>
@@ -232,11 +233,11 @@ export default function SettingsPage({ close }) {
           <div className="relative flex flex-col items-center"
             style={{ backgroundColor: SAND, backgroundImage: `url(${groundTile})`, backgroundRepeat: 'repeat', backgroundSize: `${u(300)} auto`, backgroundPosition: 'center top', paddingTop: u(10), paddingBottom: `calc(env(safe-area-inset-bottom) + ${u(14)})` }}>
             <div className="hv-body flex items-center" style={{ gap: u(10), fontSize: u(14.5), fontWeight: 500, color: '#5B4338' }}>
-              <button type="button" onClick={soon()}>고객지원</button>
+              <button type="button" onClick={() => openExternalUrl('mailto:ceo@ghmate.com?subject=%5B%ED%97%A4%EC%9D%B4%EB%B3%B4%EC%B9%B4%5D%20%EB%AC%B8%EC%9D%98')}>고객지원</button>
               <span style={{ color: '#CDB28C' }}>|</span>
-              <button type="button" onClick={soon()}>개인정보처리방침</button>
+              <button type="button" onClick={() => openExternalUrl('https://heyvoca.ghmate.com/privacy-policy')}>개인정보처리방침</button>
               <span style={{ color: '#CDB28C' }}>|</span>
-              <button type="button" onClick={soon()}>이용약관</button>
+              <button type="button" onClick={() => openExternalUrl('https://heyvoca.ghmate.com/terms-of-service')}>이용약관</button>
             </div>
             <span className="hv-body" style={{ marginTop: u(4), fontSize: u(13.5), color: '#7A6253' }}>{appVersion()}</span>
             <span className="hv-body" style={{ marginTop: u(2), fontSize: u(11.5), color: '#9A8170' }}>Sound effects obtained from https://www.zapsplat.com</span>

@@ -1,17 +1,60 @@
-import { useEffect } from 'react'
-import { Routes, Route, Navigate, useSearchParams } from 'react-router-dom'
+import { useEffect, useRef } from 'react'
+import { Routes, Route, Navigate, useSearchParams, useLocation, useNavigate } from 'react-router-dom'
 import './styles/tokens.css'
 import DevPreview from './pages/DevPreview'
 import Home from './pages/Home'
 import Study from './pages/learn/LearnScreen'
 import Splash from './pages/Splash'
-import { OverlayProvider } from './overlay'
+import { OverlayProvider, useOverlay } from './overlay'
+import { runBackHandler } from './lib/back'
 import { bgm, unlockAudio } from './lib/feel'
 
 /** 스플래시 미리보기(/v2/splash?p=0.6) — 실제 스플래시는 첫 화면(pages/Index.jsx)에서 나온다 */
 function SplashPreview() {
   const [params] = useSearchParams()
-  return <Splash progress={+(params.get('p') ?? 0.5)} message="단어장을 불러오는 중" />
+  return <Splash progress={+(params.get("p") ?? 0.43)} message="단어장을 불러오는 중" step={3} total={7} />
+}
+
+/**
+ * 뒤로가기 다리 — 앱이 부르는 window.onBackPressed 를 v2 단계(lib/back.js)로 처리한다.
+ * 홈에서는 '한 번 더 누르면 앱이 종료돼요' 토스트(v2 토스트) → 2초 안에 다시 누르면 종료.
+ */
+function BackBridge() {
+  const ov = useOverlay()
+  const loc = useLocation()
+  const navigate = useNavigate()
+  const st = useRef({ ov, loc, navigate, exitAt: 0 })
+  st.current.ov = ov; st.current.loc = loc; st.current.navigate = navigate
+  useEffect(() => {
+    const prev = window.onBackPressed
+    const handler = (opts = {}) => {
+      const { ov: o, loc: l, navigate: nav } = st.current
+      const horizontal = opts?.direction === 'horizontal'
+      const depth = o.depth()
+      if (depth > 0) {
+        if (runBackHandler(depth)) return
+        o.closeTop()
+        return
+      }
+      if (runBackHandler(0)) return
+      if (l.pathname === '/v2' || l.pathname === '/v2/') {
+        if (horizontal) return // iOS 가장자리 스와이프로는 앱을 끄지 않는다
+        const now = Date.now()
+        if (now - st.current.exitAt < 2000) {
+          st.current.exitAt = 0
+          try { window.ReactNativeWebView?.postMessage(JSON.stringify({ type: 'closeApp' })) } catch { /* noop */ }
+          return
+        }
+        st.current.exitAt = now
+        o.toast('한 번 더 누르면 앱이 종료돼요', { anchor: 'bottom' })
+        return
+      }
+      nav('/v2', { replace: true })
+    }
+    window.onBackPressed = handler
+    return () => { if (window.onBackPressed === handler) window.onBackPressed = prev }
+  }, [])
+  return null
 }
 
 /** v2 앱 루트 — 기존 Provider/Context 와 무관한 별도 트리. 라우트 /v2/* (하단 탭 없음) */
@@ -30,6 +73,17 @@ export default function V2App() {
     const prev = el.style.getPropertyValue('--app-max-w')
     el.style.setProperty('--app-max-w', 'none')
     return () => { if (prev) el.style.setProperty('--app-max-w', prev); else el.style.removeProperty('--app-max-w') }
+  }, [])
+
+  // 상태 표시줄 — v2 는 밝은 크림 배경뿐이다. 앱이 휴대폰 다크 모드(또는 예전 다크 테마)를 따라
+  // 흰 글자로 그리면 시간·배터리가 안 보이므로, 앱 테마를 밝게 맞추고 글자를 진하게 고정한다.
+  useEffect(() => {
+    const rn = typeof window !== 'undefined' && window.ReactNativeWebView
+    if (!rn) return
+    try {
+      rn.postMessage(JSON.stringify({ type: 'setNativeTheme', props: { theme: 'light' } }))
+      rn.postMessage(JSON.stringify({ type: 'setStatusBarStyle', style: 'dark-content' }))
+    } catch { /* noop */ }
   }, [])
 
   // 배경음 — 브라우저는 사용자 제스처 전에 소리를 못 내므로 첫 터치·키 입력에서 시작한다.
@@ -51,8 +105,9 @@ export default function V2App() {
   }, [])
 
   return (
-    <div className="hv-root h-full w-full overflow-y-auto overflow-x-hidden font-hv">
+    <div className="hv-root hv-app-root h-full w-full overflow-y-auto overflow-x-hidden font-hv">
       <OverlayProvider>
+        <BackBridge />
         <Routes>
           <Route path="/v2" element={<Home />} />
           <Route path="/v2/study" element={<Study />} />

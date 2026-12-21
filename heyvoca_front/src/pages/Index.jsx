@@ -148,26 +148,33 @@ const Index = () => {
   // --- 프로그래스 계산 ---
   let progress;
   let message;
+  // 단계 표시 — 1단계 로그인 확인 + 데이터 단계들
+  const total = totalSteps + 1;
+  let step;
 
   if (!isLoginChecked) {
     // 로그인 상태 확인 중
     progress = 0.06;
-    message = '로그인 상태를 확인하고 있어요';
+    message = '로그인 상태를 확인하는 중';
+    step = 1;
   } else if (!isLogin) {
     // 비로그인 → /login 이동 중이므로 바를 약간만 채워 둠
     progress = 0.06;
-    message = '로그인 상태를 확인하고 있어요';
+    message = '로그인 상태를 확인하는 중';
+    step = 1;
   } else if (dataReady) {
     progress = 1;
-    message = '거의 다 됐어요';
+    message = '준비 완료';
+    step = total;
   } else {
-    progress = doneCount / totalSteps;
-    const firstPending = steps.find(s => !s.done);
-    message = firstPending ? firstPending.label : '거의 다 됐어요';
+    progress = (doneCount + 1) / total;
+    const pendingIdx = steps.findIndex(s => !s.done);
+    message = pendingIdx >= 0 ? steps[pendingIdx].label : '준비 완료';
+    step = pendingIdx >= 0 ? pendingIdx + 2 : total;
   }
 
-  // 새 디자인 스플래시(크림 무늬 · 로고 · 물 주는 토끼 · 통통한 진행 바) — 진행·문구는 위에서 계산한 그대로
-  return <Splash progress={progress} message={message} />;
+  // 웹 로딩 스플래시 — 로고 · 진행 바 · 지금 단계(그림 연출 없음)
+  return <Splash progress={progress} message={message} step={step} total={total} />;
 };
 
 export default Index;

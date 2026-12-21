@@ -84,18 +84,37 @@ export default function OverlayProvider({ children }) {
     window.history.go(-n)
   }, [])
 
-  const toast = useCallback((message, { duration = 2000 } = {}) => {
+  // 마지막으로 누른 곳 — 토스트를 그 위에 띄운다
+  const lastTap = useRef({ y: 0, at: 0 })
+  useEffect(() => {
+    const onDown = (e) => { lastTap.current = { y: e.clientY, at: Date.now() } }
+    window.addEventListener('pointerdown', onDown, true)
+    return () => window.removeEventListener('pointerdown', onDown, true)
+  }, [])
+
+  const toast = useCallback((message, { duration = 2000, anchor = 'tap' } = {}) => {
     seq += 1
     const id = `t${seq}`
-    setToasts((t) => [...t.slice(-2), { id, message }])
+    const vh = window.innerHeight || 700
+    const recent = anchor === 'tap' && Date.now() - lastTap.current.at < 4000
+    // 누른 곳보다 28px 위(토스트 아래 끝 기준). 화면 위아래 끝에 붙지 않게 18%~82% 사이로.
+    const top = recent ? Math.min(vh * 0.82, Math.max(vh * 0.18 + 48, lastTap.current.y - 28)) : vh * 0.72
+    setToasts((t) => [...t.slice(-2), { id, message, top }])
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), duration)
   }, [])
+
+  // 기존 앱 코드(utils/osFunction showToast)가 v2 위에서 불려도 같은 토스트로 보이게
+  useEffect(() => {
+    window.__hvToast = (m, o) => toast(m, o)
+    return () => { if (window.__hvToast) delete window.__hvToast }
+  }, [toast])
 
   const api = useMemo(() => ({
     openModal: (c, o) => open('modal', c, o),
     openSheet: (c, o) => open('sheet', c, o),
     openFullSheet: (c, o) => open('full', c, o),
     toast, close, closeTop, closeAll,
+    depth: () => stackRef.current.length,
   }), [open, toast, close, closeTop, closeAll])
 
   return (

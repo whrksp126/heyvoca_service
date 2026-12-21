@@ -204,6 +204,8 @@ function createWebToast(message) {
 
 // 토스트 메시지 표시 함수 — 웹·앱 모두 위 웹 토스트로 그린다(네이티브 위임 없음)
 export async function showToast(message) {
+  // v2 화면 위에서는 v2 토스트로 그린다(모양·자리 통일)
+  if (typeof window !== 'undefined' && window.__hvToast) { window.__hvToast(message); return; }
   createWebToast(message);
 }
 

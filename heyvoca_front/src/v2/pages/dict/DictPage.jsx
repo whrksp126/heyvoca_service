@@ -4,6 +4,9 @@ import usePress from '../../components/usePress'
 import { useOverlay } from '../../overlay'
 import { useDictHome, suggestWords, useDictWord, addToMyBook, useMyBooks, useMe } from '../../api'
 import BookWordsPage from '../books/BookWordsPage'
+import ShopPage from '../shop/ShopPage'
+import { requestDictWordApi } from '../../../api/report'
+import { useBackHandler } from '../../lib/back'
 import { coverSrc } from '../books/covers'
 import { MOCK_ON } from '../../api/mock'
 import { speakWord } from '../../lib/tts'
@@ -214,8 +217,8 @@ function EmptyView({ onRegister }) {
     <div className="flex flex-1 flex-col items-center" style={{ width: u(343) }}>
       <Center img={heyHuh} w={160} title="검색 결과가 없어요" sub={<>찾으시는 단어가 없어요.<br />다른 단어로 다시 검색해 보세요.</>}>
         <div style={{ marginTop: u(18) }}>
-          <Slab label="직접 단어 등록하기" face="#FFFDF8" edge="#D6C2A4" base="#E9DBC4" depth={4} radius={14} onPress={onRegister} style={{ width: u(170), height: u(42) }}>
-            <span className="flex h-full items-center justify-center" style={{ gap: u(6), fontSize: u(15), color: INK }}><Plus color={INK} />직접 단어 등록하기</span>
+          <Slab label="사전에 추가 요청" face="#FFFDF8" edge="#D6C2A4" base="#E9DBC4" depth={4} radius={14} onPress={onRegister} style={{ width: u(170), height: u(42) }}>
+            <span className="flex h-full items-center justify-center" style={{ gap: u(6), fontSize: u(15), color: INK }}><Plus color={INK} />사전에 추가 요청</span>
           </Slab>
         </div>
       </Center>
@@ -441,6 +444,8 @@ export default function DictPage({ close, initialWord = '' }) {
   const change = (v) => { setQ(v); setWord('') }
   const clear = () => { setQ(''); setWord(''); inputRef.current?.focus() }
   const soon = (m = '곧 열려요') => () => ov.toast(m)
+  // 뒤로가기 — 검색 중·검색 결과면 사전 첫 화면으로(다른 화면에서 단어를 들고 들어왔으면 바로 닫는다)
+  useBackHandler(() => { setQ(''); setWord(''); inputRef.current?.blur() }, !!q.trim() && !(initialWord && word === initialWord))
   // 단어는 {word, reading, language}, 예문은 글자 — 언어는 글자로 알아본다(일본어면 ja)
   const speak = (x) => {
     const t = typeof x === 'object' ? x : { word: x }
@@ -448,6 +453,15 @@ export default function DictPage({ close, initialWord = '' }) {
   }
   const openBook = (id) => ov.openFullSheet(({ close: c }) => <BookWordsPage source="mine" id={id} close={c} />, { title: '내 단어장', bare: true })
   const openAllExamples = (d) => ov.openSheet(({ close: c }) => <ExamplesSheet d={d} onSpeak={speak} close={c} />, { title: '예문', bare: true })
+  const openStore = () => ov.openFullSheet(({ close: c }) => <ShopPage close={c} initialTab="books" />, { title: '상점', bare: true })
+  // 사전에 없는 단어 — 기존 앱과 같은 '사전 추가 요청'(POST /report/dict-missing)
+  const requestWord = async () => {
+    if (MOCK_ON) { ov.toast('사전에 추가해 달라고 요청했어요'); return }
+    const lang = /[぀-ヿ㐀-鿿]/.test(word) ? 'ja' : 'en'
+    const res = await requestDictWordApi({ word, lang, source: 'v2_dict', platform: window.ReactNativeWebView ? 'app' : 'web' })
+    if (res?.code === 200) ov.toast(res.data?.duplicate ? '이미 요청한 단어예요. 곧 추가할게요!' : '사전에 추가해 달라고 요청했어요')
+    else ov.toast('요청하지 못했어요')
+  }
   const add = async () => { try { await addToMyBook(word); ov.toast('내 단어장에 추가했어요!') } catch { ov.toast('추가하지 못했어요') } }
 
   let body
@@ -455,8 +469,8 @@ export default function DictPage({ close, initialWord = '' }) {
   if (word) {
     const d = detail.data
     if (!d || d.word !== word) { key = 'loading'; body = <SuggestView q={word} items={[]} loading onPick={pick} /> }
-    else if (!d.found) { key = 'empty'; body = <EmptyView onRegister={soon('직접 등록은 곧 열려요')} /> }
-    else { key = `w-${word}`; body = <DetailView d={d} onAdd={add} onSpeak={speak} onAllExamples={() => openAllExamples(d)} onStore={soon('서점은 곧 열려요')} /> }
+    else if (!d.found) { key = 'empty'; body = <EmptyView onRegister={requestWord} /> }
+    else { key = `w-${word}`; body = <DetailView d={d} onAdd={add} onSpeak={speak} onAllExamples={() => openAllExamples(d)} onStore={openStore} /> }
   } else if (q.trim()) {
     key = 'suggest'
     body = <SuggestView q={q} items={sug.q === q ? sug.items : sug.items.filter((w) => (w.word || w).startsWith(q.trim().toLowerCase()))} loading={sug.loading} onPick={pick} />
