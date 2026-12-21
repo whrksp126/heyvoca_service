@@ -60,6 +60,15 @@ function Card({ tone = 'cream', tag, children, height, onPress, label }) {
 
 /** 보석 가격 버튼 */
 function PriceBtn({ price, onPress, done, doneLabel = '보유 중', w = 86, soon }) {
+  if (soon && price) {
+    // 가격은 정해졌지만 아직 쓸 수 없는 아이템 — 가격을 흐리게 보여 주고 '준비 중'
+    return (
+      <span className="hv-body flex flex-col items-center justify-center" style={{ width: u(w), height: u(40), borderRadius: u(12), background: '#EFE8DD', border: `${u(1.5)} solid #DCCFBE`, color: '#9C8A7C', lineHeight: 1.1 }}>
+        <span className="flex items-center" style={{ gap: u(3), fontSize: u(14), opacity: 0.75 }}><Img src={gem} w={14} />{price}</span>
+        <span style={{ fontSize: u(10.5) }}>준비 중</span>
+      </span>
+    )
+  }
   if (soon) done = true
   if (soon) doneLabel = '준비 중'
   if (done) {
@@ -171,7 +180,7 @@ function BookStore({ shop, onBuy, onOpenBook }) {
 }
 
 // 연속 학습 보호권은 연속 기록 화면의 방패 그림을 그대로 쓴다
-const ITEM_ART = { shield: shieldArt, combo: shopArt('it_combo'), hint: shopArt('it_hint'), adfree: shopArt('it_adfree'), potion: shopArt('it_potion') }
+const ITEM_ART = { shield: shieldArt, combo: shopArt('it_combo'), hint: shopArt('it_hint') }
 
 function ItemShop({ shop, onBuy }) {
   return (

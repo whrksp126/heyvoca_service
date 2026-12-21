@@ -32,6 +32,18 @@ def stats_weak():
     return ok(svc.weak(UUID(g.user_id), _page()))
 
 
+@v2_bp.route('/stats/mastered', methods=['GET'])
+@auth_required
+def stats_mastered():
+    return ok(svc.mastered(UUID(g.user_id), _page()))
+
+
+@v2_bp.route('/stats/studied', methods=['GET'])
+@auth_required
+def stats_studied():
+    return ok(svc.studied(UUID(g.user_id), _page()))
+
+
 @v2_bp.route('/stats/confused', methods=['GET'])
 @auth_required
 def stats_confused():

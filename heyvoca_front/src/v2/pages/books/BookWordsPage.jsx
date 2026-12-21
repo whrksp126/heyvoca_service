@@ -12,7 +12,6 @@ import { RoundBtn, IcBack } from '../common/TopBar'
 import BuySheet from '../shop/BuySheet'
 import { coverSrc } from './covers'
 import gem from '../../assets/hv/profile/ic_gem@2x.webp'
-import sprout from '../../assets/hv/dict/ic_sprout@2x.webp'
 
 const CAT_COVER = { daily: 'bk_daily', exam: 'bk_exam', biz: 'bk_biz', theme: 'bk_theme' }
 
@@ -232,7 +231,7 @@ export default function BookWordsPage({ source, id, close }) {
             {d && shown.length === 0 && <div className="hv-body text-center" style={{ padding: u(24), fontSize: u(13.5), color: SUB }}>{source === 'mine' && words.length === 0 ? '아직 담은 단어가 없어요. 사전에서 단어를 담아 보세요!' : '해당하는 단어가 없어요'}</div>}
             {shown.map((w, i) => (
               <WordRow key={w.word} w={w} last={i === shown.length - 1} dim={source === 'shop' && w.owned}
-                right={source === 'shop' && w.owned ? <Tag tone={OWNED} icon={sprout}>보유</Tag> : null} />
+                right={source === 'shop' && w.owned ? <Tag tone={OWNED}>보유</Tag> : null} />
             ))}
           </div>
           {source === 'shop' && more > 0 && (

@@ -96,5 +96,31 @@
     "bk_medical": "shop/bk_medical@2x.webp",
     "bk_edu": "shop/bk_edu@2x.webp",
     "bk_jlpt": "shop/bk_jlpt@2x.webp"
+  },
+  "streak": {
+    "bed": "streak/bed@2x.webp",
+    "sign": "streak/sign@2x.webp",
+    "crate": "streak/crate@2x.webp",
+    "crop1": "streak/crop1@2x.webp",
+    "crop2": "streak/crop2@2x.webp",
+    "crop3": "streak/crop3@2x.webp",
+    "crop4": "streak/crop4@2x.webp",
+    "crop5": "streak/crop5@2x.webp",
+    "crop6": "streak/crop6@2x.webp",
+    "crop7": "streak/crop7@2x.webp",
+    "carrot": "streak/carrot@2x.webp",
+    "carrot_gold": "streak/carrot_gold@2x.webp",
+    "bunny_water": "streak/bunny_water@2x.webp"
+  },
+  "profile": {
+    "cos_safari": "profile/cos_safari@2x.webp",
+    "cos_chef": "profile/cos_chef@2x.webp",
+    "cos_crown": "profile/cos_crown@2x.webp",
+    "cos_beret": "profile/cos_beret@2x.webp"
+  },
+  "learn": {
+    "guide_bolt": "learn/guide_bolt@2x.webp",
+    "ic_sentence_study": "learn/ic_sentence_study@2x.webp",
+    "bolt": "learn/bolt@2x.webp"
   }
 }

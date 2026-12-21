@@ -56,37 +56,77 @@ export function Stamp({ kind, label }) {
 }
 
 /** 틀렸을 때 좌우로 흔든다 — n 이 바뀔 때마다 한 번 */
-export function Shake({ n, children, className = '', style }) {
+export function Shake({ n, children, className = '', style, ...rest }) {
   return (
-    <motion.div key={n} className={className} style={style}
+    <motion.div key={n} className={className} style={style} {...rest}
       animate={n ? { x: [0, -8, 8, -6, 6, -3, 0] } : undefined} transition={{ duration: 0.36 }}>
       {children}
     </motion.div>
   )
 }
 
-// 콤보 단어 — 연속 정답 '개수'에 묶인다(3부터). 색은 단계표 그대로, 글자는 흰 외곽선.
+// 콤보 단어 — 연속 정답 '개수'에 묶인다(3부터, 단어 학습 한 번 = 10단어라 10까지 단계마다 다르게).
+// 색은 단계마다 올라가고, 글자는 흰 외곽선. 10을 넘으면(복습까지 이어지면) 마지막 단계.
 export const COMBO = [
   null, null, null,
   { t: 'Nice!', c: '#60B448' },
-  { t: 'Great!', c: '#54B4E4' },
+  { t: 'Great!', c: '#3FAE9A' },
+  { t: 'Awesome!', c: '#54A4E4' },
+  { t: 'Excellent!', c: '#6C7EE8' },
+  { t: 'Amazing!', c: '#9060D8' },
+  { t: 'Fantastic!', c: '#D658B4' },
+  { t: 'Incredible!', c: '#F0549C' },
   { t: 'Perfect!', c: '#FC8400' },
-  { t: 'Excellent!', c: '#9060D8' },
-  { t: 'Amazing!', c: '#F0549C' },
+  { t: 'Unstoppable!', c: '#F06A00' },
 ]
 export const comboOf = (n) => COMBO[Math.min(n, COMBO.length - 1)]
 
+/** 번개 — 콤보 표시용 작은 아이콘(코드로 그린 노란 번개) */
+export function Bolt({ size = 18, color = '#FFD23F' }) {
+  return (
+    <svg viewBox="0 0 20 26" aria-hidden style={{ width: u(size), height: u(size * 1.3) }}>
+      <path d="M12.5 1 L2.5 14.5 H9 L7 25 L17.5 10.5 H11 Z" fill={color} stroke="#8A5A1C" strokeWidth="1.8" strokeLinejoin="round" />
+      <path d="M11 4.5 L5.5 12.5" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" opacity=".8" />
+    </svg>
+  )
+}
+
+/**
+ * 콤보 — 위 진행 표시 바로 아래에서 번개와 함께 튀어나왔다가 사라진다.
+ * 부모(진행 표시 칸)가 relative 여야 한다.
+ */
 export function ComboWord({ n }) {
   const c = comboOf(n)
   if (!c) return null
+  // 단계(0~7)가 오를수록 글자가 커지고 번개가 늘고, 튀는 힘·흔들림·빛이 세진다.
+  const k = Math.min(Math.max(n, 3), 10) - 3
+  const fs = 25 + k * 1.0
+  const bolts = k >= 6 ? 3 : k >= 3 ? 2 : 1
+  const pop = 1.12 + k * 0.05
+  const glow = 5 + k * 2
+  const shake = k >= 4 ? [0, -3 - k * 0.6, 3 + k * 0.6, -2, 2, 0] : 0
+  const Bolts = ({ flip }) => (
+    <span className="flex items-center">
+      {Array.from({ length: flip ? bolts - 1 : 1 }, (_, i) => (
+        <motion.span key={i} initial={{ scale: 0, rotate: flip ? 30 : -30 }} animate={{ scale: [0, 1.4 + k * 0.05, 1], rotate: flip ? [30, -10, 6] : [-30, 10, -6] }}
+          transition={{ duration: 0.28, delay: i * 0.06 }}
+          style={{ marginLeft: i ? u(-4) : 0, filter: `drop-shadow(0 0 ${u(glow)} rgba(255,214,80,.95))`}}>
+          <Bolt size={19 + k * 0.6} />
+        </motion.span>
+      ))}
+    </span>
+  )
   return (
-    <motion.div key={n} className="pointer-events-none absolute inset-x-0 z-[5] flex flex-col items-center" style={{ bottom: u(4) }}
-      initial={{ opacity: 1 }} animate={{ opacity: [1, 1, 0] }} transition={{ duration: 1.6, times: [0, 0.75, 1] }}>
-      <motion.span className="font-hv" style={{ fontSize: u(40), lineHeight: 1, color: c.c, WebkitTextStroke: `${u(7)} #fff`, paintOrder: 'stroke fill', filter: `drop-shadow(0 ${u(3)} 0 rgba(120,90,60,.18))` }}
-        initial={{ scale: 0.45 }} animate={{ scale: [0.45, 1.1, 1] }} transition={{ duration: 0.19, times: [0, 0.35, 1] }}>
+    <motion.div key={n} className="pointer-events-none absolute left-1/2 z-[5] flex items-center whitespace-nowrap" style={{ top: u(35), x: '-50%' }}
+      initial={{ opacity: 1 }} animate={{ opacity: [1, 1, 0] }} transition={{ duration: 1.6 + k * 0.08, times: [0, 0.8, 1] }}>
+      <Bolts />
+      <motion.span className="font-hv" style={{ marginLeft: u(3), fontSize: u(fs), lineHeight: 1, color: c.c, WebkitTextStroke: `${u(6)} #fff`, paintOrder: 'stroke fill', filter: `drop-shadow(0 ${u(3)} 0 rgba(120,90,60,.18)) drop-shadow(0 0 ${u(k >= 5 ? glow * 0.8 : 0)} ${c.c}88)` }}
+        initial={{ scale: 0.4, y: -6 }} animate={{ scale: [0.4, pop, 1], y: 0, x: shake }} transition={{ duration: 0.22 + k * 0.02, times: [0, 0.4, 1], x: { duration: 0.42, delay: 0.18 } }}>
         {c.t}
       </motion.span>
-      <span className="font-hv" style={{ marginTop: u(2), fontSize: u(14), color: c.c, WebkitTextStroke: `${u(4)} #fff`, paintOrder: 'stroke fill' }}>{n}연속 정답</span>
+      <motion.span className="font-hv" initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.12 }}
+        style={{ marginLeft: u(5), fontSize: u(15 + k * 0.4), color: c.c, WebkitTextStroke: `${u(4)} #fff`, paintOrder: 'stroke fill' }}>{n} 콤보</motion.span>
+      {bolts > 1 && <span style={{ marginLeft: u(3), transform: 'scaleX(-1)' }}><Bolts flip /></span>}
     </motion.div>
   )
 }

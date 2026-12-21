@@ -6,14 +6,60 @@ const src = (id) => urls[`../../assets/hv/profile/av_${id}@2x.webp`]
 const TILE = ['#FCE3E6', '#DDEBFB', '#DDF1DF', '#FDE9D2', '#EAE2FA', '#FBF1C9']
 
 const FACES = ['happy', 'smile', 'wink', 'love', 'shy', 'wow', 'sleepy', 'fight', 'laugh', 'tear', 'cool', 'think']
-const COSTUMES = ['safari', 'chef', 'crown', 'artist']
 
-export const AVATARS = [
-  ...FACES.map((id, i) => ({ id, kind: 'face', src: src(id), bg: TILE[i % TILE.length] })),
-  ...COSTUMES.map((id, i) => ({ id, kind: 'costume', src: src(id), bg: TILE[(i + 2) % TILE.length] })),
+// 얼굴마다 머리 자리(그림 상자 비율) — 그림마다 머리 크기·위치가 달라서 코스튬을 여기에 맞춘다.
+// cx: 머리 가운데 x · crown: 정수리 y · hw: 머리 폭 · rot: 머리 기울기(도). 그림 알파에서 잰 값(scripts 없이 1회 측정).
+const HEAD = {
+  happy: { cx: 0.497, crown: 0.301, hw: 0.923 },
+  smile: { cx: 0.5, crown: 0.298, hw: 0.927 },
+  wink: { cx: 0.495, crown: 0.298, hw: 0.927 },
+  love: { cx: 0.497, crown: 0.298, hw: 0.922 },
+  shy: { cx: 0.497, crown: 0.305, hw: 0.923 },
+  wow: { cx: 0.437, crown: 0.386, hw: 0.82 },
+  sleepy: { cx: 0.394, crown: 0.456, hw: 0.724 },
+  fight: { cx: 0.497, crown: 0.309, hw: 0.924 },
+  laugh: { cx: 0.523, crown: 0.43, hw: 0.756 },
+  tear: { cx: 0.5, crown: 0.302, hw: 0.93 },
+  cool: { cx: 0.442, crown: 0.385, hw: 0.821 },
+  think: { cx: 0.378, crown: 0.469, hw: 0.702 },
+}
+const REF = HEAD.happy
+
+export const AVATARS = FACES.map((id, i) => ({ id, kind: 'face', src: src(id), bg: TILE[i % TILE.length], head: HEAD[id] || REF }))
+
+/** 기준 얼굴(happy) 좌표로 정한 소품 위치 → 이 얼굴의 머리 자리로 옮긴다(머리 폭 비율만큼 크기도) */
+export function placeOn(face, p) {
+  const h = face?.head || REF
+  const k = h.hw / REF.hw
+  return {
+    w: p.w * k,
+    cx: h.cx + (p.cx - REF.cx) * k,
+    bottom: h.crown + (p.bottom - REF.crown) * k,
+    rot: (p.rot || 0) + (h.rot || 0),
+  }
+}
+
+/**
+ * 코스튬 — 얼굴 위에 겹치는 소품(얼굴·프레임과 따로 고른다).
+ * 위치는 얼굴 그림 상자 기준 비율: w(폭) · cx(가운데 x) · bottom(소품 아래 끝 y) · rot(기울기)
+ */
+const cos = import.meta.glob('../../assets/hv/profile/cos_*@2x.webp', { eager: true, query: '?url', import: 'default' })
+const cosSrc = (id) => cos[`../../assets/hv/profile/cos_${id}@2x.webp`]
+export const COSTUMES = [
+  { id: 'safari', name: '탐험 모자', parts: [{ src: cosSrc('safari'), w: 1.08, cx: 0.5, bottom: 0.47 }] },
+  { id: 'chef', name: '요리사 모자', parts: [{ src: cosSrc('chef'), w: 0.6, cx: 0.5, bottom: 0.43 }] },
+  { id: 'crown', name: '왕관', parts: [{ src: cosSrc('crown'), w: 0.42, cx: 0.5, bottom: 0.36 }] },
+  { id: 'artist', name: '화가 베레모', parts: [{ src: cosSrc('beret'), w: 0.6, cx: 0.55, bottom: 0.4, rot: 8 }], glasses: true },
 ]
+export const costumeOf = (id) => COSTUMES.find((c) => c.id === id) || null
 
-export const avatarOf = (id) => AVATARS.find((a) => a.id === id) || AVATARS[0]
+/** 예전 저장값(아바타 칸에 코스튬 id) → 얼굴 happy + 그 코스튬 */
+export function lookOf(avatar, costume) {
+  if (costumeOf(avatar)) return { face: AVATARS[0], costume: costumeOf(costume) || costumeOf(avatar) }
+  return { face: AVATARS.find((a) => a.id === avatar) || AVATARS[0], costume: costumeOf(costume) }
+}
+
+export const avatarOf = (id) => lookOf(id).face
 
 // 프레임 — 테두리색 / 안쪽 테두리 / 바닥 그림자
 export const FRAMES = [

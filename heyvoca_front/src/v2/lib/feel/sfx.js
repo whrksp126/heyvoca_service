@@ -1,5 +1,5 @@
-// v2 효과음 — Web Audio 합성 임시본 (P9 전에 무료 음원으로 교체 예정).
-// 성격은 MOTION §7: 모든 탭 = 같은 '톡' 하나 / 좋은 일 = 밝은 고음(반짝·3음). 토스트·툴팁 전용 소리 없음.
+// v2 효과음 — Zapsplat 실제 악기 녹음(마림바·나무 채·하프·종). 출처 표기: 설정 > 정보.
+// 상황마다 다른 소리를 쓰되 모두 같은 따뜻한 나무·종 계열로 맞췄다.
 import { getCtx, tone } from './audioCtx'
 import { getSettings } from './settings'
 import { playSample, preloadSamples } from './samples'
@@ -23,124 +23,89 @@ function play(fn) {
   if (o) fn(o)
 }
 
-// 도레미솔라 펜타토닉 (C6 근처의 밝은 음역)
-// 샘플 위에 얹는 아주 짧은 고음 반짝(정답을 더 상큼하게)
-function sparkle(o) {
-  tone(o, { freq: 2637, start: 0.04, dur: 0.09, type: 'sine', gain: 0.05 })
-  tone(o, { freq: 3520, start: 0.09, dur: 0.12, type: 'sine', gain: 0.045 })
-  return true
+// 샘플 이름은 src/assets/sounds/feel/zap/<이름>.mp3. gain 은 자주 들리는 소리일수록 작게.
+// 샘플이 아직 디코드되지 않았을 때만 아주 짧은 합성음으로 대신한다.
+function s(name, gain = 1, opt = {}) {
+  return (o) => playSample(o, name, { gain, ...opt })
 }
-
-const NOTE = { C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, A5: 880, C6: 1046.5, D6: 1174.66, E6: 1318.51, G6: 1567.98, A6: 1760, C7: 2093 }
+function cue(name, gain, fallback) {
+  return () => play((o) => { if (!s(name, gain)(o) && fallback) fallback(o) })
+}
+const softTick = (o) => tone(o, { freq: 700, slideTo: 520, dur: 0.06, type: 'sine', gain: 0.12 })
 
 export const sfx = {
-  /** 모든 버튼·탭·토글 공통 '톡' — 약 700Hz 중심, 짧고 낮은 음량. */
-  tap() {
+  /** 모든 버튼·탭 — 작은 '뽁'. 가장 자주 들리니 가장 작게. */
+  tap: cue('tap', 0.4, softTick),
+  /** 정답 — 마림바 '띠링'. */
+  correct: cue('correct', 0.95, softTick),
+  /** 오답 — 낮고 부드러운 마림바(혼내지 않게). */
+  wrong: cue('wrong', 0.85, softTick),
+  /**
+   * 콤보 — 3(Nice)~10(Unstoppable). 단계가 오를수록 마림바가 장음계로 한 칸씩 오르고,
+   * 위에 소리가 한 겹씩 더해진다: 5~ 나무 채 두 음, 7~ 하프 상행, 9~ 하프 롤 + 퐁퐁.
+   */
+  combo(level = 3) {
+    const k = Math.min(Math.max(level, 3), 10) - 3 // 0..7
+    const SCALE = [0, 2, 4, 5, 7, 9, 11, 12]
     play((o) => {
-      if (playSample(o, 'tap', { gain: 0.9 })) return
-      tone(o, { freq: 820, slideTo: 560, dur: 0.07, type: 'sine', gain: 0.28 })
-      tone(o, { freq: 1400, dur: 0.025, type: 'triangle', gain: 0.05 })
+      if (!s('combo', 0.9 + k * 0.03, { rate: Math.pow(2, SCALE[k] / 12) })(o)) softTick(o)
+      if (k >= 2) s('match', 0.35 + k * 0.05, { rate: Math.pow(2, SCALE[k] / 12), start: 0.07 })(o)
+      if (k >= 4) s('comboMilestone', 0.3 + (k - 4) * 0.12, { start: 0.1, rate: Math.pow(2, (k - 4) / 12) })(o)
+      if (k >= 6) { s('perfect', 0.45 + (k - 6) * 0.2, { start: 0.18 })(o); s('confetti', 0.5, { start: 0.3 })(o) }
     })
   },
-  /** 정답 — 밝은 짧은 2음 챠임. */
-  correct() {
-    play((o) => {
-      if (playSample(o, 'correct', { gain: 1.1 }) && sparkle(o)) return
-      tone(o, { freq: NOTE.E6, dur: 0.16, type: 'triangle', gain: 0.2 })
-      tone(o, { freq: NOTE.A6, start: 0.07, dur: 0.26, type: 'triangle', gain: 0.2 })
-      tone(o, { freq: NOTE.C7, start: 0.07, dur: 0.2, type: 'sine', gain: 0.06 })
-    })
+  /** 콤보 축하 안내 슬라이드 — 하프 상행. */
+  comboMilestone: cue('comboMilestone', 1),
+  /** 콤보 음성 — 'nice'·'great' … 단계가 오를수록 조금 더 높고 크게(최대 +3반음). */
+  comboVoice(name, delay = 0.12, level = 3) {
+    const k = Math.min(Math.max(level, 3), 10) - 3
+    play((o) => { playSample(o, `v_${name}`, { gain: 1.05 + k * 0.05, rate: Math.pow(2, (k * 0.45) / 12), start: delay }) })
   },
-  /** 오답 — 낮고 둥근 두 번 '뿌-웅'. 거칠지 않게. */
-  wrong() {
-    play((o) => {
-      if (playSample(o, 'wrong', { gain: 0.9 })) return
-      tone(o, { freq: 300, slideTo: 220, dur: 0.16, type: 'sine', gain: 0.3 })
-      tone(o, { freq: 240, slideTo: 170, start: 0.14, dur: 0.24, type: 'sine', gain: 0.3 })
-    })
-  },
-  /** 콤보 — 단계(1~)가 오를수록 음높이가 올라가는 3음 상승. */
-  combo(level = 1) {
-    const step = Math.min(Math.max(level, 1), 10) - 1
-    const base = 560 * Math.pow(2, step / 12 * 1.4)
-    play((o) => {
-      if (playSample(o, 'combo', { gain: 1.05, rate: Math.pow(2, (Math.min(Math.max(level, 3), 8) - 3) * 2 / 12) })) return
-      ;[1, 1.26, 1.5].forEach((m, i) => {
-        tone(o, { freq: base * m, start: i * 0.07, dur: 0.2, type: 'triangle', gain: 0.2 })
-        tone(o, { freq: base * m * 2, start: i * 0.07, dur: 0.12, type: 'sine', gain: 0.05 })
-      })
-    })
-  },
-  /** 보상 도착 — 짧은 반짝. */
-  reward() {
-    play((o) => {
-      if (playSample(o, 'bonus', { gain: 1 })) return
-      tone(o, { freq: NOTE.G6, dur: 0.14, type: 'sine', gain: 0.18 })
-      tone(o, { freq: NOTE.C7, start: 0.06, dur: 0.22, type: 'sine', gain: 0.16 })
-      tone(o, { freq: 3136, start: 0.1, dur: 0.12, type: 'sine', gain: 0.05 })
-    })
-  },
-  /** 레벨업 — 4음 상승 팡파레. */
-  levelup() {
-    play((o) => {
-      if (playSample(o, 'xpUp', { gain: 1 })) return
-      ;[NOTE.C6, NOTE.E6, NOTE.G6, NOTE.C7].forEach((f, i) => {
-        tone(o, { freq: f, start: i * 0.11, dur: i === 3 ? 0.6 : 0.2, type: 'triangle', gain: 0.22 })
-      })
-      tone(o, { freq: NOTE.G5, start: 0.33, dur: 0.6, type: 'sine', gain: 0.1 })
-      tone(o, { freq: NOTE.C7 * 1.5, start: 0.44, dur: 0.3, type: 'sine', gain: 0.05 })
-    })
-  },
-  /** 보기 고름 — 탭보다 살짝 높은 '똑'(좋은 일은 아니라 밝은 화음은 쓰지 않는다). */
-  pick() {
-    play((o) => {
-      if (playSample(o, 'select', { gain: 1 })) return
-      tone(o, { freq: 980, slideTo: 760, dur: 0.06, type: 'sine', gain: 0.24 })
-      tone(o, { freq: 1960, dur: 0.03, type: 'triangle', gain: 0.05 })
-    })
-  },
-  /** 조각 놓기 — 나무 블록 '톡' 느낌, 놓을수록 조금씩 높아진다. */
+  /** 보상(보석) 등장 — 맑은 종. */
+  reward: cue('gemAppear', 0.9),
+  /** 보석이 날아가 개수에 닿음 — 작은 짤랑. */
+  gemFly: cue('gemFly', 0.45),
+  /** 진행 숫자에 빛 도착 — 아주 작은 '팅'. */
+  orbArrive: cue('orbArrive', 0.6),
+  /** 레벨업·업적 — 하프 마무리. */
+  levelup: cue('achievement', 0.95),
+  achievement: cue('achievement', 0.95),
+  /** 보기 고름 — 나무 채 '톡'. */
+  pick: cue('pick', 0.7, softTick),
+  /** 조각 놓기 — 놓을수록 조금씩 높아진다. */
   place(n = 0) {
-    const f = 620 * Math.pow(2, Math.min(n, 8) / 12)
-    play((o) => {
-      if (playSample(o, 'progress', { gain: 1.1, rate: Math.pow(2, Math.min(n, 8) / 12) })) return
-      tone(o, { freq: f, slideTo: f * 0.8, dur: 0.07, type: 'triangle', gain: 0.26 })
-      tone(o, { freq: f * 2.5, dur: 0.02, type: 'sine', gain: 0.05 })
-    })
+    play((o) => { if (!s('place', 0.9, { rate: Math.pow(2, Math.min(n, 7) / 12) })(o)) softTick(o) })
   },
-  /** 결과 팡파레 — '완벽해요' 배지. 5음 상승 + 받침 화음. */
-  fanfare() {
-    play((o) => {
-      if (playSample(o, 'perfect', { gain: 1.1 }) && playSample(o, 'complete', { gain: 0.8, start: 0.45 })) return
-      ;[NOTE.G5, NOTE.C6, NOTE.E6, NOTE.G6, NOTE.C7].forEach((f, i) => {
-        tone(o, { freq: f, start: i * 0.09, dur: i === 4 ? 0.75 : 0.18, type: 'triangle', gain: 0.21 })
-      })
-      tone(o, { freq: NOTE.C6, start: 0.36, dur: 0.8, type: 'sine', gain: 0.1 })
-      tone(o, { freq: NOTE.E6, start: 0.36, dur: 0.8, type: 'sine', gain: 0.08 })
-      ;[0.5, 0.62, 0.74].forEach((t, i) => tone(o, { freq: 3136 + i * 400, start: t, dur: 0.08, type: 'sine', gain: 0.05 }))
-    })
-  },
-  /** 종이조각 터짐 — 짧은 '퐁' 여러 개. */
-  pop() {
-    play((o) => {
-      tone(o, { freq: 520, slideTo: 1200, dur: 0.1, type: 'sine', gain: 0.2 })
-      tone(o, { freq: 2600, start: 0.05, dur: 0.06, type: 'sine', gain: 0.06 })
-    })
-  },
-  /** 카드 맞추기 한 쌍 정답 — 짧고 밝게 */
-  match() {
-    play((o) => {
-      if (playSample(o, 'match', { gain: 1.05 }) && sparkle(o)) return
-      tone(o, { freq: NOTE.G6, dur: 0.12, type: 'triangle', gain: 0.2 })
-      tone(o, { freq: NOTE.C7, start: 0.06, dur: 0.2, type: 'triangle', gain: 0.18 })
-    })
-  },
-  /** 모달 열림 — 아주 작은 '퐁'(원칙상 전용 소리는 없는 쪽이라 가장 약하게). */
-  modalOpen() {
-    play((o) => {
-      tone(o, { freq: 420, slideTo: 620, dur: 0.09, type: 'sine', gain: 0.1 })
-    })
-  },
+  /** 조각 되돌리기 — 낮고 짧게. */
+  unplace: cue('unplace', 0.8),
+  /** 학습 완료 축하. */
+  celebrate: cue('celebrate', 1),
+  /** 완벽 — 하프 롤. */
+  fanfare: cue('perfect', 1),
+  perfect: cue('perfect', 1),
+  /** 종이조각·작은 연출 — 짧은 '퐁퐁'. */
+  pop: cue('confetti', 0.55),
+  /** 카드 맞추기 한 쌍 정답 — 나무 채 두 음. */
+  match: cue('match', 1, softTick),
+  /** 안내 슬라이드 등장. */
+  guide: cue('guide', 0.8),
+  /** 시트·모달 열림 — 아주 작게. */
+  modalOpen: cue('sheetOpen', 0.22),
+  /** 설정 켜기·끄기. */
+  toggleOn: cue('toggleOn', 0.7),
+  toggleOff: cue('toggleOff', 0.7),
+  /** 물 주기 — 물방울 퐁퐁. */
+  water: cue('water', 0.8),
+  /** 선물 열기. */
+  giftOpen: cue('giftOpen', 0.85),
+  /** 구매 완료. */
+  purchase: cue('purchase', 0.9),
+  /** 힌트 사용. */
+  hint: cue('hint', 0.8),
+  /** 방패로 콤보 지킴. */
+  shield: cue('shield', 0.95),
+  /** 잠긴 버튼·불가 — 작은 '툭툭'. */
+  denied: cue('denied', 0.6),
 }
 
 /** 첫 사용자 제스처에서 호출해 오디오를 깨운다. */

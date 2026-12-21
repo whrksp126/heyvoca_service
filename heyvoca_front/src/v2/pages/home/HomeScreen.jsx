@@ -10,12 +10,26 @@ import StatsPage from '../stats/StatsPage'
 import { useMe } from '../../api'
 import StreakSheet from '../streak/StreakSheet'
 import Backdrop from './Backdrop'
-import { Header, DailyCard, StreakCard, StatsCard, GiftBadge, BigButton } from './HomeParts'
+import { Header, DailyCard, StreakCard, StatsCard, GiftBadge, BigButton, Slab } from './HomeParts'
 import { u, UNIT_STYLE } from './scale'
 import { MOCK_HOME } from './mock'
 import logo from '../../assets/hv/home/logo@2x.webp'
 import checklist from '../../assets/hv/home/checklist@2x.webp'
 import book from '../../assets/hv/home/book@2x.webp'
+import icSentence from '../../assets/hv/learn/ic_sentence_study@2x.webp'
+
+/** 실전 예문 학습 — 로고 오른쪽 아래 동그란 버튼(배운 단어의 예문으로 문장 완성) */
+function SentenceButton({ onPress, off }) {
+  return (
+    <motion.div className="absolute flex flex-col items-center" style={{ left: `calc(100% + ${u(6)})`, top: u(78) }}
+      initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.45, type: 'spring', damping: 12, stiffness: 300 }}>
+      <Slab label="실전 예문 학습" face="#FFFDF8" edge="#9ED2BB" base="#BFE3D2" depth={4} radius={33} onPress={onPress} style={{ width: u(66), height: u(66), opacity: off ? 0.6 : 1 }}>
+        <span className="flex h-full items-center justify-center"><img src={icSentence} alt="" draggable={false} style={{ width: u(44) }} /></span>
+      </Slab>
+      <span className="hv-body whitespace-nowrap" style={{ marginTop: u(4), padding: `${u(1)} ${u(8)}`, borderRadius: u(9), background: '#E3F4EC', border: `${u(1.4)} solid #9ED2BB`, fontSize: u(11.5), color: '#2F7F6A', fontWeight: 700 }}>실전 예문</span>
+    </motion.div>
+  )
+}
 
 const pop = (i) => ({
   initial: { scale: 0.88, opacity: 0 },
@@ -32,7 +46,8 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
   const ov = useOverlay()
   const navigate = useNavigate()
   const h = home || MOCK_HOME
-  const daily = h.daily || { done: 0, target: 10 }
+  // 한 번도 배운 단어가 없으면 단어 학습(복습)은 잠근다 — 신규 단어 학습부터
+  const reviewReady = h.review_ready !== false
 
   const study = (mode) => () => navigate(`/v2/study?mode=${mode}`, { state: { fromHome: true } })
   const openSettings = () => ov.openFullSheet(({ close }) => <SettingsPage close={close} />, { title: '설정', bare: true })
@@ -66,12 +81,12 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
       >
         {/* 헤더: 폭만 화면을 따라 넓어진다 */}
         <div className="w-full" style={{ maxWidth: u(560), padding: `0 ${u(20)}` }}>
-          <Header avatar={me?.user?.avatar || 'happy'} frame={me?.user?.frame} onProfile={openProfile} onDict={() => openDict()} onShop={openShop} onSettings={openSettings} />
+          <Header avatar={me?.user?.avatar || 'happy'} frame={me?.user?.frame} costume={me?.user?.costume} onProfile={openProfile} onDict={() => openDict()} onShop={openShop} onSettings={openSettings} />
         </div>
 
         {/* 카드 3장 — 고정 비율 */}
         <div className="flex" style={{ marginTop: u(44), gap: u(11) }}>
-          <motion.div {...pop(0)}><DailyCard daily={daily} onPress={study('review')} /></motion.div>
+          <motion.div {...pop(0)}><DailyCard today={h.today} onPress={reviewReady ? study('review') : study('plant')} /></motion.div>
           <div className="flex flex-col" style={{ gap: u(9) }}>
             <motion.div {...pop(1)}><StreakCard days={h.streak?.days ?? 0} onPress={openStreak} /></motion.div>
             <motion.div {...pop(2)}><StatsCard weak={h.stats?.weak_count ?? 0} onPress={openStats} /></motion.div>
@@ -85,21 +100,26 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
               <GiftBadge endsAt={h.gift.ends_at} onPress={soon('선물은 곧 열려요')} />
             </div>
           )}
-          <motion.img
-            src={logo}
-            alt="HeyVoca"
-            draggable={false}
-            className="pointer-events-none select-none"
-            style={{ width: u(222), marginTop: u(14) }}
-            initial={{ scale: 0.9, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.3, delay: 0.25, ease: 'easeOut' }}
-          />
+          <div className="relative" style={{ width: u(222), marginTop: u(14) }}>
+            <motion.img
+              src={logo}
+              alt="HeyVoca"
+              draggable={false}
+              className="pointer-events-none block select-none"
+              style={{ width: u(222) }}
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ duration: 0.3, delay: 0.25, ease: 'easeOut' }}
+            />
+            <SentenceButton off={!reviewReady}
+              onPress={reviewReady ? study('sentence') : () => ov.toast('신규 단어 학습으로 단어를 먼저 배워 주세요!')} />
+          </div>
         </div>
 
         {/* 하단 버튼 — 위가 메인 */}
         <div className="flex flex-col items-center" style={{ gap: u(14) }}>
-          <BigButton label="단어 학습" icon={checklist} iconW={40} tone="orange" fontSize={27} onPress={study('review')} />
+          <BigButton label="단어 학습" icon={checklist} iconW={40} tone="orange" fontSize={27} off={!reviewReady}
+            onPress={reviewReady ? study('review') : () => ov.toast('신규 단어 학습으로 단어를 먼저 배워 주세요!')} />
           <BigButton label="신규 단어 학습" icon={book} iconW={46} tone="mint" fontSize={23} onPress={study('plant')} />
         </div>
       </div>

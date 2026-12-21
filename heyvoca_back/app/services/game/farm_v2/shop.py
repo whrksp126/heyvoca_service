@@ -45,6 +45,8 @@ _PACK_GROUPS = [
     (FarmItem.SHOVEL,   C.SHOVEL_PACKS),
     (FarmItem.NUTRIENT, C.NUTRIENT_PACKS),
     (FarmItem.SHIELD,   C.SHIELD_PACKS),
+    (FarmItem.COMBO,    C.COMBO_PACKS),
+    (FarmItem.HINT,     C.HINT_PACKS),
 ]
 
 

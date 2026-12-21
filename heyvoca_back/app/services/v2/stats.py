@@ -6,6 +6,8 @@
 - 헷갈린 단어 = 사지선다·카드 맞추기에서 서로 바꿔 고른 짝. v2 학습부터 모은다(Redis, 아직 DB 칸 없음).
 """
 import datetime as dt
+
+from app.utils.dict_lang import get_dict_lang
 import json
 from collections import OrderedDict, defaultdict
 
@@ -54,7 +56,8 @@ def _week(user_id, today):
     start = dt.datetime.combine(monday - dt.timedelta(days=7), dt.time()) - dt.timedelta(hours=10)
     rows = db.session.query(UserStudyLog.created_at, UserStudyLog.user_voca_id, UserStudyLog.session_id,
                             UserStudyLog.time_taken_ms).filter(
-        UserStudyLog.user_id == user_id, UserStudyLog.created_at >= start).all()
+        UserStudyLog.user_id == user_id, UserStudyLog.created_at >= start,
+        UserStudyLog.dict_lang == get_dict_lang()).all()
     days = [{'ms': 0, 'words': set(), 'sessions': set()} for _ in range(7)]
     last = {'ms': 0, 'words': set(), 'sessions': set()}
     for at, uv, sid, ms in rows:
@@ -78,7 +81,7 @@ def sessions(user_id, limit=20, offset=0):
     from app.services.study_day import logical_today, logical_date
     today = logical_today(dt.datetime.utcnow())
     recent = (db.session.query(UserStudyLog.session_id, func.max(UserStudyLog.created_at).label('last'))
-              .filter(UserStudyLog.user_id == user_id)
+              .filter(UserStudyLog.user_id == user_id, UserStudyLog.dict_lang == get_dict_lang())
               .group_by(UserStudyLog.session_id)
               .order_by(func.max(UserStudyLog.created_at).desc())
               .offset(offset).limit(limit).all())
@@ -131,12 +134,18 @@ def sessions(user_id, limit=20, offset=0):
 
 # ── 다시 볼 단어 ──
 
-def weak(user_id, page=0):
+def weak_ids(user_id):
+    """취약 단어 id 전부(자주 틀린 순) — '취약 단어 복습하기' 세션용."""
+    return weak(user_id, ids_only=True)
+
+
+def weak(user_id, page=0, ids_only=False):
     from app.services.study_day import logical_today, logical_date
     today = logical_today(dt.datetime.utcnow())
     since = dt.datetime.utcnow() - dt.timedelta(days=WEAK_DAYS)
     rows = (db.session.query(UserStudyLog.user_voca_id, UserStudyLog.was_correct, UserStudyLog.created_at)
-            .filter(UserStudyLog.user_id == user_id, UserStudyLog.created_at >= since)
+            .filter(UserStudyLog.user_id == user_id, UserStudyLog.created_at >= since,
+                    UserStudyLog.dict_lang == get_dict_lang())
             .order_by(UserStudyLog.created_at.asc()).all())
     per = {}
     for uv, ok, at in rows:
@@ -150,7 +159,12 @@ def weak(user_id, page=0):
                 e['wrong_days'].append(d)
     weak_ids = [uv for uv, e in per.items()
                 if e['wrong'] and (not e['last_ok'] or (e['seen'] - e['wrong']) / float(e['seen']) < 0.7)]
+    # 지운 단어(단어장에서 뺀 단어)는 세지 않는다 — 개수만 있고 목록이 비는 일이 없게
+    alive = {r[0] for r in db.session.query(UserVoca.id).filter(UserVoca.id.in_(weak_ids or [0])).all()}
+    weak_ids = [uv for uv in weak_ids if uv in alive]
     weak_ids.sort(key=lambda uv: (-per[uv]['wrong'], min(per[uv]['wrong_days'] or [999])))
+    if ids_only:
+        return weak_ids
     total = len(weak_ids)
     chunk = weak_ids[page * PAGE:(page + 1) * PAGE]
     words = _words(chunk)
@@ -163,6 +177,61 @@ def weak(user_id, page=0):
         days = sorted(e['wrong_days'])
         items.append(dict(w, id=uv, wrong=e['wrong'], seen=e['seen'], lastAgo=days[0] if days else 0,
                           history=days[:6]))
+    return {'total': total, 'items': items, 'page': page, 'more': (page + 1) * PAGE < total}
+
+
+def mastered(user_id, page=0):
+    """잘 외운 단어 — 최근 90일에 3번 이상 만났고 마지막 3번을 연속으로 맞힌 단어. 많이 맞힌 순."""
+    from app.services.study_day import logical_today, logical_date
+    today = logical_today(dt.datetime.utcnow())
+    since = dt.datetime.utcnow() - dt.timedelta(days=WEAK_DAYS)
+    rows = (db.session.query(UserStudyLog.user_voca_id, UserStudyLog.was_correct, UserStudyLog.created_at)
+            .filter(UserStudyLog.user_id == user_id, UserStudyLog.created_at >= since,
+                    UserStudyLog.dict_lang == get_dict_lang())
+            .order_by(UserStudyLog.created_at.asc()).all())
+    per = {}
+    for uv, ok, at in rows:
+        e = per.setdefault(uv, {'seen': 0, 'right': 0, 'run': 0, 'last': at})
+        e['seen'] += 1
+        e['right'] += 1 if ok else 0
+        e['run'] = e['run'] + 1 if ok else 0
+        e['last'] = at
+    ids = [uv for uv, e in per.items() if e['seen'] >= 3 and e['run'] >= 3]
+    alive = {r[0] for r in db.session.query(UserVoca.id).filter(UserVoca.id.in_(ids or [0])).all()}
+    ids = [uv for uv in ids if uv in alive]
+    ids.sort(key=lambda uv: (-per[uv]['run'], -per[uv]['right'], -per[uv]['last'].timestamp()))
+    total = len(ids)
+    chunk = ids[page * PAGE:(page + 1) * PAGE]
+    words = _words(chunk)
+    items = []
+    for uv in chunk:
+        e = per[uv]
+        w = words.get(uv)
+        if w:
+            items.append(dict(w, id=uv, seen=e['seen'], right=e['right'], run=e['run'],
+                              lastAgo=(today - logical_date(e['last'])).days))
+    return {'total': total, 'items': items, 'page': page, 'more': (page + 1) * PAGE < total}
+
+
+def studied(user_id, page=0):
+    """학습한 단어 전부(지금 학습 언어) — 최근에 본 순. 지운 단어는 뺀다."""
+    from app.services.study_day import logical_today, logical_date
+    today = logical_today(dt.datetime.utcnow())
+    q = (db.session.query(UserStudyLog.user_voca_id, func.count().label('seen'),
+                          func.sum(UserStudyLog.was_correct).label('right'),
+                          func.max(UserStudyLog.created_at).label('last'))
+         .join(UserVoca, UserVoca.id == UserStudyLog.user_voca_id)
+         .filter(UserStudyLog.user_id == user_id, UserStudyLog.dict_lang == get_dict_lang())
+         .group_by(UserStudyLog.user_voca_id))
+    total = q.count()
+    rows = q.order_by(func.max(UserStudyLog.created_at).desc()).offset(page * PAGE).limit(PAGE).all()
+    words = _words([r[0] for r in rows])
+    items = []
+    for uv, seen, right, last in rows:
+        w = words.get(uv)
+        if w:
+            items.append(dict(w, id=uv, seen=int(seen), right=int(right or 0),
+                              lastAgo=(today - logical_date(last)).days))
     return {'total': total, 'items': items, 'page': page, 'more': (page + 1) * PAGE < total}
 
 
@@ -209,7 +278,8 @@ def build_stats(user_id):
         'week': _week(user_id, today),
         'sessions': sessions(user_id, limit=20)['items'],
         'weak': weak(user_id),
-        'confused': confused(user_id),
+        'mastered': mastered(user_id),
+        'studied': studied(user_id),
     }
 
 

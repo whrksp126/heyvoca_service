@@ -69,10 +69,10 @@ export function Slab({ face, edge, base, depth = 5, radius = 18, onPress, classN
 }
 
 /** 헤더 — 좌 프로필 / 우 사전·상점·설정 (아이콘 그림은 기존 것) */
-export function Header({ avatar, frame, onProfile, onDict, onShop, onSettings }) {
+export function Header({ avatar, frame, costume, onProfile, onDict, onShop, onSettings }) {
   return (
     <div className="flex items-center justify-between">
-      <ProfileButton avatar={avatar} frame={frame} onPress={onProfile} />
+      <ProfileButton avatar={avatar} frame={frame} costume={costume} onPress={onProfile} />
       <div className="flex items-center" style={{ gap: u(9) }}>
         <RoundButton label="사전" icon="dict" onPress={onDict} />
         <RoundButton label="상점" icon="shop" onPress={onShop} />
@@ -83,13 +83,13 @@ export function Header({ avatar, frame, onProfile, onDict, onShop, onSettings })
 }
 
 /** 좌측 상단 프로필 — 프로필 화면과 같은 평평한 액자(고른 아바타·프레임) */
-function ProfileButton({ avatar, frame, onPress }) {
+function ProfileButton({ avatar, frame, costume, onPress }) {
   const { pressed, handlers } = usePress(onPress, { minMs: 90 })
   return (
     <button type="button" aria-label="프로필" {...handlers}
       className="relative flex select-none touch-manipulation transition-transform duration-[80ms]"
       style={{ borderRadius: u(12), boxShadow: `0 ${u(3)} ${u(8)} rgba(150,110,70,.16)`, transform: pressed ? 'scale(.92)' : 'none' }}>
-      <AvatarFrame avatar={avatar} frame={frameOf(frame)} size={56} />
+      <AvatarFrame avatar={avatar} costume={costume} frame={frameOf(frame)} size={56} />
     </button>
   )
 }
@@ -129,29 +129,46 @@ function useUntilMidnight() {
   return t
 }
 
-/** 데일리 챌린지 카드 — 학습하기 버튼 없음, 제목 두 줄 + 날짜 강조 */
-export function DailyCard({ daily, onPress }) {
+/** 데일리 챌린지 한 줄 — 라벨 · n/m (다 하면 초록 체크) */
+function DailyRow({ label, done, total }) {
+  // 목표가 0(오늘 복습 예정 없음)이어도 하나라도 했으면 완료로 본다
+  const full = done >= total && (total > 0 || done > 0)
+  return (
+    <span className="flex items-center self-stretch" style={{ height: u(24), padding: `0 ${u(9)}`, borderRadius: u(12), background: 'rgba(255,255,255,.55)', gap: u(4) }}>
+      <span className="hv-body flex-1" style={{ fontSize: u(13), color: '#A45F64', fontWeight: 700 }}>{label}</span>
+      {full && (
+        <svg viewBox="0 0 16 16" aria-hidden style={{ width: u(13), height: u(13) }}><path d="M3 8.5 L6.5 12 L13 4.5" stroke="#4E9A45" strokeWidth="2.8" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      )}
+      <span className="tabular-nums" style={{ fontSize: u(15.5), lineHeight: 1, color: full ? '#4E9A45' : INK }}>
+        {total > 0 || done > 0 ? <>{done}<span style={{ fontSize: u(12.5), color: '#B98287' }}>/{total}</span></> : <span className="hv-body" style={{ fontSize: u(12.5), color: '#B98287' }}>없음</span>}
+      </span>
+    </span>
+  )
+}
+
+/** 데일리 챌린지 카드 — 학습하기 버튼 없음. 제목 두 줄 · 날짜 강조 · 그 아래 남은 시간 · 오늘 단어 학습 n/m · 새 단어 n/m */
+export function DailyCard({ today, onPress }) {
   const now = new Date()
   const left = useUntilMidnight()
+  const t = today || {}
   return (
     <Slab label="데일리 챌린지" face="#F8CCCF" edge="#E2959C" base="#EDA9AF" radius={18} onPress={onPress} style={{ width: u(182), height: u(172) }}>
-      <span className="flex h-full flex-col items-center" style={{ padding: `${u(13)} ${u(10)} ${u(12)}` }}>
-        <span className="flex items-center self-stretch" style={{ gap: u(9), paddingLeft: u(4) }}>
-          <Img src={calendar} w={38} />
-          <span style={{ fontSize: u(18), lineHeight: 1.12, color: INK }}>데일리<br />챌린지</span>
+      <span className="flex h-full flex-col items-center" style={{ padding: `${u(11)} ${u(10)} ${u(11)}` }}>
+        <span className="flex items-center justify-center self-stretch" style={{ gap: u(5) }}>
+          <Img src={calendar} w={27} />
+          <span className="whitespace-nowrap" style={{ fontSize: u(17.5), lineHeight: 1, color: INK, letterSpacing: '-0.02em' }}>데일리 챌린지</span>
         </span>
-        <span style={{ marginTop: u(7), fontSize: u(27), lineHeight: 1, ...outlined('#CF6F7A', 5.5), letterSpacing: '-0.01em' }}>
+        <span style={{ marginTop: u(9), fontSize: u(26), lineHeight: 1, ...outlined('#CF6F7A', 5.5), letterSpacing: '-0.01em' }}>
           {now.getMonth() + 1}월 {now.getDate()}일
         </span>
-        <span style={{ marginTop: u(8), fontSize: u(17), color: '#A45F64' }}>
-          단어 학습 {daily.done}/{daily.target}
+        {/* 자정까지 남은 시간 — 날짜 바로 아래 */}
+        <span className="flex items-center" style={{ marginTop: u(4), gap: u(3) }}>
+          <Img src={alarm} w={14} />
+          <span className="tabular-nums" style={{ fontSize: u(12), lineHeight: 1, color: '#A45F64' }}>{left}</span>
         </span>
-        <span
-          className="mt-auto flex items-center self-stretch rounded-full"
-          style={{ height: u(26), background: '#E2A0A7', padding: `0 ${u(8)}`, gap: u(4), boxShadow: `inset 0 ${u(2)} 0 rgba(150,70,80,.14)` }}
-        >
-          <Img src={alarm} w={19} />
-          <span className="flex-1 text-center tabular-nums" style={{ fontSize: u(15), color: '#fff', paddingRight: u(14) }}>{left}</span>
+        <span className="mt-auto flex flex-col self-stretch" style={{ gap: u(5) }}>
+          <DailyRow label="단어 학습" done={t.review_done ?? 0} total={t.review_due ?? 0} />
+          <DailyRow label="새 단어 학습" done={t.new_done ?? 0} total={t.new_target ?? 0} />
         </span>
       </span>
     </Slab>
@@ -218,16 +235,19 @@ export function GiftBadge({ endsAt, onPress }) {
 }
 
 /** 하단 큰 버튼 */
-export function BigButton({ label, icon, iconW = 40, tone, onPress, sparkle = false, fontSize = 26 }) {
-  const T = {
-    orange: { face: '#FD9F76', edge: '#D17552', base: '#E98660', stroke: '#C9663F' },
-    mint: { face: '#A4E7DC', edge: '#86C5BA', base: '#8FD3C7', stroke: '#6AAEA3' },
-  }[tone]
+export function BigButton({ label, icon, iconW = 40, tone, onPress, sparkle = false, fontSize = 26, off = false }) {
+  // off: 아직 쓸 수 없는 버튼 — 회색 판 + 흐린 아이콘(눌리면 이유만 알려 준다)
+  const T = off
+    ? { face: '#E6DDD1', edge: '#CDBFAD', base: '#D8CBBA', stroke: '#B3A497' }
+    : {
+      orange: { face: '#FD9F76', edge: '#D17552', base: '#E98660', stroke: '#C9663F' },
+      mint: { face: '#A4E7DC', edge: '#86C5BA', base: '#8FD3C7', stroke: '#6AAEA3' },
+    }[tone]
   return (
     <Slab label={label} face={T.face} edge={T.edge} base={T.base} depth={6} radius={20} onPress={onPress} style={{ width: u(283), height: u(66) }}>
       <span className="relative flex h-full items-center" style={{ paddingLeft: u(14) }}>
-        <Img src={icon} w={iconW} />
-        <span className="flex-1 text-center" style={{ fontSize: u(fontSize), lineHeight: 1, paddingRight: u(iconW * 0.55), ...outlined(T.stroke, 5) }}>{label}</span>
+        <Img src={icon} w={iconW} style={off ? { filter: 'grayscale(1)', opacity: 0.45 } : undefined} />
+        <span className="flex-1 text-center" style={{ fontSize: u(fontSize), lineHeight: 1, paddingRight: u(iconW * 0.55), ...(off ? { color: '#FBF7F1', WebkitTextStroke: `${u(5)} ${T.stroke}`, paintOrder: 'stroke fill' } : outlined(T.stroke, 5)) }}>{label}</span>
         {sparkle && <Sparkle size={22} color="rgba(255,255,255,.75)" style={{ right: u(12), top: '50%', marginTop: u(-11) }} />}
       </span>
     </Slab>

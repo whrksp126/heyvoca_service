@@ -1,7 +1,7 @@
 import usePress from '../../components/usePress'
 import { useOverlay } from '../../overlay'
 import { useSettings } from '../../api'
-import { useFeelSettings, setSetting } from '../../lib/feel'
+import { useFeelSettings, setSetting, feel as fx } from '../../lib/feel'
 import Backdrop from '../home/Backdrop'
 import { INK } from '../home/HomeParts'
 import { u, UNIT_STYLE } from '../home/scale'
@@ -47,7 +47,7 @@ function Panel({ children, style }) {
  * 꺼짐: 그림을 흐리게(회색) + 대각선 취소선, 글자도 흐리게.
  */
 function ToggleCard({ tile, label, on, onChange }) {
-  const { pressed, handlers } = usePress(() => onChange(!on), { minMs: 70 })
+  const { pressed, handlers } = usePress(() => { onChange(!on); fx.toggle(!on) }, { minMs: 70, silent: true })
   const d = 4 // 눌림은 윗면만 내려가게(바깥 크기 고정)
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} {...handlers}
@@ -67,6 +67,18 @@ function ToggleCard({ tile, label, on, onChange }) {
         <span className="whitespace-nowrap" style={{ marginTop: u(8), fontSize: u(15), color: on ? INK : '#B3A497' }}>{label}</span>
       </span>
     </button>
+  )
+}
+
+/** 효과음·배경음·진동 세 카드 — 설정 화면과 학습 더보기에서 같이 쓴다. */
+export function FeelToggles({ style }) {
+  const feel = useFeelSettings()
+  return (
+    <div className="flex justify-center" style={{ gap: u(12), ...style }}>
+      <ToggleCard tile={tileSpeaker} label="효과음" on={feel.sfx} onChange={(v) => setSetting('sfx', v)} />
+      <ToggleCard tile={tileMusic} label="배경음" on={feel.music} onChange={(v) => setSetting('music', v)} />
+      <ToggleCard tile={tilePhone} label="진동" on={feel.vibe} onChange={(v) => setSetting('vibe', v)} />
+    </div>
   )
 }
 
@@ -147,7 +159,6 @@ const appVersion = () => {
 
 export default function SettingsPage({ close }) {
   const ov = useOverlay()
-  const feel = useFeelSettings()
   const st = useSettings().data
   const sheet = (C, title) => () => ov.openSheet(({ close: c }) => <C close={c} />, { title, bare: true })
   const soon = (m = '곧 열려요') => () => ov.toast(m)
@@ -166,22 +177,23 @@ export default function SettingsPage({ close }) {
         </div>
 
         {/* 효과음·배경음·진동 */}
-        <div className="flex" style={{ marginTop: u(22), gap: u(12) }}>
-          <ToggleCard tile={tileSpeaker} label="효과음" on={feel.sfx} onChange={(v) => setSetting('sfx', v)} />
-          <ToggleCard tile={tileMusic} label="배경음" on={feel.music} onChange={(v) => setSetting('music', v)} />
-          <ToggleCard tile={tilePhone} label="진동" on={feel.vibe} onChange={(v) => setSetting('vibe', v)} />
-        </div>
+        <FeelToggles style={{ marginTop: u(22) }} />
 
-        {/* 학습 설정 */}
+        {/* 일반 */}
         <Panel style={{ width: u(343), marginTop: u(14) }}>
-          <SectionHead title="학습 설정" />
-          <Row title="하루 학습량" value={`새 단어 ${st?.daily_new ?? 20}개`} onPress={sheet(DailyNewSheet, '하루 학습량')} />
-          <Row title="새 단어 순서" value={NEW_ORDERS.find((o) => o.id === (st?.study?.new_order || 'random'))?.short} onPress={sheet(NewOrderSheet, '새 단어 고르는 순서')} />
-          <Row title="문제 유형" sub={`듣기 문제 ${st?.study?.quiz_listen === false ? '꺼짐' : '켜짐'} · 자동 읽기 ${st?.study?.auto_speak === false ? '꺼짐' : '켜짐'}`}
-            value={QUIZ_DIRS.find((o) => o.id === (st?.study?.quiz_dir || 'mix'))?.short} onPress={sheet(QuizSheet, '문제 유형')} />
+          <SectionHead title="일반" />
           <Row title="예문 보기" value={st?.show_examples === false ? '꺼짐' : '켜짐'} onPress={sheet(ExamplesSheet, '예문 보기')} />
           <Row title="알림 설정" sub="학습 유도 알림 · 혜택 · 이벤트" value={st?.notify?.study || st?.notify?.marketing ? '켜짐' : '꺼짐'} onPress={sheet(NotifySheet, '알림 설정')} />
           <Row title="화면 테마" value={THEME[st?.theme] || '기본 크림'} onPress={sheet(ThemeSheet, '화면 테마')} last />
+        </Panel>
+
+        {/* 학습 — 신규 단어 학습 · 단어 학습 설정을 한 판에 */}
+        <Panel style={{ width: u(343), marginTop: u(12) }}>
+          <SectionHead title="학습" />
+          <Row title="신규 학습 단어 개수" value={`하루 ${st?.daily_new ?? 20}개`} onPress={sheet(DailyNewSheet, '신규 학습 단어 개수')} />
+          <Row title="새 단어 순서" value={NEW_ORDERS.find((o) => o.id === (st?.study?.new_order || 'random'))?.short} onPress={sheet(NewOrderSheet, '새 단어 고르는 순서')} />
+          <Row title="단어 학습 문제 유형" sub={`듣기 문제 ${st?.study?.quiz_listen === false ? '꺼짐' : '켜짐'} · 자동 읽기 ${st?.study?.auto_speak === false ? '꺼짐' : '켜짐'}`}
+            value={QUIZ_DIRS.find((o) => o.id === (st?.study?.quiz_dir || 'mix'))?.short} onPress={sheet(QuizSheet, '문제 유형')} last />
         </Panel>
 
         {/* 실험실 — 먼저 떠올려 보기 · 다른 언어 학습하기 */}
@@ -227,6 +239,7 @@ export default function SettingsPage({ close }) {
               <button type="button" onClick={soon()}>이용약관</button>
             </div>
             <span className="hv-body" style={{ marginTop: u(4), fontSize: u(13.5), color: '#7A6253' }}>{appVersion()}</span>
+            <span className="hv-body" style={{ marginTop: u(2), fontSize: u(11.5), color: '#9A8170' }}>Sound effects obtained from https://www.zapsplat.com</span>
           </div>
         </div>
       </div>

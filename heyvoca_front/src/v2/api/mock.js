@@ -2,7 +2,7 @@
 // 기본은 실제 백엔드. 더미로 보려면 /v2?mock=default|empty|cleared|streak (sessionStorage 에 기억),
 // 다시 실제로: /v2?mock=off. 또는 VITE_V2_MOCK=1 로 띄우면 항상 더미.
 
-import { WEEK, SESSIONS, WEAK, CONFUSED } from '../pages/stats/mock'
+import { WEEK, SESSIONS, WEAK, MASTERED, STUDIED } from '../pages/stats/mock'
 
 function mockFlag() {
   try {
@@ -28,9 +28,36 @@ function scenario() {
 
 const inDays = (d, h = 0) => new Date(Date.now() + (d * 24 + h) * 3600e3).toISOString()
 
+// 연속 학습 — 이번 주(월~일) 농작물. 수요일이 오늘인 예시: 월·화 학습, 수는 아직
+const giftOpened = {}
+function farmWeek(studiedToday) {
+  const ti = (new Date().getDay() + 6) % 7
+  const mon = new Date(Date.now() - ti * 864e5)
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(mon.getTime() + i * 864e5).toISOString().slice(0, 10)
+    const state = i < ti ? (i === 1 && ti > 2 ? 'missed' : 'studied') : i === ti ? (studiedToday ? 'studied' : 'today') : 'future'
+    let gift = null
+    if ([2, 4, 6].includes(i)) {
+      gift = giftOpened[i] ? { state: 'opened', reward: giftOpened[i] } : state === 'studied' ? { state: 'ready' } : state === 'missed' ? { state: 'missed' } : { state: 'waiting' }
+      gift.big = i === 6
+    }
+    return { date: d, state, today: i === ti, gift }
+  })
+  return { week_start: days[0].date, today_idx: ti, stage: days.filter((x) => x.state === 'studied' || x.state === 'protected').length, days,
+    harvest: [{ week: '2026-12-07', days: 7, kind: 'gold' }, { week: '2026-11-30', days: 5, kind: 'carrot' }, { week: '2026-11-23', days: 3, kind: 'carrot' }], gold: 1 }
+}
+function openGift(p) {
+  const i = +p?.day
+  const r = i === 6 ? [{ kind: 'gem', amount: 5 }, { kind: 'shield', amount: 1 }, { kind: 'gem', amount: 10 }][Math.floor(Math.random() * 3)] : { kind: 'gem', amount: 1 + Math.floor(Math.random() * 3) }
+  giftOpened[i] = r
+  if (r.kind === 'shield') store.owned.shield += 1
+  return { reward: r, shields: store.owned.shield }
+}
+
 function home(s) {
   const base = {
-    today: { review_due: 6, review_done: 0, new_target: 5, new_done: 0, cleared: false },
+    review_ready: s !== 'empty',
+    today: { review_due: 6, review_done: 2, new_target: 5, new_done: 0, cleared: false },
     streak: { days: 6, best: 6, studied_today: false, week: [1, 1, 1, 1, 1, 1, 0], gifts: [null, null, 'purple', null, 'pink', null, 'yellow'], shields: store.owned.shield },
     level: { lv: 2, name: '첫 새싹', score: 30, next_threshold: 100, progress: 0.3 },
     last_session: null,
@@ -41,6 +68,7 @@ function home(s) {
     stats: { weak_count: 5 },                   // 보카 통계 카드: 취약 단어 수
     gift: { ends_at: inDays(21, 19) },          // 선물상자(이벤트) 마감 — 없으면 null
   }
+  base.streak.farm = farmWeek(s === 'cleared')
   if (s === 'empty') return { ...base, today: { review_due: 0, review_done: 0, new_target: 0, new_done: 0, cleared: false }, streak: { ...base.streak, days: 0, week: [0, 0, 0, 0, 0, 0, 0] }, daily: { done: 0, target: 10 }, stats: { weak_count: 0 }, gift: null }
   if (s === 'cleared') return { ...base, today: { review_due: 6, review_done: 6, new_target: 5, new_done: 5, cleared: true }, streak: { ...base.streak, days: 7, studied_today: true }, daily: { done: 10, target: 10 } }
   if (s === 'streak') return { ...base, streak: { ...base.streak, days: 128, best: 128 } }
@@ -50,7 +78,7 @@ function home(s) {
 // 더미 안에서 바뀌는 값(아바타·프레임 변경) — 새로고침하면 초기화
 const store = {
   motto: '매일 10분씩 기억 수확 중!', avatar: 'happy', frame: 'wood', gems: 240,
-  owned: { shield: 2, combo: 0, hint: 5, adfree: 0, potion: 1 },
+  owned: { shield: 2, combo: 0, hint: 5 },
   boughtBooks: new Set(),
   // 내 단어장(사전 '내 단어장' · 상점에서 사면 여기에 추가)
   myBooks: [
@@ -71,7 +99,7 @@ const store = {
 }
 
 const me = () => ({
-  user: { id: 'mock-user', nickname: store.nickname || '건이건건', profile_image: null, avatar: store.avatar, frame: store.frame },
+  user: { id: 'mock-user', nickname: store.nickname || '건이건건', profile_image: null, avatar: store.avatar, frame: store.frame, costume: store.costume || '' },
   gem_cnt: store.gems,
   level: { lv: 4, name: '꾸준 물주기', score: 30, next_threshold: 100, progress: 0.3 },
 })
@@ -192,11 +220,9 @@ const SHOP_BOOKS = [
   { id: 'basic100', title: '왕기초 생활 단어 100', category: 'daily', total: 100, new_words: 60, owned_words: 40, level: 1, price: 60, cover: 'bk_basic' },
 ]
 const SHOP_ITEMS = [
-  { key: 'shield', name: '연속 학습 보호권', desc: '복습을 하루 쉬어도 연속 학습 일수가 유지돼요!', price: 100, tone: 'yellow', badge: '인기' },
-  { key: 'combo', name: '콤보 방패', desc: '문제를 1번 틀려도 콤보가 초기화되지 않아요!', price: 40, tone: 'mint' },
-  { key: 'hint', name: '힌트 돋보기', desc: '도저히 모를 때 첫 글자나 예문 힌트를 보여 줘요', price: 20, tone: 'peach' },
-  { key: 'adfree', name: '광고 제거 7일 패스', desc: '7일 동안 광고 없이 쾌적하게 복습해요', price: 150, tone: 'pink' },
-  { key: 'potion', name: '약점 집중 회복 물약', desc: '약점 단어만 모아 특별 복습 세션을 열어요!', price: 50, tone: 'lilac', badge: '새로 나옴' },
+  { key: 'shield', name: '연속 학습 보호권', desc: '복습을 하루 쉬어도 연속 학습 일수가 유지돼요!', price: 30, tone: 'yellow', badge: '인기' },
+  { key: 'combo', name: '콤보 방패', desc: '문제를 1번 틀려도 콤보가 초기화되지 않아요!', price: 10, tone: 'mint' },
+  { key: 'hint', name: '힌트 돋보기', desc: '도저히 모를 때 첫 글자나 예문 힌트를 보여 줘요', price: 2, tone: 'peach' },
 ]
 const shop = () => ({
   gems: store.gems,
@@ -235,11 +261,21 @@ const shopBuy = (p) => {
 }
 
 const V2 = {
-  'GET /stats': () => ({ week: WEEK, sessions: SESSIONS, weak: { ...WEAK, items: WEAK.items.slice(0, 10), more: true }, confused: CONFUSED }),
+  'GET /stats': () => ({ week: WEEK, sessions: SESSIONS, weak: { ...WEAK, items: WEAK.items.slice(0, 10), more: true }, mastered: { ...MASTERED, more: false }, studied: { total: STUDIED.total, items: STUDIED.items, more: true } }),
+  'GET /stats/studied': (p) => ({ items: STUDIED.all.slice((+p?.page || 0) * 10, (+p?.page || 0) * 10 + 10), more: false, total: STUDIED.total }),
+  'GET /stats/mastered': () => ({ items: MASTERED.items, more: false, total: MASTERED.total }),
+  'GET /items': () => ({ combo: store.owned.combo || 0, hint: store.owned.hint || 0, free_hint: store.freeHint ?? 3, gems: store.gems, streak: { current: +(new URLSearchParams(window.location.search).get('combo') || 3), status: 'ACTIVE', at_risk: null } }),
+  'POST /combo/forfeit': () => V2['GET /items'](),
+  'POST /items/use': (p) => {
+    if (p?.key === 'hint' && (store.freeHint ?? 3) > 0) { store.freeHint = (store.freeHint ?? 3) - 1; return { ...V2['GET /items'](), used: 'free' } }
+    if (!(store.owned[p?.key] > 0)) return { error: 'not_enough_items' }
+    store.owned[p.key] -= 1
+    return { ...V2['GET /items'](), used: 'item' }
+  },
   'GET /stats/weak': (p) => ({ items: WEAK.items.slice((+p?.page || 0) * 10, (+p?.page || 0) * 10 + 10), more: false, total: WEAK.total }),
   'GET /stats/sessions': () => ({ items: [], more: false }),
-  'GET /stats/confused': () => ({ items: [], more: false }),
   'GET /home': () => home(scenario()),
+  'POST /streak/gift': openGift,
   'GET /me': me,
   'GET /settings': settings,
   'GET /profile': profile,
@@ -279,7 +315,7 @@ const V2 = {
     return { word: w, found: true, ...d, mine }
   },
   'POST /dict/add': (p) => { added.add(String(p?.w || '').toLowerCase()); return { ok: true } },
-  'POST /me/avatar': (p) => { if (p?.avatar) store.avatar = p.avatar; if (p?.frame) store.frame = p.frame; return me() },
+  'POST /me/avatar': (p) => { if (p?.avatar) store.avatar = p.avatar; if (p?.frame) store.frame = p.frame; if (p?.costume != null) store.costume = p.costume; return me() },
 }
 const V1 = {
   '/farm/today-tasks': () => ({ seeds_left: scenario() === 'empty' ? 0 : 40 }),

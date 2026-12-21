@@ -105,6 +105,25 @@ def shop_buy():
     return _run(lambda uid: svc.buy(uid, b))
 
 
+@v2_bp.route('/items', methods=['GET'])
+@auth_required
+def study_items():
+    return _run(svc.items)
+
+
+@v2_bp.route('/combo/forfeit', methods=['POST'])
+@auth_required
+def combo_forfeit():
+    return _run(svc.forfeit_combo)
+
+
+@v2_bp.route('/items/use', methods=['POST'])
+@auth_required
+def use_study_item():
+    body = _body()
+    return _run(lambda uid: svc.use_item(uid, body))
+
+
 @v2_bp.route('/shop/gems', methods=['GET'])
 @auth_required
 def shop_gems():

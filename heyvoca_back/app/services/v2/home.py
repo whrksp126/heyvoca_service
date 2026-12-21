@@ -80,6 +80,43 @@ def _week(user_id, today):
     return [d in studied for d in days]
 
 
+def _today_word_studies(user_id):
+    """데일리 챌린지 — 오늘 학습한 단어 수. 학습(세션)마다 단어를 따로 센다:
+    같은 단어를 단어 학습과 신규 단어 학습에서 두 번 봤으면 2. 복습도 신규 학습도 모두 챌린지다."""
+    from app.services.study_day import logical_day_start_utc
+    rows = (db.session.query(UserStudyLog.session_id, UserStudyLog.user_voca_id)
+            .filter(UserStudyLog.user_id == user_id,
+                    UserStudyLog.created_at >= logical_day_start_utc(dt.datetime.utcnow())).distinct().all())
+    return len(rows)
+
+
+def _today_review_done(user_id, now):
+    """오늘 '단어 학습'(test_type=quick 세션)에서 푼 단어 수 — 같은 단어를 다른 회차에서 또 풀어도 센다.
+
+    추천 알고리즘이 그 단어를 다시 낸 것이라 공부한 양이다. 한 회차 안에서 다시 푼 것(틀린 단어 복습)은
+    기록이 한 번만 남으므로 (회차, 단어) 쌍으로 센다."""
+    from app.services.study_day import logical_day_start_utc
+    from app.utils.dict_lang import get_dict_lang
+    rows = (db.session.query(UserStudyLog.session_id, UserStudyLog.user_voca_id)
+            .filter(UserStudyLog.user_id == user_id,
+                    UserStudyLog.dict_lang == get_dict_lang(),
+                    UserStudyLog.created_at >= logical_day_start_utc(now),
+                    UserStudyLog.test_type == 'quick').distinct().all())
+    return len(rows)
+
+
+def _today_review_target(user_id, now, fresh):
+    from app import cache
+    from app.services.study_day import logical_today
+    from app.utils.dict_lang import get_dict_lang
+    key = 'v2:review_target:%s:%s:%s' % (user_id, get_dict_lang(), logical_today(now).isoformat())
+    got = cache.get(key)
+    if got is None:
+        got = int(fresh)
+        cache.set(key, got, timeout=60 * 60 * 30)
+    return int(got)
+
+
 def build_home(user_id):
     from app.services.daily_progress import get_review_due, get_today_new_done
     from app.services.game.farm_v2.query import _streak_state
@@ -89,12 +126,16 @@ def build_home(user_id):
     user = db.session.query(User.daily_new_limit, User.created_at).filter(User.id == user_id).first()
     limit = int(user.daily_new_limit) if user and user.daily_new_limit is not None else 20
 
-    new_done, review_done = get_today_new_done(user_id)
-    review_due = get_review_due(user_id)
+    new_done, _ = get_today_new_done(user_id)
+    review_done = _today_review_done(user_id, now)
+    review_left = get_review_due(user_id)
+    # 오늘 해야 할 단어 학습 수 — 그날 처음 계산한 '한 것 + 남은 복습 예정(망각곡선 overdue+today)'으로 고정.
+    # 그 뒤에 더 공부해도 목표는 늘지 않는다(n 이 m 을 넘을 수 있음, 신규 10/5 처럼).
+    review_due = _today_review_target(user_id, now, review_done + review_left)
     new_target = limit
     if user and user.created_at is not None and user.created_at >= logical_day_start_utc(now):
         new_target = max(limit, int(new_done))
-    cleared = bool(new_target > 0 and new_done >= new_target and review_due == 0)
+    cleared = bool(new_target > 0 and new_done >= new_target and review_left == 0)
 
     st = _streak_state(user_id, now)
     today = logical_today(now)
@@ -115,10 +156,16 @@ def build_home(user_id):
     from app.services.v2.stats import weak_count
     streak['shields'] = shields(user_id)
     streak['gifts'] = [None] * 7
+    from app.services.v2.weekfarm import build_week
+    streak['farm'] = build_week(user_id, studied_today=studied_today)
+    # 단어 학습(복습)은 한 번이라도 배운 단어가 있어야 열린다 — 없으면 신규 단어 학습부터
+    from app.models.models import UserStudyLog as _L
+    learned_any = db.session.query(_L.id).filter(_L.user_id == user_id).first() is not None
     return {
-        'daily': {'done': int(new_done) + int(review_done), 'target': DAILY_TARGET},
+        'daily': {'done': _today_word_studies(user_id), 'target': DAILY_TARGET},
         'stats': {'weak_count': weak_count(user_id)},
         'gift': None,
+        'review_ready': bool(learned_any or review_left),
         'today': {'review_due': review_due, 'review_done': review_done,
                   'new_target': new_target, 'new_done': new_done, 'cleared': cleared},
         'streak': streak,
@@ -126,5 +173,5 @@ def build_home(user_id):
         'last_session': last_session,
         'cheer': cheer,
         'cheer_params': {'accuracy_pct': acc, 'streak_days': streak['days'], 'days_away': days_away,
-                         'new_done': new_done, 'review_due': review_due},
+                         'new_done': new_done, 'review_due': review_left},
     }

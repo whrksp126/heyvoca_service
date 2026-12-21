@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useOverlay } from '../../overlay'
@@ -10,11 +10,18 @@ import { INK, Slab, outlined } from '../home/HomeParts'
 import { u, UNIT_STYLE } from '../home/scale'
 import { RoundBtn, BROWN } from '../common/TopBar'
 import { SheetFrame } from '../common/Sheet'
-import { newDirector, reviewDirector } from './session'
+import { newDirector, reviewDirector, sentenceDirector, rebuildFrom } from './session'
+import { canSentence } from './build'
+import { getItems, spendItem, forfeitCombo } from '../../api/items'
+import { buyShop } from '../../api/shop'
+import { QuizSheet } from '../settings/SettingSheets'
+import { FeelToggles } from '../settings/SettingsPage'
 import { GuideSlide, InfoSlide, guideCta } from './Slides'
 import { McQuestion, MatchQuestion, SpellQuestion, SentenceQuestion, Keypad, KanaKeypad } from './Questions'
 import { DUMMY_NEW, DUMMY_REVIEW } from './dummy'
 import { completeStudy, getNewCandidates, recordAnswer, startStudy } from '../../api/study'
+import { getHome } from '../../api/home'
+import { invalidateQuery } from '../../api'
 import { getSettings } from '../../api/settings'
 import { useMe } from '../../api/me'
 import { ComboWord, comboOf } from './fx'
@@ -25,6 +32,7 @@ import heyCheer from '../../assets/hv/learn/hey_cheer@2x.webp'
 import heyComfort from '../../assets/hv/learn/hey_comfort@2x.webp'
 import icUnknown from '../../assets/hv/learn/ic_unknown@2x.webp'
 import icHint from '../../assets/hv/learn/ic_hint@2x.webp'
+import icComboShield from '../../assets/hv/shop/it_combo@2x.webp'
 
 const Img = ({ src, w, style, className = '' }) => (
   <img src={src} alt="" draggable={false} className={`pointer-events-none select-none object-contain ${className}`} style={{ width: u(w), ...style }} />
@@ -76,7 +84,7 @@ function feedback(q, r) {
   if (q.pretest) {
     return r.kind === 'correct'
       ? { good: true, text: ['이미 알고 있네요!', '이 단어는 건너뛰고 다음으로 갈게요.'] }
-      : { good: false, text: ['괜찮아요, 지금 배워 봐요!', `${q.word.word}의 뜻과 쓰임을 알려 줄게요.`] }
+      : { good: false, text: ['아쉽지만 모르는 단어였어요', `괜찮아요! ${q.word.word}를 지금 배워 봐요.`] }
   }
   const w = q.type === 'match' ? null : q.type === 'sentence' ? q.key : q.word
   const short = w ? w.meaning.split(', ').slice(0, 2).join(', ') : ''
@@ -124,7 +132,7 @@ function FeedbackZone({ fb }) {
  * 아래 왼쪽 자리 — 채점 전: 모르겠어요·힌트 / 채점 뒤: 버튼이 내려가고 토끼가 아래에서 올라온다.
  * 토끼는 버튼 줄 아래쪽을 기준으로 잘려서(overflow-hidden) 땅에서 솟는 것처럼 보인다.
  */
-function LeftSlot({ fb, onUnknown, onHint, buttons = true, noHint = false }) {
+function LeftSlot({ fb, onUnknown, onHint, buttons = true, noHint = false, hintLeft }) {
   return (
     <div className="relative shrink-0" style={{ width: u(118), height: u(54) }}>
       <AnimatePresence initial={false}>
@@ -132,7 +140,7 @@ function LeftSlot({ fb, onUnknown, onHint, buttons = true, noHint = false }) {
           <motion.div key="btns" className="absolute inset-0 flex" style={{ gap: u(10) }}
             initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 30, transition: { duration: 0.14 } }}>
             <SquareBtn label="모르겠어요" icon={icUnknown} onPress={onUnknown} />
-            {!noHint && <SquareBtn label="힌트" icon={icHint} onPress={onHint} />}
+            {!noHint && <SquareBtn label="힌트" icon={icHint} onPress={onHint} badge={hintLeft} />}
           </motion.div>
         )}
       </AnimatePresence>
@@ -152,11 +160,70 @@ function LeftSlot({ fb, onUnknown, onHint, buttons = true, noHint = false }) {
 }
 
 /** 아래 왼쪽 작은 버튼(모르겠어요·힌트) */
-function SquareBtn({ label, icon, onPress }) {
+function SquareBtn({ label, icon, onPress, badge }) {
   return (
-    <Slab label={label} face="#FFFDF8" edge="#D6C2A4" base="#E6D5BA" depth={4} radius={16} onPress={onPress} style={{ width: u(54), height: u(54) }}>
-      <span className="flex h-full items-center justify-center"><Img src={icon} w={30} /></span>
-    </Slab>
+    <span className="relative block">
+      <Slab label={label} face="#FFFDF8" edge="#D6C2A4" base="#E6D5BA" depth={4} radius={16} onPress={onPress} style={{ width: u(54), height: u(54) }}>
+        <span className="flex h-full items-center justify-center"><Img src={icon} w={30} /></span>
+      </Slab>
+      {badge != null && (
+        <span className="font-hv pointer-events-none absolute flex items-center justify-center" style={{ right: u(-5), top: u(-6), minWidth: u(20), height: u(20), padding: `0 ${u(5)}`, borderRadius: u(10), background: badge > 0 ? '#F29A4A' : '#C9B9A6', border: `${u(1.6)} solid #fff`, fontSize: u(11.5), color: '#fff' }}>{badge}</span>
+      )}
+    </span>
+  )
+}
+
+/** 힌트를 다 썼을 때 — 힌트 돋보기 사기(보석 2개) */
+function HintBuySheet({ close, gems, onBuy }) {
+  const [busy, setBusy] = useState(false)
+  return (
+    <SheetFrame title="힌트를 다 썼어요" close={close}
+      footer={(
+        <div className="flex justify-center" style={{ gap: u(10) }}>
+          <Slab label="닫기" face="#FFFDF8" edge="#D6C2A4" base="#E6D5BA" depth={5} radius={16} onPress={close} style={{ width: u(120), height: u(52) }}>
+            <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: '#7A6253' }}>닫기</span>
+          </Slab>
+          <Slab label="보석 2개로 사기" face="#FD9F76" edge="#D17552" base="#E98660" depth={5} radius={16}
+            onPress={async () => { if (busy) return; setBusy(true); try { await onBuy() } finally { setBusy(false) } }} style={{ width: u(190), height: u(52) }}>
+            <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...outlined('#C9663F', 4) }}>보석 2개로 사기</span>
+          </Slab>
+        </div>
+      )}>
+      <div className="flex flex-col items-center text-center" style={{ padding: `${u(4)} 0 ${u(6)}` }}>
+        <Img src={icHint} w={78} />
+        <p className="hv-body break-keep" style={{ marginTop: u(10), fontSize: u(14.5), lineHeight: 1.55, color: SUB }}>
+          오늘 무료 힌트 3번을 다 썼어요.<br />힌트 돋보기 1개로 힌트를 한 번 더 볼 수 있어요.
+        </p>
+        {gems != null && <p className="hv-body" style={{ marginTop: u(6), fontSize: u(13), color: '#A08672' }}>내 보석 {gems}개</p>}
+      </div>
+    </SheetFrame>
+  )
+}
+
+/** 20콤보 이상에서 틀렸을 때 — 콤보 방패로 지키기(없으면 보석 10개로 사서 바로 쓰기) · 그냥 끊기 */
+const COMBO_SAVE_MIN = 20
+const COMBO_SHIELD_PRICE = 10
+function ComboSaveSheet({ n, owned, onSave, onGiveUp }) {
+  const [busy, setBusy] = useState(false)
+  const has = owned > 0
+  const label = has ? `콤보 방패 쓰기 (${owned})` : `보석 ${COMBO_SHIELD_PRICE}개로 지키기`
+  const run = (fn) => async () => { if (busy) return; setBusy(true); try { await fn() } finally { setBusy(false) } }
+  return (
+    <SheetFrame title={`${n} 콤보가 끊기려 해요!`} close={run(onGiveUp)}
+      footer={(
+        <div className="flex justify-center" style={{ gap: u(10) }}>
+          <Slab label="그냥 끊기" face="#FFFDF8" edge="#D6C2A4" base="#E6D5BA" depth={5} radius={16} onPress={run(onGiveUp)} style={{ width: u(120), height: u(52) }}>
+            <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: '#7A6253' }}>그냥 끊기</span>
+          </Slab>
+          <Slab label={label} face="#FD9F76" edge="#D17552" base="#E98660" depth={5} radius={16} onPress={run(onSave)} style={{ width: u(190), height: u(52) }}>
+            <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...outlined('#C9663F', 4) }}>{label}</span>
+          </Slab>
+        </div>
+      )}>
+      <div className="flex justify-center" style={{ padding: `${u(6)} 0 ${u(10)}` }}>
+        <Img src={icComboShield} w={96} />
+      </div>
+    </SheetFrame>
   )
 }
 
@@ -214,9 +281,11 @@ function MoreRow({ label, sub, onPress, danger }) {
   )
 }
 
-function MoreSheet({ close, onReport, onLeave }) {
+function MoreSheet({ close, onReport, onLeave, onQuiz }) {
   return (
     <SheetFrame title="더보기" close={close}>
+      <FeelToggles style={{ margin: `${u(2)} 0 ${u(14)}` }} />
+      <MoreRow label="문제 유형" sub="문제 방향 · 듣기 문제 · 자동 읽기 — 지금 문제부터 바로 바뀌어요" onPress={() => { close(); onQuiz() }} />
       <MoreRow label="이 문제 신고하기" sub="뜻이나 보기가 이상하면 알려 주세요" onPress={() => { close(); onReport() }} />
       <MoreRow label="학습 그만하기" danger onPress={() => { close(); onLeave() }} />
     </SheetFrame>
@@ -224,15 +293,17 @@ function MoreSheet({ close, onReport, onLeave }) {
 }
 
 /** 학습 준비 중 · 풀 단어 없음 · 오류 */
-function Waiting({ phase, mode, reason, onHome, onRetry, onMore }) {
+function Waiting({ phase, mode, reason, onHome, onRetry, onMore, onShop }) {
   const isNew = mode === 'new'
   const T = {
-    loading: { title: isNew ? '새 단어를 고르는 중' : '오늘 볼 단어를 고르는 중', sub: '잠깐만 기다려 주세요', art: heyCheer },
+    loading: { title: isNew ? '새 단어를 고르는 중' : mode === 'sentence' ? '예문을 고르는 중' : '오늘 볼 단어를 고르는 중', sub: '잠깐만 기다려 주세요', art: heyCheer },
     empty: reason === 'daily_limit_or_no_words'
       ? { title: '오늘 새 단어는 다 배웠어요', sub: '내일 또 새 단어를 준비해 둘게요.\n단어장에 단어를 더 담아도 좋아요.', art: heyCheer }
       : isNew
-        ? { title: '배울 새 단어가 없어요', sub: '상점에서 단어장을 고르거나\n사전에서 단어를 담아 보세요.', art: heyComfort }
-        : { title: '지금 복습할 단어가 없어요', sub: '신규 단어 학습으로\n새 단어부터 배워 볼까요?', art: heyComfort },
+        ? { title: '배울 새 단어를 다 배웠어요', sub: '단어장의 단어를 모두 배웠어요!\n상점에서 새 단어장을 골라 볼까요?', art: heyCheer }
+        : reason === 'no_sentence'
+          ? { title: '예문이 있는 단어가 없어요', sub: '단어 학습을 조금 더 한 뒤\n실전 예문에 도전해 봐요.', art: heyComfort }
+          : { title: '지금 복습할 단어가 없어요', sub: '신규 단어 학습으로\n새 단어부터 배워 볼까요?', art: heyComfort },
     error: { title: '학습을 불러오지 못했어요', sub: reason || '잠시 뒤 다시 시도해 주세요.', art: heyComfort },
   }[phase]
   return (
@@ -253,6 +324,11 @@ function Waiting({ phase, mode, reason, onHome, onRetry, onMore }) {
           {phase === 'empty' && reason === 'daily_limit_or_no_words' && (
             <Slab label="더 배울래요" face="#7FD3C2" edge="#4FA896" base="#63BBA9" depth={5} radius={16} onPress={onMore} style={{ width: u(150), height: u(52) }}>
               <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...outlined('#3E9483', 4) }}>더 배울래요</span>
+            </Slab>
+          )}
+          {phase === 'empty' && isNew && reason !== 'daily_limit_or_no_words' && (
+            <Slab label="상점 가기" face="#FD9F76" edge="#D17552" base="#E98660" depth={5} radius={16} onPress={onShop} style={{ width: u(150), height: u(52) }}>
+              <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...outlined('#C9663F', 4) }}>상점 가기</span>
             </Slab>
           )}
           {phase === 'error' && (
@@ -316,19 +392,62 @@ function PickWords({ data, onStart, onClose }) {
 }
 
 /** 진행 표시 — 단어 학습: 문제 번호 / 신규: 단어 번호 / 복습 중: '복습' */
-function progressOf(queue, pos, mode) {
-  const item = queue[pos]
-  if (item?.role === 'retry' || item?.g === 'retry') return { tag: '복습' }
-  if (mode === 'new') {
-    let n = 1
-    for (let i = pos; i >= 0; i--) if (queue[i]?.g === 'know') { n = queue[i].data.n; break }
-    return { tag: '단어', cur: n, total: queue.find((x) => x.g === 'know')?.data.total || 5 }
-  }
-  const qs = queue.filter((x) => x.kind === 'q' && x.role !== 'retry')
-  const done = queue.slice(0, pos + 1).filter((x) => x.kind === 'q' && x.role !== 'retry').length
-  // 실전 예문 2문제는 나중에 끼워지지만 처음부터 전체 수에 넣어 둔다(숫자가 갑자기 늘지 않게)
-  const total = qs.length + (queue.some((x) => x.role === 'sentence') ? 0 : 2)
-  return { cur: Math.max(1, done), total }
+/**
+ * 문제가 남은 높이보다 크면 통째로 줄여(transform scale) 한 화면에 다 들어오게 한다 — 스크롤 없이.
+ * 줄이는 비율은 슬라이드마다 처음 한 번 정하고, 내용이 커지면(조각을 놓아도 높이는 고정이라 드묾) 다시 잰다.
+ */
+function FitBox({ children }) {
+  const outer = useRef(null)
+  const inner = useRef(null)
+  const [k, setK] = useState(1)
+  const [h, setH] = useState(null)
+  useLayoutEffect(() => {
+    const o = outer.current
+    const i = inner.current
+    if (!o || !i) return undefined
+    const fit = () => {
+      const area = o.closest('[data-fit-area]')
+      if (!area) return
+      // 남은 높이 = 영역 높이 - 이 상자 위쪽까지 - 슬라이드 아래 여백(화면 크기에 따라 u 로 커지므로 실제 값을 읽는다)
+      const top = o.getBoundingClientRect().top - area.getBoundingClientRect().top + area.scrollTop
+      const padB = parseFloat(getComputedStyle(o.parentElement).paddingBottom) || 0
+      const avail = area.clientHeight - top - padB - 2
+      const need = i.offsetHeight
+      const nk = need > avail && avail > 0 ? Math.max(0.5, avail / need) : 1
+      setK(nk)
+      setH(need * nk)
+    }
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(i)
+    const area = o.closest('[data-fit-area]')
+    if (area) ro.observe(area)
+    return () => ro.disconnect()
+  }, [])
+  return (
+    <div ref={outer} className="relative w-full" style={{ height: h ?? 'auto' }}>
+      <div ref={inner} className="w-full" style={{ transform: k < 1 ? `scale(${k})` : 'none', transformOrigin: 'top center' }}>{children}</div>
+    </div>
+  )
+}
+
+/** 이 문제를 맞히면 진행 숫자(n)가 오르는지 — 단어마다 한 번. 신규 학습은 '알고 있음' 또는 익히기 마지막 문제·복습에서 */
+const counts = (it) => it?.kind === 'q' && (it.role === 'main' || it.role === 'retry' || it.role === 'pretest' || (it.role === 'learn' && it.last))
+
+/** 맞힌 보기에서 진행 숫자로 날아가는 빛 — 도착하면 숫자가 오른다 */
+function FlyOrb({ from, to, onArrive }) {
+  useEffect(() => { const t = setTimeout(onArrive, 520); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const mid = { x: (from.x + to.x) / 2 + (from.x < to.x ? -40 : 40), y: Math.min(from.y, to.y) + (from.y - to.y) * 0.35 }
+  return (
+    <motion.span aria-hidden className="pointer-events-none fixed z-[60]" style={{ left: 0, top: 0, width: 0, height: 0 }}
+      initial={{ x: from.x, y: from.y }} animate={{ x: [from.x, mid.x, to.x], y: [from.y, mid.y, to.y] }} transition={{ duration: 0.52, times: [0, 0.45, 1], ease: 'easeIn' }}>
+      <motion.span className="absolute rounded-full" style={{ left: -11, top: -11, width: 22, height: 22, background: 'radial-gradient(circle, #FFFBE0 0%, #FFE071 45%, rgba(255,200,60,0) 72%)', boxShadow: '0 0 14px 6px rgba(255,214,80,.55)' }}
+        initial={{ scale: 0.4 }} animate={{ scale: [0.4, 1.35, 0.8] }} transition={{ duration: 0.52 }} />
+      <svg viewBox="0 0 20 20" className="absolute" style={{ left: -7, top: -7, width: 14, height: 14 }}>
+        <path d="M10 0 C11 7 13 9 20 10 C13 11 11 13 10 20 C9 13 7 11 0 10 C7 9 9 7 10 0 Z" fill="#fff" />
+      </svg>
+    </motion.span>
+  )
 }
 
 /**
@@ -342,7 +461,7 @@ export default function LearnScreen() {
   const location = useLocation()
   const [params] = useSearchParams()
   const ov = useOverlay()
-  const mode = params.get('mode') === 'plant' ? 'new' : 'review'
+  const mode = params.get('mode') === 'plant' ? 'new' : params.get('mode') === 'sentence' ? 'sentence' : 'review'
   const me = useMe()
   const recall = !!me.data?.lab?.recall_first
 
@@ -350,13 +469,12 @@ export default function LearnScreen() {
   const sidRef = useRef(null)
   const optsRef = useRef({}) // 학습 설정 — 문제 방향·듣기 문제·자동 읽기
   const build = (words) => {
-    const dir = mode === 'new' ? newDirector(words, optsRef.current) : reviewDirector(words, optsRef.current)
+    const dir = mode === 'new' ? newDirector(words, optsRef.current) : mode === 'sentence' ? sentenceDirector(words, optsRef.current) : reviewDirector(words, optsRef.current)
     dirRef.current = dir
     const want = params.get('q')
     let items = dir.initial()
     let at = 0
-    if (mode === 'review' && want === 'sentence') items = dir.end()
-    else if (want) at = Math.max(0, items.findIndex((x) => x.q?.type === want))
+    if (want) at = Math.max(0, items.findIndex((x) => x.q?.type === want))
     return { queue: items, pos: at }
   }
   const [{ queue, pos }, setSlides] = useState({ queue: [], pos: 0 })
@@ -364,23 +482,50 @@ export default function LearnScreen() {
   const [result, setResult] = useState(null)
   const [answers, setAnswers] = useState([]) // 문제별 채점 결과(결과 화면용)
   const hintUsed = useRef(false) // 이 문제에서 힌트를 썼는지(결과 화면 '힌트 도움' 표시용)
-  const [streak, setStreak] = useState(0) // 연속 정답 — 3부터 콤보 단어, 5·10·15 는 안내 슬라이드
+  const [run, setRun] = useState(0) // 이번 학습의 연속 정답 — Nice!·Awesome! 피드백
+  const [streak, setStreak] = useState(0) // 전역 연속 정답(서버 user_combo) — 3부터 콤보 단어, 5·10·20… 안내 슬라이드
   const [phase, setPhase] = useState('loading') // loading | empty | error | play | done
   const [empty, setEmpty] = useState(null)
   const [reward, setReward] = useState(null) // 완료 응답(보석·업적)
+  const [farm, setFarm] = useState(null) // 오늘 첫 학습이면 { before, after, days } — 결과 사이 물 주기 장면
+  const homeBefore = useRef(null)
   const startAt0 = useRef(Date.now())
   const qAt = useRef(Date.now()) // 이 문제를 연 시각(풀이 시간 기록)
   const chainOk = useRef({}) // 신규 단어 익히기 줄 — 단어별로 모두 맞혔는지
   const [seconds, setSeconds] = useState(0)
   const qref = useRef(null)
+  // 진행 n / m — m: 이번 학습 단어 수, n: 맞힌 단어 수(맞힐 때 보기에서 빛이 날아와 오른다)
+  const [doneN, setDoneN] = useState(0)
+  const doneIds = useRef(new Set()) // 날아가는 중인 것까지 포함 — 같은 단어를 두 번 세지 않는다
+  const [orbs, setOrbs] = useState([])
+  const [bump, setBump] = useState(0)
+  const countRef = useRef(null)
+  const slideRef = useRef(null)
+  const flyFrom = (el, w) => {
+    if (doneIds.current.has(w.id)) return
+    doneIds.current.add(w.id)
+    const t = countRef.current?.getBoundingClientRect()
+    const f = el?.getBoundingClientRect()
+    if (!t || !f) { setDoneN((x) => x + 1); return }
+    const id = `${w.id}-${Date.now()}`
+    setOrbs((o) => [...o, { id, from: { x: f.left + f.width / 2, y: f.top + f.height / 2 }, to: { x: t.left + t.width / 2, y: t.top + t.height / 2 } }])
+  }
+  const arrive = (id) => { setOrbs((o) => o.filter((x) => x.id !== id)); setDoneN((x) => x + 1); setBump((b) => b + 1); feel.orbArrive() }
 
   // 세션 시작 — 서버가 단어 묶음을 주고, 문제는 여기서 만든다. 더미 모드는 더미 단어.
   const [cands, setCands] = useState(null)
+  const [items, setItems] = useState(null) // 학습 아이템 — { combo, hint, free_hint, gems }
+  const itemsRef = useRef(null)
+  itemsRef.current = items
+  const focusUsed = useRef(false)
+  const comboHit = useRef(0) // 이번 채점으로 넘어선 콤보 축하 기준(5·10·20…) — 다음 슬라이드 앞에 안내
+  const firstIdRef = useRef(null)
   const start = useCallback(async (force = false, ids = null) => {
-    setPhase('loading'); setReward(null); setAnswers([]); setStreak(0); setResult(null); setReady(false)
-    hintUsed.current = false; chainOk.current = {}
+    setPhase('loading'); setReward(null); setAnswers([]); setStreak(0); setRun(0); setResult(null); setReady(false); setDoneN(0); setOrbs([]); doneIds.current = new Set()
+    hintUsed.current = false; chainOk.current = {}; firstIdRef.current = null
     try {
       try { optsRef.current = (await getSettings())?.study || {} } catch { optsRef.current = {} }
+      if (import.meta.env.DEV && params.get('listen') === 'all') optsRef.current._listenAll = true // 확인용: 모든 문제를 듣기로
       // 설정 '매번 직접 고르기' — 먼저 고르는 화면
       if (mode === 'new' && !ids && optsRef.current.new_order === 'pick') {
         const c = await getNewCandidates()
@@ -390,13 +535,31 @@ export default function LearnScreen() {
       let words
       if (MOCK_ON) { words = mode === 'new' ? DUMMY_NEW : DUMMY_REVIEW; sidRef.current = null }
       else {
-        const res = await startStudy(mode === 'new' ? 'plant' : 'review', { force: force === true, ids })
+        // 통계에서 들어온 '취약 단어 복습하기'(focus=weak)·'이 단어 복습하기'(ids) 는 그 단어만
+        // 처음 한 번만 — 결과의 '다음 학습'은 평소 단어 학습으로
+        const first = !focusUsed.current
+        focusUsed.current = true
+        const focus = first && mode === 'review' && !ids ? location.state?.focus : null
+        const fIds = first && mode === 'review' && !ids ? location.state?.ids : null
+        const res = await startStudy(mode === 'new' ? 'plant' : 'review', { force: force === true, ids: ids || fIds, focus })
         sidRef.current = res?.session_id || null
         words = res?.words || []
+        // 오늘 신규 학습 개수를 채웠어도 막지 않고 이어서 배운다(데일리 챌린지에 10/5 처럼 넘쳐 보임).
+        // 배울 단어가 정말 없을 때만 빈 화면 → 상점으로
+        if (!words.length && mode === 'new' && res?.empty_reason === 'daily_limit_or_no_words' && force !== true) {
+          const more = await startStudy('plant', { force: true })
+          sidRef.current = more?.session_id || null
+          words = more?.words || []
+          if (!words.length) { setEmpty('no_words'); setPhase('empty'); return }
+        }
         if (!words.length) { setEmpty(res?.empty_reason || 'no_words'); setPhase('empty'); return }
       }
+      if (mode === 'sentence' && !words.some(canSentence)) { setEmpty('no_sentence'); setPhase('empty'); return }
+      getItems().then((it) => { setItems(it); if (mode !== 'new') setStreak(it?.streak?.status === 'AT_RISK' ? 0 : it?.streak?.current || 0) }).catch(() => {})
       setSlides(build(words))
       startAt0.current = Date.now(); qAt.current = Date.now()
+      setFarm(null); homeBefore.current = null
+      getHome().then((h) => { homeBefore.current = h?.streak || null }).catch(() => {})
       setPhase('play')
     } catch (e) {
       setEmpty(e?.message || '')
@@ -433,9 +596,27 @@ export default function LearnScreen() {
   const finish = async () => {
     setSeconds(Math.round((Date.now() - startAt0.current) / 1000))
     setPhase('done')
+    let r = null
     if (sidRef.current) {
-      try { setReward(await completeStudy(sidRef.current)) } catch { /* 결과 화면은 그대로 보여 준다 */ }
+      try { r = await completeStudy(sidRef.current); setReward(r) } catch { /* 결과 화면은 그대로 보여 준다 */ }
+    } else if (MOCK_ON) setReward({ gem: { before: 180, after: 185 }, achievements: [{ name: '노력왕', level: 2 }] }) // 더미: 보석·업적 장면 확인용
+    // 연속 학습 — 이번 학습으로 오늘 연속 기록을 채웠으면 농장에 물 주기(더미 모드는 늘 보여 준다).
+    // 서버 결과(streak.qualified_now)를 먼저 믿고, 없으면 시작 때 받아 둔 홈 상태(studied_today)로 판단한다.
+    const b = homeBefore.current
+    const qualified = MOCK_ON || r?.streak?.qualified_now || (r?.streak == null && b && !b.studied_today)
+    if (qualified) {
+      let after = null
+      try { after = MOCK_ON ? null : (await getHome())?.streak } catch { /* 아래 추정값 */ }
+      const bf = b?.farm || (after?.farm ? { ...after.farm, stage: Math.max(0, after.farm.stage - 1), days: after.farm.days.map((d, i) => (i === after.farm.today_idx ? { ...d, state: 'today' } : d)) } : null)
+      if (bf) {
+        const ti = bf.today_idx
+        const est = { ...bf, stage: Math.min(7, bf.stage + 1), days: bf.days.map((d, i) => (i === ti ? { ...d, state: 'studied' } : d)) }
+        const af = after?.farm && after.farm.stage > bf.stage ? after.farm : est
+        const days = r?.streak?.days ?? after?.days ?? ((b?.days ?? 0) + 1)
+        setFarm({ before: bf, after: af, days, prevDays: b?.days ?? Math.max(0, days - 1) })
+      }
     }
+    invalidateQuery(['v2', 'home'])
   }
 
   const leave = useCallback(() => {
@@ -444,7 +625,35 @@ export default function LearnScreen() {
   }, [location.state, navigate])
 
   const askLeave = () => ov.openSheet(({ close }) => <ConfirmLeave close={close} onLeave={() => { close(); setTimeout(leave, 0) }} />, { title: '학습 그만하기', bare: true })
-  const openMore = () => ov.openSheet(({ close }) => <MoreSheet close={close} onReport={() => ov.toast('신고를 보냈어요. 고마워요!')} onLeave={askLeave} />, { title: '더보기', bare: true })
+  // 문제 유형 바꾸기 — 설정을 고치고, 채점 전이면 지금 문제부터 / 채점 뒤면 다음 문제부터 새 방향으로
+  const changeQuiz = (patch) => {
+    if (!patch) return
+    Object.assign(optsRef.current, patch)
+    if (!('quiz_dir' in patch) && !('quiz_listen' in patch)) { setSlides((x) => ({ ...x })); return }
+    setSlides(({ queue: qs, pos: p }) => ({ queue: rebuildFrom(qs, result ? p + 1 : p, dirRef.current.words, optsRef.current), pos: p }))
+    if (!result) { setReady(false); hintUsed.current = false }
+  }
+  const openQuiz = () => ov.openSheet(({ close }) => <QuizSheet close={close} onChange={changeQuiz} />, { title: '문제 유형', bare: true })
+  const openMore = () => ov.openSheet(({ close }) => <MoreSheet close={close} onReport={() => ov.toast('신고를 보냈어요. 고마워요!')} onLeave={askLeave} onQuiz={openQuiz} />, { title: '더보기', bare: true })
+
+  const openComboSave = (n) => ov.openSheet(({ close }) => (
+    <ComboSaveSheet n={n} owned={itemsRef.current?.combo || 0}
+      onSave={async () => {
+        try {
+          if (MOCK_ON) { setStreak(n); close(); ov.toast(`${n} 콤보를 지켰어요!`); return }
+          if (!(itemsRef.current?.combo > 0)) await buyShop({ kind: 'item', id: 'combo', qty: 1 })
+          // 방금 틀린 기록이 서버에 닿은 뒤 되살린다(AT_RISK 가 된 다음)
+          let it
+          for (let i = 0; i < 3; i += 1) {
+            try { it = await spendItem('combo'); break } catch (e) { if (i === 2) throw e; await new Promise((res) => setTimeout(res, 400)) }
+          }
+          setItems(it)
+          setStreak(it?.streak?.current ?? n)
+          close(); feel.shield(); ov.toast(`콤보 방패가 ${n} 콤보를 지켰어요!`)
+        } catch { ov.toast('보석이 부족해요') }
+      }}
+      onGiveUp={async () => { close(); if (!MOCK_ON) forfeitCombo().then(setItems).catch(() => {}) }} />
+  ), { title: '콤보 지키기', bare: true })
 
   // 채점 확정 — 소리·진동·콤보·기록을 한곳에서. '아는지 확인'은 기록·콤보에 넣지 않는다.
   const settle = (r) => {
@@ -452,27 +661,77 @@ export default function LearnScreen() {
     const ok = r.kind === 'correct'
     if (q.type !== 'match') { if (ok) feel.correct(); else feel.wrong() }
     if (!q.pretest) {
-      const nextStreak = ok ? streak + 1 : 0
-      setStreak(nextStreak)
-      if (ok && comboOf(nextStreak)) setTimeout(() => feel.combo(nextStreak), 120)
+      // 전역 콤보 — 단어 학습·실전 예문의 첫 풀이(main)만 쌓인다(서버 user_combo 와 같은 규칙).
+      // 신규 단어 학습은 콤보와 무관. 카드 맞추기는 단어마다(맞으면 +1, 틀리면 0).
+      const list = r.items?.length ? r.items : [{ ok }]
+      if (mode !== 'new') {
+        // 이번 학습의 연속 정답(Nice!·Awesome! — 단어 10개 기준 3~10). 나중에 경험치 가중치에 쓴다.
+        let k = run
+        list.forEach((x) => { k = x.ok ? k + 1 : 0 })
+        setRun(k)
+        if (ok && comboOf(k) && k <= 10) setTimeout(() => feel.combo(k, comboOf(k).t.replace('!', '').toLowerCase()), 120)
+      }
+      // 언어별 전역 콤보 — 단어 학습·실전 예문의 첫 풀이(main)만(서버 v2 combo 와 같은 규칙).
+      // 화면에는 안내 슬라이드(5, 그다음 10마다)와 20 이상에서 끊길 때 지키기 시트로만 드러난다.
+      if (mode !== 'new' && item.role === 'main') {
+        const prev = streak
+        let n = prev
+        list.forEach((x) => { n = x.ok ? n + 1 : 0 })
+        setStreak(n)
+        let hit = 0
+        for (let m = prev + 1; m <= n; m += 1) if (m === 5 || m % 10 === 0) hit = m
+        comboHit.current = hit
+        if (n < prev && prev >= COMBO_SAVE_MIN) setTimeout(() => openComboSave(prev), 650)
+      }
       setAnswers((a) => [...a, { ...r, hint: hintUsed.current, role: item.role }])
     }
     report(r)
     setResult(r)
+    // 맞힌 단어 → 진행 숫자로. 카드 맞추기는 짝을 맞힐 때마다 따로 날린다(onPairOk)
+    if (q.type !== 'match' && counts(item)) {
+      const ok1 = (r.items || []).filter((x) => x.ok)
+      if (ok1.length) {
+        setTimeout(() => {
+          const root = slideRef.current
+          const el = root?.querySelector('[data-fly="opt"]') || root?.querySelector('[data-fly="card"]') || root
+          ok1.forEach((x) => flyFrom(el, x.w))
+        }, 140)
+      }
+    }
   }
+  const onPairOk = (w, k) => { if (counts(item)) flyFrom(slideRef.current?.querySelector(`[data-match-w="${k}"]`), w) }
   const grade = () => settle(qref.current?.grade())
   const unknown = () => { if (!graded) settle(qref.current?.unknown() || { kind: 'unknown' }) }
+  // 힌트 — 하루 무료 3번, 그 뒤로는 힌트 돋보기 1개씩. 다 쓰면 사는 시트
+  const hintLeft = items ? (items.free_hint || 0) + (items.hint || 0) : null
+  const openHintBuy = () => ov.openSheet(({ close }) => (
+    <HintBuySheet close={close} gems={itemsRef.current?.gems}
+      onBuy={async () => {
+        try {
+          await buyShop({ kind: 'item', id: 'hint', qty: 1 })
+          setItems(await getItems())
+          close(); feel.purchase(); ov.toast('힌트 돋보기를 샀어요!')
+        } catch { feel.denied(); ov.toast('보석이 부족해요') }
+      }} />
+  ), { title: '힌트', bare: true })
   const hint = () => {
     if (graded) return
+    if (hintLeft != null && hintLeft <= 0) { openHintBuy(); return }
     const msg = qref.current?.hint()
-    if (msg) hintUsed.current = true
+    if (msg) {
+      feel.hint()
+      hintUsed.current = true
+      setItems((x) => (x ? (x.free_hint > 0 ? { ...x, free_hint: x.free_hint - 1 } : { ...x, hint: Math.max(0, x.hint - 1) }) : x))
+      spendItem('hint').then(setItems).catch(() => {})
+    }
     ov.toast(msg || '이 문제에서는 힌트를 더 쓸 수 없어요')
   }
   // 다음 — 연출가가 끼워 넣을 슬라이드(안내·정보·복습)를 받아 줄을 늘린 뒤 한 장 넘긴다
   const next = () => {
     const dir = dirRef.current
     let list = queue
-    const ins = item.kind === 'q' && result ? dir.after(item, result, streak) : []
+    const ins = item.kind === 'q' && result ? dir.after(item, result, comboHit.current) : []
+    comboHit.current = 0
     if (ins.length) list = [...list.slice(0, pos + 1), ...ins, ...list.slice(pos + 1)]
     if (pos + 1 >= list.length) {
       const tail = dir.end()
@@ -509,16 +768,45 @@ export default function LearnScreen() {
   const mainOn = !isQ || graded || ready
   const mainPress = !isQ || graded ? next : grade
 
+  // 키보드(웹) — Enter·Space: 채점/다음 · 숫자: 보기·짝·조각 고르기 · Backspace: 놓은 조각 되돌리기 · Esc: 카드 고르기 취소
+  const keyRef = useRef(null)
+  keyRef.current = (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return
+    if ((document.documentElement.dataset.hvOverlay || '0') !== '0') return
+    const tag = e.target?.tagName
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      if (!e.repeat && mainOn) { feel.tap(); mainPress() }
+      return
+    }
+    if (!isQ || graded) return
+    if (/^[1-9]$/.test(e.key) || e.key === 'Escape' || (e.key === 'Backspace' && q.type === 'sentence')) {
+      e.preventDefault()
+      qref.current?.key?.(e.key)
+    }
+  }
+  useEffect(() => {
+    if (phase !== 'play') return undefined
+    const h = (e) => keyRef.current?.(e)
+    window.addEventListener('keydown', h)
+    return () => window.removeEventListener('keydown', h)
+  }, [phase])
+
   const common = { ref: qref, q, graded, result, onReady: setReady, onSpeak: speak, autoSpeak }
   // 개발 확인용 — 자동 풀이 스크립트가 지금 문제를 읽는다(빌드에는 들어가지 않음)
   if (import.meta.env.DEV && typeof window !== 'undefined') window.__hvLearn = { item, q, graded, phase }
-  const prog = progressOf(queue, pos, mode)
+  const totalWords = dirRef.current?.words?.length || 0
 
   useEffect(() => { window.scrollTo(0, 0) }, [phase])
+  // 세션의 첫 슬라이드만 아래에서 살짝 커지며 등장(그 뒤는 옆으로 넘김)
+  if (phase === 'play' && item && firstIdRef.current == null) firstIdRef.current = item.id
+  const firstSlide = !!item && item.id === firstIdRef.current
 
   if (phase === 'pick') return <PickWords data={cands} onStart={(ids) => start(false, ids)} onClose={leave} />
   if (phase === 'loading' || phase === 'empty' || phase === 'error') {
-    return <Waiting phase={phase} mode={mode} reason={empty} onHome={leave} onRetry={() => start(false)} onMore={() => start(true)} />
+    return <Waiting phase={phase} mode={mode} reason={empty} onHome={leave} onRetry={() => start(false)} onMore={() => start(true)}
+      onShop={() => navigate('/v2?open=shop', { replace: true })} />
   }
 
   return (
@@ -527,49 +815,50 @@ export default function LearnScreen() {
 
       {/* 위 고정 — 닫기 · 진행 · 더보기 */}
       <div className="relative mx-auto w-full shrink-0" style={{ maxWidth: u(560), padding: `calc(env(safe-area-inset-top) + ${u(52)}) ${u(23)} 0` }}>
-        <div className="relative flex items-center justify-between">
+        <motion.div className="relative flex items-center justify-between" initial={{ opacity: 0, y: -14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: 'easeOut' }}>
           <RoundBtn label="닫기" size={36} onPress={askLeave}><IcClose /></RoundBtn>
-          <div className="flex items-center" style={{ height: u(32), padding: `0 ${u(14)}`, gap: u(4), borderRadius: u(16), background: prog.tag === '복습' ? '#DDF0F1' : '#F3E6D2', border: `${u(1.5)} solid ${prog.tag === '복습' ? '#A9D6D9' : '#E6D5BC'}` }}>
-            {prog.tag && <span className="hv-body" style={{ fontSize: u(14), color: prog.tag === '복습' ? '#2F7F84' : SUB, fontWeight: 700 }}>{prog.tag}</span>}
-            {prog.cur != null && (
-              <>
-                <span style={{ fontSize: u(16), color: INK }}>{prog.tag ? prog.cur : String(prog.cur).padStart(2, '0')}</span>
-                <span className="hv-body" style={{ fontSize: u(14), color: SUB }}>/ {prog.total}</span>
-              </>
-            )}
+          <div className="relative flex items-center" style={{ height: u(32), padding: `0 ${u(14)}`, gap: u(4), borderRadius: u(16), background: '#F3E6D2', border: `${u(1.5)} solid #E6D5BC` }}>
+            {graded && result?.kind === 'correct' && mode !== 'new' && <ComboWord n={run} />}
+            <motion.span ref={countRef} key={bump} style={{ display: 'inline-block', fontSize: u(16), color: INK }}
+              initial={bump ? { scale: 1.6, color: '#F08A00' } : false} animate={{ scale: 1, color: INK }} transition={{ type: 'spring', damping: 10, stiffness: 400 }}>
+              {String(doneN).padStart(2, '0')}
+            </motion.span>
+            <span className="hv-body" style={{ fontSize: u(14), color: SUB }}>/ {String(totalWords).padStart(2, '0')}</span>
           </div>
           <RoundBtn label="더보기" size={36} onPress={openMore}><IcMore /></RoundBtn>
-        </div>
+        </motion.div>
       </div>
 
       {/* 슬라이드 */}
-      <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={item.id} className="mx-auto flex w-full flex-1 flex-col" style={{ width: u(343), padding: `${u(22)} 0 ${u(8)}` }}
-            initial={{ opacity: 0, x: 28 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -28 }} transition={{ duration: 0.2 }}>
+      <div data-fit-area className="relative flex min-h-0 flex-1 flex-col overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
+        <AnimatePresence mode="wait">
+          <motion.div ref={slideRef} key={item.id} className="mx-auto flex w-full flex-1 flex-col" style={{ width: u(343), padding: `${u(30)} 0 ${u(8)}`, transformOrigin: '50% 30%' }}
+            initial={firstSlide ? { opacity: 0, y: 70, scale: 0.84 } : { opacity: 0, x: 28 }}
+            animate={{ opacity: 1, x: 0, y: 0, scale: 1 }} exit={{ opacity: 0, x: -28, transition: { duration: 0.2 } }}
+            transition={firstSlide ? { type: 'spring', damping: 13, stiffness: 150, delay: 0.3, opacity: { duration: 0.3, delay: 0.3 } } : { duration: 0.2 }}>
             {item.kind === 'guide' && <GuideSlide g={item.g} data={item.data} />}
             {item.kind === 'info' && <InfoSlide w={item.w} onSpeak={speak} />}
-            {isQ && q.type === 'mc' && <McQuestion key={item.id} {...common} recall={recall && !q.pretest} />}
-            {isQ && q.type === 'match' && <MatchQuestion {...common} onDone={settle} />}
-            {isQ && q.type === 'spell' && <SpellQuestion {...common} />}
-            {isQ && q.type === 'sentence' && <SentenceQuestion {...common} />}
+            {isQ && (
+              <FitBox>
+                {q.type === 'mc' && <McQuestion key={item.id} {...common} recall={recall && !q.pretest} />}
+                {q.type === 'match' && <MatchQuestion {...common} onDone={settle} onPairOk={onPairOk} />}
+                {q.type === 'spell' && <SpellQuestion {...common} />}
+                {q.type === 'sentence' && <SentenceQuestion {...common} />}
+              </FitBox>
+            )}
           </motion.div>
         </AnimatePresence>
-      </div>
-
-      {/* 콤보 단어 — 문제 아래 빈자리(피드백 자리 바로 위)에 */}
-      <div className="relative mx-auto w-full shrink-0" style={{ height: 0 }}>
-        {graded && result?.kind === 'correct' && !q?.pretest && <ComboWord n={streak} />}
       </div>
 
       {/* 피드백 자리 — 문제와 버튼 사이에 늘 같은 높이 */}
       <FeedbackZone fb={fb} />
 
       {/* 아래 고정 — (모르겠어요 · 힌트 | 토끼) · 채점/다음 */}
-      <div className="relative z-[1] mx-auto flex shrink-0 items-end" style={{ width: u(343), gap: u(10), padding: `${u(6)} 0 ${showKeys ? u(12) : `calc(env(safe-area-inset-bottom) + ${u(22)})`}` }}>
-        {isQ && <LeftSlot fb={fb} onUnknown={unknown} onHint={hint} buttons={isQ} noHint={!!q?.pretest} />}
+      <motion.div className="relative z-[1] mx-auto flex shrink-0 items-end" style={{ width: u(343), gap: u(10), padding: `${u(6)} 0 ${showKeys ? u(12) : `calc(env(safe-area-inset-bottom) + ${u(22)})`}` }}
+        initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', damping: 22, stiffness: 260, delay: 0.38 }}>
+        {isQ && <LeftSlot fb={fb} onUnknown={unknown} onHint={hint} buttons={isQ} noHint={!!q?.pretest} hintLeft={hintLeft} />}
         <MainBtn label={mainLabel} on={mainOn} arrow={graded || item.kind === 'guide'} onPress={mainPress} />
-      </div>
+      </motion.div>
 
       {/* 철자 쓰기 키패드 — 채점 전까지 */}
       <AnimatePresence initial={false}>
@@ -580,9 +869,11 @@ export default function LearnScreen() {
         )}
       </AnimatePresence>
 
+      {orbs.map((o) => <FlyOrb key={o.id} from={o.from} to={o.to} onArrive={() => arrive(o.id)} />)}
+
       {/* 학습 종료 — 마지막 슬라이드 위에 축하 → 단어 목록 */}
       {phase === 'done' && (
-        <Result mode={mode} answers={answers} seconds={seconds} onHome={leave} onNext={() => start(false)} reward={reward}
+        <Result mode={mode} answers={answers} seconds={seconds} onHome={leave} onNext={() => start(false)} reward={reward} farm={farm}
           known={mode === 'new' ? dirRef.current.known : null} learned={mode === 'new' ? dirRef.current.learned : null} />
       )}
     </div>

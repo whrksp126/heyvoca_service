@@ -79,7 +79,13 @@ NUTRIENT_PACKS = [
     ('nutrient_100', 25, 100),
 ]
 SHIELD_PACKS = [
-    ('shield_1', 10, 1),
+    ('shield_1', 30, 1),   # 2026-12-17 v2 상점 기준 10 → 30
+]
+COMBO_PACKS = [
+    ('combo_1', 10, 1),    # v2 콤보 방패
+]
+HINT_PACKS = [
+    ('hint_1', 2, 1),      # v2 힌트 돋보기
 ]
 
 # ── 연속 학습일 (기획 11) ──

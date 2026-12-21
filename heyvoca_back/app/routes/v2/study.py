@@ -23,7 +23,7 @@ def _body():
 @auth_required
 def study_start():
     b = _body()
-    return _run(lambda uid: svc.start_session(uid, b.get('mode'), b.get('count'), bool(b.get('force')), b.get('ids')))
+    return _run(lambda uid: svc.start_session(uid, b.get('mode'), b.get('count'), bool(b.get('force')), b.get('ids'), b.get('focus')))
 
 
 @v2_bp.route('/study/new-candidates', methods=['GET'])

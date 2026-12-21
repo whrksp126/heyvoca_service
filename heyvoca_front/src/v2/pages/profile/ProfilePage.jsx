@@ -161,7 +161,7 @@ export default function ProfilePage({ close }) {
   const st = p?.stats || {}
   const ach = p?.achievements || { done: 0, total: 0, items: [] }
 
-  const openAvatar = () => ov.openSheet(({ close: c }) => <AvatarSheet avatar={user.avatar} frame={user.frame} close={c} />, { title: '프로필 꾸미기', bare: true })
+  const openAvatar = () => ov.openSheet(({ close: c }) => <AvatarSheet avatar={user.avatar} frame={user.frame} costume={user.costume} close={c} />, { title: '프로필 꾸미기', bare: true })
   const openNickname = () => ov.openSheet(({ close: c }) => <NicknameSheet value={user.nickname} close={c} />, { title: '닉네임 바꾸기', bare: true })
   const onMotto = async (t) => {
     try { await saveMotto(t); ov.toast('한마디를 바꿨어요!') } catch { ov.toast('저장하지 못했어요') }
@@ -194,7 +194,7 @@ export default function ProfilePage({ close }) {
         <Panel style={{ width: u(343), marginTop: u(18) }}>
           <div className="flex items-center" style={{ gap: u(13), padding: `${u(16)} ${u(14)} ${u(14)}` }}>
             <button type="button" aria-label="프로필 꾸미기" onClick={openAvatar} className="relative shrink-0">
-              <AvatarFrame avatar={user.avatar} frame={frame} size={100} />
+              <AvatarFrame avatar={user.avatar} costume={user.costume} frame={frame} size={100} />
               <Img src={icEdit} w={30} className="absolute" style={{ right: u(-9), top: u(-9), filter: 'drop-shadow(0 1px 1.5px rgba(120,80,50,.25))' }} />
             </button>
             <div className="flex min-w-0 flex-1 flex-col">

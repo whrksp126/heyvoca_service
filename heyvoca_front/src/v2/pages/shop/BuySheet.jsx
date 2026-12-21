@@ -6,6 +6,7 @@ import { u } from '../home/scale'
 import { SheetFrame } from '../common/Sheet'
 import GemSheet from './GemSheet'
 import gem from '../../assets/hv/profile/ic_gem@2x.webp'
+import { feel } from '../../lib/feel'
 
 const Img = ({ src, w }) => <img src={src} alt="" draggable={false} className="pointer-events-none select-none object-contain" style={{ width: u(w) }} />
 
@@ -28,11 +29,11 @@ export default function BuySheet({ item, close, onDone }) {
     setBusy(true)
     try {
       await buyShop({ kind: item.kind, id: item.id, ...(isEmpty ? { title: title.trim() } : {}) })
-      close()
+      close(); feel.purchase()
       ov.toast(item.kind === 'book' ? '내 단어장에 들어왔어요!' : isEmpty ? '새 단어장을 만들었어요!' : '구매했어요!')
       onDone?.()
     } catch (e) {
-      setBusy(false)
+      setBusy(false); feel.denied()
       ov.toast(e.code === 'not_enough_gems' || e.message === 'not_enough_gems' ? '보석이 부족해요' : e.message || '사지 못했어요')
     }
   }

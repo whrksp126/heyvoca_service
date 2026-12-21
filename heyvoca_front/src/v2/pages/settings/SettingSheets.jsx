@@ -32,8 +32,8 @@ export function DailyNewSheet({ close }) {
   const cur = st?.daily_new ?? 20
   const opts = [[5, '가볍게'], [10, '산책하듯'], [15, '꾸준히'], [20, '추천'], [30, '부지런히'], [40, '몰아서']]
   return (
-    <SheetFrame title="하루 학습량" close={close}>
-      <p className="hv-body text-center" style={{ fontSize: u(13.5), color: '#6E5A4E' }}>하루에 새로 배울 단어 수를 골라 주세요</p>
+    <SheetFrame title="신규 학습 단어 개수" close={close}>
+      <p className="hv-body text-center" style={{ fontSize: u(13.5), color: '#6E5A4E' }}>신규 단어 학습에서 하루에 새로 배울 단어 수를 골라 주세요</p>
       <div className="grid grid-cols-3" style={{ marginTop: u(14), gap: u(10) }}>
         {opts.map(([n, label]) => (
           <Choice key={n} selected={cur === n} onPress={() => save({ daily_new: n })} style={{ height: u(70), justifyContent: 'center' }}>
@@ -44,7 +44,7 @@ export function DailyNewSheet({ close }) {
           </Choice>
         ))}
       </div>
-      <Note>복습할 단어는 이 수와 상관없이 때가 되면 나와요</Note>
+      <Note>단어 학습(복습)에 나오는 단어는 이 수와 상관없이 때가 되면 나와요</Note>
     </SheetFrame>
   )
 }
@@ -326,9 +326,11 @@ export const QUIZ_DIRS = [
 ]
 
 /** 문제 유형 — 방향 · 듣기 문제 · 문제 자동 읽기 */
-export function QuizSheet({ close }) {
+export function QuizSheet({ close, onChange }) {
   const st = useSettings().data
-  const save = useSave()
+  const save0 = useSave()
+  // 학습 화면에서 열면 onChange 로 지금 슬라이드부터 바로 적용한다
+  const save = (patch) => { onChange?.(patch.study); return save0(patch) }
   const q = st?.study || {}
   const cur = q.quiz_dir || 'mix'
   return (

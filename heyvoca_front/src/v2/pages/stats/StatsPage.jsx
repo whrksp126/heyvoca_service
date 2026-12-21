@@ -47,8 +47,8 @@ const speak = (w) => speakWord(typeof w === 'object' ? w : { word: w })
 
 /** 통계 데이터 — 시트·풀시트도 같은 쿼리 캐시를 읽는다(오버레이는 다른 트리라 props 대신) */
 const ZERO = { min: 0, words: 0, sessions: 0 }
-const EMPTY = { week: { days: Array(7).fill(ZERO), last: ZERO }, sessions: [], weak: { items: [], total: 0 }, confused: { items: [], total: 0 } }
-const useD = () => useStats().data || EMPTY
+const EMPTY = { week: { days: Array(7).fill(ZERO), last: ZERO }, sessions: [], weak: { items: [], total: 0 }, mastered: { items: [], total: 0 }, studied: { items: [], total: 0 } }
+const useD = () => ({ ...EMPTY, ...(useStats().data || {}) })
 
 /* ---------------- 공용 조각 ---------------- */
 
@@ -252,19 +252,21 @@ function WeekSheet({ close }) {
   )
 }
 
-/* ---------------- 2. 다시 볼 단어(취약 · 헷갈림) ---------------- */
+/* ---------------- 2. 단어 돌아보기(취약 · 잘 외운 단어) ---------------- */
 
+const TAB_ON = { weak: '#7A5240', mastered: '#5E9E4E', studied: '#C77A3A' }
 function Tabs({ tab, setTab }) {
-  const { weak: WEAK, confused: CONFUSED } = useD()
-  const T = [['weak', '취약 단어', WEAK.total], ['confused', '헷갈린 단어', CONFUSED.total]]
+  const { weak: WEAK, mastered: MASTER, studied: STUD } = useD()
+  const T = [['weak', '취약 단어', WEAK.total], ['mastered', '잘 외운 단어', MASTER.total], ['studied', '학습한 단어', STUD.total]]
   return (
     <div className="flex" style={{ gap: u(6), padding: `${u(10)} ${u(12)} ${u(4)}` }}>
       {T.map(([k, label, n]) => {
         const on = tab === k
         return (
-          <button key={k} type="button" aria-label={label} onClick={() => setTab(k)} className="flex flex-1 items-center justify-center"
-            style={{ height: u(36), gap: u(5), borderRadius: u(12), background: on ? '#7A5240' : '#F6EEE2', border: `${u(1.5)} solid ${on ? '#7A5240' : '#E6D8C2'}`, fontSize: u(15), color: on ? '#fff' : '#7A6253' }}>
-            {label}<span className="hv-body" style={{ fontSize: u(12.5), padding: `0 ${u(6)}`, borderRadius: u(8), background: on ? 'rgba(255,255,255,.2)' : '#EADCC6', color: on ? '#fff' : '#7A6253' }}>{n}</span>
+          <button key={k} type="button" aria-label={label} onClick={() => setTab(k)} className="flex min-w-0 flex-1 flex-col items-center justify-center"
+            style={{ height: u(46), gap: u(2), borderRadius: u(12), background: on ? TAB_ON[k] : '#F6EEE2', border: `${u(1.5)} solid ${on ? TAB_ON[k] : '#E6D8C2'}`, color: on ? '#fff' : '#7A6253' }}>
+            <span className="whitespace-nowrap" style={{ fontSize: u(14), lineHeight: 1 }}>{label}</span>
+            <span className="hv-body tabular-nums" style={{ fontSize: u(11.5), lineHeight: 1, opacity: on ? 0.9 : 0.75 }}>{n}개</span>
           </button>
         )
       })}
@@ -297,25 +299,80 @@ function WeakRow({ it, onPress, last }) {
   )
 }
 
-function PairRow({ it, onPress, last }) {
-  const Side = ({ w }) => (
-    <span className="min-w-0 flex-1 text-center">
-      <span className="block truncate" style={{ fontSize: u(16.5), lineHeight: 1.2, color: INK }}>{w.word}</span>
-      <span className="hv-body block truncate" style={{ marginTop: u(2), fontSize: u(12.5), color: SUB }}>{w.meaning}</span>
+/** 연속 정답 동그라미 — 초록 */
+function RunDot({ n }) {
+  return (
+    <span className="flex shrink-0 flex-col items-center justify-center rounded-full" style={{ width: u(38), height: u(38), background: '#E6F4DF', border: `${u(1.8)} solid #9FCF8E` }}>
+      <span style={{ fontSize: u(15), lineHeight: 1, color: '#3F7F35' }}>{n}</span>
+      <span className="hv-body" style={{ fontSize: u(8.5), lineHeight: 1.1, color: '#3F7F35' }}>연속 정답</span>
     </span>
   )
+}
+
+function MasterRow({ it, onPress, last }) {
   return (
-    <PressRow onPress={onPress} label={`${it.a.word} ${it.b.word}`} style={{ minHeight: u(60), gap: u(6), padding: `${u(8)} ${u(12)}`, borderBottom: last ? 'none' : `${u(1.2)} solid ${LINE}` }}>
-      <Side w={it.a} />
-      <span className="flex shrink-0 flex-col items-center" style={{ width: u(40) }}>
-        <svg viewBox="0 0 28 14" aria-hidden style={{ width: u(24), height: u(12) }}>
-          <path d="M3 4 H24 M20 1 L24 4 L20 7 M25 10 H4 M8 7 L4 10 L8 13" stroke="#E08A5C" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-        <span className="hv-body" style={{ marginTop: u(2), fontSize: u(11), color: '#C26B3F', fontWeight: 700 }}>{it.count}번</span>
+    <PressRow onPress={onPress} label={it.word} style={{ minHeight: u(60), gap: u(12), padding: `${u(8)} ${u(14)}`, borderBottom: last ? 'none' : `${u(1.2)} solid ${LINE}` }}>
+      <RunDot n={it.run} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate" style={{ fontSize: u(17), lineHeight: 1.2, color: INK }}>{it.word}</span>
+        <span className="hv-body block truncate" style={{ marginTop: u(2), fontSize: u(13), color: SUB }}>{it.meaning}</span>
       </span>
-      <Side w={it.b} />
+      <Badge kind="master" />
       <Chevron />
     </PressRow>
+  )
+}
+
+/** 정답률 동그라미 — 학습한 단어 */
+function RateDot({ seen, right }) {
+  const r = seen ? Math.round((right / seen) * 100) : 0
+  const T = r >= 80 ? ['#E6F4DF', '#9FCF8E', '#3F7F35'] : r >= 50 ? ['#FFF3DC', '#F0CF8A', '#A0701E'] : ['#FFF0EA', '#F3CDBF', '#C25A45']
+  return (
+    <span className="flex shrink-0 flex-col items-center justify-center rounded-full" style={{ width: u(38), height: u(38), background: T[0], border: `${u(1.8)} solid ${T[1]}` }}>
+      <span style={{ fontSize: u(13.5), lineHeight: 1, color: T[2] }}>{r}%</span>
+      <span className="hv-body" style={{ fontSize: u(8.5), lineHeight: 1.1, color: T[2] }}>정답률</span>
+    </span>
+  )
+}
+
+function StudiedRow({ it, onPress, last }) {
+  return (
+    <PressRow onPress={onPress} label={it.word} style={{ minHeight: u(60), gap: u(12), padding: `${u(8)} ${u(14)}`, borderBottom: last ? 'none' : `${u(1.2)} solid ${LINE}` }}>
+      <RateDot seen={it.seen} right={it.right} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate" style={{ fontSize: u(17), lineHeight: 1.2, color: INK }}>{it.word}</span>
+        <span className="hv-body block truncate" style={{ marginTop: u(2), fontSize: u(13), color: SUB }}>{it.meaning}</span>
+      </span>
+      <span className="hv-body shrink-0" style={{ fontSize: u(12), color: '#A8927F' }}>{dayLabel(it.lastAgo)}</span>
+      <Chevron />
+    </PressRow>
+  )
+}
+
+function StudiedSheet({ it, close, onStudy }) {
+  const rate = it.seen ? Math.round((it.right / it.seen) * 100) : 0
+  return (
+    <SheetFrame title="학습한 단어" close={close} footer={<MainBtn label="이 단어 복습하기" onPress={() => onStudy({ ids: [it.id] })} />}>
+      <div className="flex items-center" style={{ gap: u(10), padding: `${u(4)} 0 ${u(12)}` }}>
+        <div className="min-w-0 flex-1">
+          <p style={{ fontSize: u(32), lineHeight: 1.1 }}>{it.word}</p>
+          <p className="flex items-center" style={{ marginTop: u(8), gap: u(8) }}>
+            {it.pos && <span className="hv-body" style={{ padding: `${u(2)} ${u(8)}`, borderRadius: u(7), background: '#F3E6D2', border: `${u(1.2)} solid #E6D5BC`, fontSize: u(12.5), color: '#7A6253' }}>{it.pos}</span>}
+            <span style={{ fontSize: u(18) }}>{it.meaning}</span>
+          </p>
+        </div>
+        <RoundBtn label="발음 듣기" size={46} onPress={() => speak(it)}><Img src={icSpeaker} w={26} /></RoundBtn>
+      </div>
+      <div className="flex" style={{ gap: u(8) }}>
+        {[['만난 횟수', `${it.seen}번`], ['맞힌 횟수', `${it.right}번`], ['정답률', `${rate}%`]].map(([l, v]) => (
+          <div key={l} className="flex flex-1 flex-col items-center" style={{ padding: `${u(9)} 0`, borderRadius: u(14), background: '#FFFDF8', border: `${u(1.6)} solid #E8DCC8` }}>
+            <span className="hv-body" style={{ fontSize: u(12.5), color: SUB }}>{l}</span>
+            <span style={{ fontSize: u(21), color: INK }}>{v}</span>
+          </div>
+        ))}
+      </div>
+      <p className="hv-body text-center" style={{ marginTop: u(14), fontSize: u(14), color: SUB }}>마지막으로 본 날 · {dayLabel(it.lastAgo)}</p>
+    </SheetFrame>
   )
 }
 
@@ -323,44 +380,51 @@ function PairRow({ it, onPress, last }) {
 function EmptyRow({ text }) {
   return <p className="hv-body text-center break-keep" style={{ padding: `${u(18)} ${u(16)}`, fontSize: u(13.5), lineHeight: 1.5, color: '#A8927F' }}>{text}</p>
 }
-const EMPTY_TEXT = { weak: '아직 자주 틀린 단어가 없어요.\n학습하다 틀린 단어가 여기 모여요.', confused: '아직 헷갈린 짝이 없어요.\n뜻을 바꿔 고른 단어 짝이 여기 모여요.' }
+const EMPTY_TEXT = { weak: '아직 자주 틀린 단어가 없어요.\n학습하다 틀린 단어가 여기 모여요.', mastered: '아직 잘 외운 단어가 없어요.\n세 번 연속으로 맞힌 단어가 여기 모여요.', studied: '아직 학습한 단어가 없어요.\n단어 학습을 시작해 봐요!' }
+const TAB_DESC = { weak: '자주 틀린 단어부터 보여 줘요.', mastered: '최근 세 번 이상 연속으로 맞힌 단어예요. 잘하고 있어요!', studied: '지금까지 공부한 단어 전부예요. 최근에 본 순서예요.' }
 
-function ReviewPanel({ onWeak, onPair, onAll, onStudy }) {
-  const { weak: WEAK, confused: CONFUSED } = useD()
+function ReviewPanel({ onWeak, onMaster, onStudied, onAll, onStudy }) {
+  const D = useD()
   const [tab, setTab] = useState('weak')
   const weak = tab === 'weak'
-  const list = weak ? WEAK.items : CONFUSED.items
+  const list = D[tab].items
   return (
     <div className="relative" style={{ width: u(343) }}>
       {/* 물 주는 토끼 — 판 오른쪽 위에 걸터앉기 */}
       <Img src={heyRetry} w={70} className="absolute z-[2]" style={{ right: u(8), top: u(-60) }} />
       <Panel>
-        <SectionHead title="다시 볼 단어" icon={icChart} />
+        <SectionHead title="단어 돌아보기" icon={icChart} />
         <Tabs tab={tab} setTab={setTab} />
-        <p className="hv-body" style={{ padding: `${u(4)} ${u(16)} ${u(2)}`, fontSize: u(12.5), color: SUB }}>
-          {weak ? '자주 틀린 단어부터 보여 줘요.' : '서로 바꿔 고른 단어 짝이에요.'}
-        </p>
+        <p className="hv-body" style={{ padding: `${u(4)} ${u(16)} ${u(2)}`, fontSize: u(12.5), color: SUB }}>{TAB_DESC[tab]}</p>
         <div>
           {!list.length && <div className="whitespace-pre-line"><EmptyRow text={EMPTY_TEXT[tab]} /></div>}
-          {weak
-            ? WEAK.items.slice(0, 4).map((it, i, a) => <WeakRow key={it.id ?? it.word} it={it} last={i === a.length - 1} onPress={() => onWeak(it)} />)
-            : CONFUSED.items.slice(0, 4).map((it, i, a) => <PairRow key={`${it.a.word}-${it.b.word}`} it={it} last={i === a.length - 1} onPress={() => onPair(it)} />)}
+          <WordRows tab={tab} items={list.slice(0, 4)} onWeak={onWeak} onMaster={onMaster} onStudied={onStudied} />
         </div>
-        {!!list.length && (
+        {weak && !!list.length && (
           <div style={{ padding: `${u(6)} ${u(12)} ${u(12)}` }}>
-            <MainBtn label={weak ? '취약 단어 복습하기' : '헷갈린 단어 연습하기'} onPress={() => onStudy(tab)} />
+            <MainBtn label="취약 단어 복습하기" onPress={() => onStudy('weak')} />
           </div>
         )}
-        {(weak ? WEAK.total : CONFUSED.total) > 4 && <MoreLink label={`전체 ${weak ? WEAK.total : CONFUSED.total}개 보기`} onPress={() => onAll(tab)} />}
+        {D[tab].total > 4 && <MoreLink label={`전체 ${D[tab].total}개 보기`} onPress={() => onAll(tab)} />}
       </Panel>
     </div>
   )
 }
 
+function WordRows({ tab, items, onWeak, onMaster, onStudied }) {
+  return items.map((it, i, a) => {
+    const k = it.id ?? it.word
+    const last = i === a.length - 1
+    if (tab === 'weak') return <WeakRow key={k} it={it} last={last} onPress={() => onWeak(it)} />
+    if (tab === 'mastered') return <MasterRow key={k} it={it} last={last} onPress={() => onMaster(it)} />
+    return <StudiedRow key={k} it={it} last={last} onPress={() => onStudied(it)} />
+  })
+}
+
 function WeakSheet({ it, close, onStudy }) {
   const rate = Math.round(((it.seen - it.wrong) / it.seen) * 100)
   return (
-    <SheetFrame title="취약 단어" close={close} footer={<MainBtn label="이 단어 복습하기" onPress={onStudy} />}>
+    <SheetFrame title="취약 단어" close={close} footer={<MainBtn label="이 단어 복습하기" onPress={() => onStudy({ ids: [it.id] })} />}>
       <div className="flex items-center" style={{ gap: u(10), padding: `${u(4)} 0 ${u(12)}` }}>
         <div className="min-w-0 flex-1">
           <p style={{ fontSize: u(32), lineHeight: 1.1 }}>{it.word}</p>
@@ -389,34 +453,41 @@ function WeakSheet({ it, close, onStudy }) {
   )
 }
 
-function PairSheet({ it, close, onStudy }) {
-  const Card = ({ w, tone }) => (
-    <div className="flex flex-1 flex-col items-center text-center" style={{ padding: `${u(14)} ${u(8)} ${u(12)}`, borderRadius: u(16), background: tone[0], border: `${u(2)} solid ${tone[1]}` }}>
-      <span style={{ fontSize: u(24), lineHeight: 1.1 }}>{w.word}</span>
-      <span className="hv-body" style={{ marginTop: u(6), fontSize: u(12), color: SUB }}>{w.pos}</span>
-      <span className="break-keep" style={{ marginTop: u(4), fontSize: u(16), color: tone[2] }}>{w.meaning}</span>
-      <span style={{ marginTop: u(8) }}><RoundBtn label={`${w.word} 발음 듣기`} size={34} onPress={() => speak(w)}><Img src={icSpeaker} w={20} /></RoundBtn></span>
-    </div>
-  )
+function MasterSheet({ it, close }) {
+  const rate = Math.round((it.right / it.seen) * 100)
   return (
-    <SheetFrame title="헷갈린 단어" close={close} footer={<MainBtn label="이 짝 연습하기" onPress={onStudy} />}>
-      <div className="flex items-stretch" style={{ gap: u(10) }}>
-        <Card w={it.a} tone={['#FFF6E8', '#F1CFA0', '#A0631C']} />
-        <Card w={it.b} tone={['#EEF7F4', '#A9D6C6', '#2F7F6A']} />
+    <SheetFrame title="잘 외운 단어" close={close}>
+      <div className="flex items-center" style={{ gap: u(10), padding: `${u(4)} 0 ${u(12)}` }}>
+        <div className="min-w-0 flex-1">
+          <p style={{ fontSize: u(32), lineHeight: 1.1 }}>{it.word}</p>
+          <p className="flex items-center" style={{ marginTop: u(8), gap: u(8) }}>
+            {it.pos && <span className="hv-body" style={{ padding: `${u(2)} ${u(8)}`, borderRadius: u(7), background: '#F3E6D2', border: `${u(1.2)} solid #E6D5BC`, fontSize: u(12.5), color: '#7A6253' }}>{it.pos}</span>}
+            <span style={{ fontSize: u(18) }}>{it.meaning}</span>
+          </p>
+        </div>
+        <RoundBtn label="발음 듣기" size={46} onPress={() => speak(it)}><Img src={icSpeaker} w={26} /></RoundBtn>
+      </div>
+      <div className="flex" style={{ gap: u(8) }}>
+        {[['만난 횟수', `${it.seen}번`], ['연속 정답', `${it.run}번`], ['정답률', `${rate}%`]].map(([l, v], i) => (
+          <div key={l} className="flex flex-1 flex-col items-center" style={{ padding: `${u(9)} 0`, borderRadius: u(14), background: i === 1 ? '#EEF7E9' : '#FFFDF8', border: `${u(1.6)} solid ${i === 1 ? '#B9DAAE' : '#E8DCC8'}` }}>
+            <span className="hv-body" style={{ fontSize: u(12.5), color: SUB }}>{l}</span>
+            <span style={{ fontSize: u(21), color: i === 1 ? '#3F7F35' : INK }}>{v}</span>
+          </div>
+        ))}
       </div>
       <p className="hv-body break-keep text-center" style={{ marginTop: u(14), fontSize: u(14), lineHeight: 1.55, color: SUB }}>
-        두 단어를 <b style={{ color: '#C26B3F' }}>{it.count}번</b> 바꿔 골랐어요. 마지막은 {dayLabel(it.lastAgo)}이에요.<br />뜻을 소리 내어 비교해 보면 덜 헷갈려요.
+        {dayLabel(it.lastAgo)}에도 맞혔어요. 이 단어는 오래 기억에 남을 거예요!
       </p>
     </SheetFrame>
   )
 }
 
-function ReviewListPage({ tab: tab0, close, onWeak, onPair, onStudy }) {
+function ReviewListPage({ tab: tab0, close, onWeak, onMaster, onStudied, onStudy }) {
   const [tab, setTab] = useState(tab0)
   const weak = tab === 'weak'
   const D = useD()
   // 첫 쪽은 통계 응답에 들어 있고, '더 보기'는 다음 쪽을 불러 이어 붙인다
-  const [pages, setPages] = useState({ weak: null, confused: null })
+  const [pages, setPages] = useState({ weak: null, mastered: null, studied: null })
   const cur = pages[tab] || { items: D[tab].items, page: 0, more: D[tab].more ?? D[tab].total > D[tab].items.length }
   const items = cur.items
   const total = D[tab].total
@@ -431,14 +502,12 @@ function ReviewListPage({ tab: tab0, close, onWeak, onPair, onStudy }) {
     setBusy(false)
   }
   return (
-    <ListPage title="다시 볼 단어" close={close} footer={<MainBtn label={weak ? '취약 단어 복습하기' : '헷갈린 단어 연습하기'} onPress={() => onStudy(tab)} />}>
+    <ListPage title="단어 돌아보기" close={close} footer={weak ? <MainBtn label="취약 단어 복습하기" onPress={() => onStudy('weak')} /> : null}>
       <Panel>
         <Tabs tab={tab} setTab={setTab} />
         <div style={{ marginTop: u(6) }}>
           {!items.length && <div className="whitespace-pre-line"><EmptyRow text={EMPTY_TEXT[tab]} /></div>}
-          {items.map((it, i, arr) => (weak
-            ? <WeakRow key={it.id ?? it.word} it={it} last={i === arr.length - 1} onPress={() => onWeak(it)} />
-            : <PairRow key={`${it.a.word}-${it.b.word}-${i}`} it={it} last={i === arr.length - 1} onPress={() => onPair(it)} />))}
+          <WordRows tab={tab} items={items} onWeak={onWeak} onMaster={onMaster} onStudied={onStudied} />
         </div>
         {cur.more && (
           <MoreLink label={busy ? '불러오는 중…' : `더 보기 (${items.length} / ${total})`} onPress={loadMore} />
@@ -527,7 +596,7 @@ function SessionSheet({ s, close }) {
           </div>
         ))}
       </div>
-      <p style={{ marginTop: u(16), marginBottom: u(2), fontSize: u(15) }}>{isNew ? '심은 단어' : '만난 단어'}</p>
+      <p style={{ marginTop: u(16), marginBottom: u(2), fontSize: u(15) }}>{isNew ? '배운 단어' : '만난 단어'}</p>
       {s.words.map((x, i) => (
         <div key={x.word + i} className="flex items-center" style={{ minHeight: u(54), gap: u(12), borderTop: i ? `${u(1.2)} solid ${LINE}` : 'none' }}>
           {!isNew && (
@@ -578,23 +647,26 @@ function AllSessionsPage({ close, onOpen }) {
 
 /**
  * 보카 통계 — 홈 '보카 통계' 카드에서 여는 풀시트.
- * ① 이번 주 학습(횟수·단어·시간 + 요일 막대) ② 다시 볼 단어(취약/헷갈림 앞 4개 + 바로 복습) ③ 최근 기록 타임라인.
+ * ① 이번 주 학습(횟수·단어·시간 + 요일 막대) ② 단어 돌아보기(취약/잘 외운 단어 앞 4개 + 취약 바로 복습) ③ 최근 기록 타임라인.
  * 모든 항목은 눌러서 자세히(바텀시트) · '전체 보기'는 풀시트.
  */
 export default function StatsPage({ close }) {
   const ov = useOverlay()
   const navigate = useNavigate()
   // 학습 화면으로 — 열린 시트를 모두 닫은 뒤(뒤로가기 기록 정리) 이동
-  const study = () => {
+  // focus: 'weak' = 취약 단어 전체, { ids } = 그 단어만
+  const study = (focus) => {
+    const st = focus?.ids ? { ids: focus.ids } : focus === 'weak' ? { focus: 'weak' } : {}
     ov.closeAll()
-    setTimeout(() => navigate('/v2/study?mode=review', { state: { fromHome: true } }), 260)
+    setTimeout(() => navigate('/v2/study?mode=review', { state: { fromHome: true, ...st } }), 260)
   }
   const sheet = (render, title) => ov.openSheet(({ close: c }) => render(c), { title, bare: true })
   const openWeek = () => sheet((c) => <WeekSheet close={c} />, '이번 주 학습')
   const openWeak = (it) => sheet((c) => <WeakSheet it={it} close={c} onStudy={study} />, '취약 단어')
-  const openPair = (it) => sheet((c) => <PairSheet it={it} close={c} onStudy={study} />, '헷갈린 단어')
+  const openMaster = (it) => sheet((c) => <MasterSheet it={it} close={c} />, '잘 외운 단어')
+  const openStudied = (it) => sheet((c) => <StudiedSheet it={it} close={c} onStudy={study} />, '학습한 단어')
   const openSession = (s) => sheet((c) => <SessionSheet s={s} close={c} />, '학습 기록')
-  const openReviewAll = (tab) => ov.openFullSheet(({ close: c }) => <ReviewListPage tab={tab} close={c} onWeak={openWeak} onPair={openPair} onStudy={study} />, { title: '다시 볼 단어', bare: true })
+  const openReviewAll = (tab) => ov.openFullSheet(({ close: c }) => <ReviewListPage tab={tab} close={c} onWeak={openWeak} onMaster={openMaster} onStudied={openStudied} onStudy={study} />, { title: '단어 돌아보기', bare: true })
   const openTimelineAll = () => ov.openFullSheet(({ close: c }) => <AllSessionsPage close={c} onOpen={openSession} />, { title: '학습 기록', bare: true })
   const { refetch } = useStats()
   useEffect(() => { refetch() }, []) // eslint-disable-line react-hooks/exhaustive-deps -- 열 때마다 최신으로
@@ -611,7 +683,7 @@ export default function StatsPage({ close }) {
         </div>
 
         <div style={{ marginTop: u(20) }}><WeekPanel onOpen={openWeek} /></div>
-        <div style={{ marginTop: u(58) }}><ReviewPanel onWeak={openWeak} onPair={openPair} onAll={openReviewAll} onStudy={study} /></div>
+        <div style={{ marginTop: u(58) }}><ReviewPanel onWeak={openWeak} onMaster={openMaster} onStudied={openStudied} onAll={openReviewAll} onStudy={study} /></div>
         <div style={{ marginTop: u(16) }}><TimelinePanel onOpen={openSession} onAll={openTimelineAll} /></div>
       </div>
     </div>

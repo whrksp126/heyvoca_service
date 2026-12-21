@@ -34,11 +34,12 @@ BOOK_WORDS_MAX = 2000   # 내 단어장 단어 목록 최대
 ITEMS = [
     {'key': 'shield', 'sku': 'shield_1', 'item_type': FarmItem.SHIELD, 'name': '연속 학습 보호권',
      'desc': '학습을 하루 쉬어도 연속 학습 일수가 유지돼요!', 'tone': 'yellow', 'badge': '인기'},
-    {'key': 'combo', 'name': '콤보 방패', 'desc': '문제를 1번 틀려도 콤보가 초기화되지 않아요!', 'tone': 'mint'},
-    {'key': 'hint', 'name': '힌트 돋보기', 'desc': '도저히 모를 때 첫 글자나 예문 힌트를 보여 줘요', 'tone': 'peach'},
-    {'key': 'adfree', 'name': '광고 제거 7일 패스', 'desc': '7일 동안 광고 없이 쾌적하게 복습해요', 'tone': 'pink'},
-    {'key': 'potion', 'name': '약점 집중 회복 물약', 'desc': '약점 단어만 모아 특별 복습 세션을 열어요!', 'tone': 'lilac'},
+    {'key': 'combo', 'sku': 'combo_1', 'item_type': FarmItem.COMBO, 'name': '콤보 방패',
+     'desc': '문제를 1번 틀려도 콤보가 초기화되지 않아요!', 'tone': 'mint'},
+    {'key': 'hint', 'sku': 'hint_1', 'item_type': FarmItem.HINT, 'name': '힌트 돋보기',
+     'desc': '도저히 모를 때 첫 글자나 예문 힌트를 보여 줘요', 'tone': 'peach'},
 ]
+FREE_HINTS_PER_DAY = 3   # 힌트는 하루 3번까지 무료, 그 뒤로 힌트 돋보기 1개씩
 NEW_BOOK_COLOR = {'main': '#FF8DD4', 'sub': '#FFD2EF', 'background': '#FFEFFA'}
 
 
@@ -344,7 +345,66 @@ def _gems(user_id):
 
 def _item_owned(user_id):
     from app.services.v2.account import shields
-    return {'shield': shields(user_id)}
+    from app.services.game.farm_v2 import inventory
+    c = inventory.get_counts(user_id)
+    return {'shield': shields(user_id), 'combo': c.get(FarmItem.COMBO, 0), 'hint': c.get(FarmItem.HINT, 0)}
+
+
+def _free_hint_key(user_id):
+    from app.services.study_day import logical_today
+    import datetime as _dt
+    return 'v2:freehint:%s:%s' % (user_id, logical_today(_dt.datetime.utcnow()).isoformat())
+
+
+def items(user_id):
+    """학습 중 쓰는 아이템 보유량 — 콤보 방패 · 힌트 돋보기 · 오늘 남은 무료 힌트."""
+    from app import cache
+    o = _item_owned(user_id)
+    used = int(cache.get(_free_hint_key(user_id)) or 0)
+    from app.services.v2 import combo
+    # streak: 지금 학습 언어의 전역 연속 정답(단어 학습만 쌓임). 방금 끊겼으면 at_risk 에 끊기기 직전 값
+    return {'combo': o['combo'], 'hint': o['hint'], 'free_hint': max(0, FREE_HINTS_PER_DAY - used),
+            'gems': _gems(user_id), 'streak': combo.state(user_id)}
+
+
+def forfeit_combo(user_id):
+    """방패를 안 쓰고 끊긴 콤보를 그대로 둔다."""
+    from app.services.v2 import combo
+    combo.forfeit(user_id)
+    return items(user_id)
+
+
+def use_item(user_id, body):
+    """학습 중 아이템 1개 쓰기. hint 는 오늘 무료 횟수부터 쓴다."""
+    from app import cache
+    from app.services.game.farm_v2 import inventory
+    from app.utils.db_lock import begin_user_tx
+    key = body.get('key')
+    if key == 'hint':
+        k = _free_hint_key(user_id)
+        used = int(cache.get(k) or 0)
+        if used < FREE_HINTS_PER_DAY:
+            cache.set(k, used + 1, timeout=60 * 60 * 30)
+            return dict(items(user_id), used='free')
+    it = next((x for x in ITEMS if x['key'] == key and key in ('combo', 'hint')), None)
+    if it is None:
+        raise CatalogError('invalid_item', '쓸 수 없는 아이템이에요.')
+    from app.services.v2 import combo
+    if key == 'combo' and not combo.state(user_id)['at_risk']:
+        raise CatalogError('no_combo_at_risk', '지킬 콤보가 없어요.', 409)
+    try:
+        begin_user_tx(user_id)
+        inventory.spend(user_id, it['item_type'], 1, description='v2 학습 중 사용')
+        db.session.commit()
+    except PermissionError:
+        db.session.rollback()
+        raise CatalogError('not_enough_items', '%s이(가) 없어요.' % it['name'], 400)
+    except Exception:
+        db.session.rollback()
+        raise
+    if key == 'combo':
+        combo.restore(user_id)
+    return dict(items(user_id), used='item')
 
 
 def shop(user_id):
@@ -377,7 +437,7 @@ def shop(user_id):
     for it in ITEMS:
         pack = find_pack(it['sku']) if it.get('sku') else None
         items.append({'key': it['key'], 'name': it['name'], 'desc': it['desc'], 'tone': it['tone'],
-                      'badge': it.get('badge'), 'price': int(pack['gem_price']) if pack else None,
+                      'badge': it.get('badge'), 'price': int(pack['gem_price']) if pack else it.get('price'),
                       'soon': pack is None, 'owned': owned.get(it['key'], 0)})
     return {
         'gems': _gems(user_id),

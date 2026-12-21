@@ -8,7 +8,7 @@ import { GUIDES } from './session'
 import guideKnow from '../../assets/hv/learn/guide_know@2x.webp'
 import guideSentence from '../../assets/hv/learn/guide_sentence@2x.webp'
 import guideRetry from '../../assets/hv/learn/guide_retry@2x.webp'
-import guideCombo from '../../assets/hv/learn/guide_combo@2x.webp'
+import guideCombo from '../../assets/hv/learn/guide_bolt@2x.webp'
 import icSpeaker from '../../assets/hv/dict/ic_speaker@2x.webp'
 
 const SUB = '#8C7466'
@@ -16,8 +16,8 @@ const CARD = '#FFFDF8'
 const LINE = '#E3D3BC'
 const SHADE = '#E9DCC8'
 const ART = { know: guideKnow, sentence: guideSentence, retry: guideRetry, combo: guideCombo }
-const GLOW = { know: '#FFE7B8', sentence: '#D9EFD0', retry: '#D3ECEE', combo: '#FFD9A8' }
-const TITLE = { know: '#E8742E', sentence: '#5E9E4E', retry: '#3E9A9E', combo: '#F07A1E' }
+const GLOW = { know: '#FFE7B8', sentence: '#D9EFD0', retry: '#D3ECEE', combo: '#FFF0A8' }
+const TITLE = { know: '#E8742E', sentence: '#5E9E4E', retry: '#3E9A9E', combo: '#E8A400' }
 
 const val = (v, d) => (typeof v === 'function' ? v(d || {}) : v)
 
@@ -25,7 +25,7 @@ const val = (v, d) => (typeof v === 'function' ? v(d || {}) : v)
 export function GuideSlide({ g, data }) {
   const G = GUIDES[g]
   useEffect(() => {
-    const t = setTimeout(() => (G.celebrate ? feel.combo(Math.min(data?.n || 5, 8)) : feel.pop()), 120)
+    const t = setTimeout(() => (G.celebrate ? feel.comboMilestone() : feel.guide()), 120)
     return () => clearTimeout(t)
   }, [G, data])
   const chip = G.chip && val(G.chip, data)
@@ -42,7 +42,7 @@ export function GuideSlide({ g, data }) {
           initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.35 }} />
         {G.celebrate && (
           <motion.div aria-hidden className="absolute rounded-full"
-            style={{ width: u(270), height: u(270), background: 'repeating-conic-gradient(rgba(255,200,120,.35) 0 9deg, rgba(255,200,120,0) 9deg 24deg)', maskImage: 'radial-gradient(circle, #000 25%, transparent 68%)', WebkitMaskImage: 'radial-gradient(circle, #000 25%, transparent 68%)' }}
+            style={{ width: u(270), height: u(270), background: 'repeating-conic-gradient(rgba(255,222,90,.4) 0 9deg, rgba(255,222,90,0) 9deg 24deg)', maskImage: 'radial-gradient(circle, #000 25%, transparent 68%)', WebkitMaskImage: 'radial-gradient(circle, #000 25%, transparent 68%)' }}
             animate={{ rotate: 360 }} transition={{ duration: 16, repeat: Infinity, ease: 'linear' }} />
         )}
         <motion.img src={ART[G.art]} alt="" draggable={false} className="pointer-events-none relative select-none" style={{ height: u(205), width: 'auto' }}

@@ -1,9 +1,14 @@
-// 실제 악기 샘플(칼림바, CC0 VCSL — src/assets/sounds/feel/README.md) 재생.
-// 합성음보다 발랄·상큼한 소리라 v2 효과음의 기본이다. 디코드 전이거나 실패하면 sfx.js 가 합성음으로 대신한다.
+// 효과음 샘플 재생 — Zapsplat 실제 악기(마림바·나무 채·하프·종) 녹음(src/assets/sounds/feel/zap/README.md).
+// 디코드 전이거나 실패하면 sfx.js 가 합성음으로 대신한다.
 import { getCtx } from './audioCtx'
 
-const URLS = import.meta.glob('../../../assets/sounds/feel/kalimba/*.wav', { eager: true, query: '?url', import: 'default' })
-const byName = Object.fromEntries(Object.entries(URLS).map(([p, url]) => [p.split('/').pop().replace('.wav', ''), url]))
+const URLS = import.meta.glob('../../../assets/sounds/feel/zap/*.mp3', { eager: true, query: '?url', import: 'default' })
+// 콤보 음성(Nice!·Great! …) — Edge TTS 어린이 목소리로 만들어 둔 짧은 클립. 이름 앞에 v_
+const VOICE = import.meta.glob('../../../assets/sounds/feel/voice/*.mp3', { eager: true, query: '?url', import: 'default' })
+const byName = {
+  ...Object.fromEntries(Object.entries(URLS).map(([p, url]) => [p.split('/').pop().replace('.mp3', ''), url])),
+  ...Object.fromEntries(Object.entries(VOICE).map(([p, url]) => [`v_${p.split('/').pop().replace('.mp3', '')}`, url])),
+}
 const buffers = {}
 let loading = null
 

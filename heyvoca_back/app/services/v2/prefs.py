@@ -6,13 +6,14 @@
 from app import cache
 
 DEFAULTS = {
-    'avatar': 'happy', 'frame': 'wood', 'motto': '', 'show_examples': True, 'theme': 'cream',
+    'avatar': 'happy', 'frame': 'wood', 'costume': '', 'motto': '', 'show_examples': True, 'theme': 'cream',
     'recent_search': [],
     # 학습 설정(2026-12): 새 단어 고르는 순서 · 문제 방향 · 듣기 문제 · 문제 자동 읽기
     'new_order': 'random', 'quiz_dir': 'mix', 'quiz_listen': True, 'auto_speak': True,
 }
 NEW_ORDERS = {'random', 'added', 'level', 'pick'}
 QUIZ_DIRS = {'w2m', 'm2w', 'mix'}
+COSTUMES = {'', 'safari', 'chef', 'crown', 'artist'}
 FRAMES = {'wood', 'pink', 'mint', 'sky', 'lilac', 'gold'}
 THEMES = {'cream'}
 

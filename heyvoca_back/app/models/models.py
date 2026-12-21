@@ -882,8 +882,10 @@ class FarmItem:
     SHOVEL   = 'SHOVEL'      # 새심기 삽 — 부패 작물을 심은 씨앗부터 다시
     NUTRIENT = 'NUTRIENT'    # 영양 회복제 — 부패 작물의 과거 단계 보존
     SHIELD   = 'SHIELD'      # 연속 학습 보호권 — 빈 날 하루당 1개(빈 날 7일 이하일 때 자동 사용)
+    COMBO    = 'COMBO_SHIELD'  # v2 콤보 방패 — 학습 중 틀려도 콤보 유지(1회 1개)
+    HINT     = 'HINT'          # v2 힌트 돋보기 — 학습 중 힌트 1번에 1개
 
-    ALL = [SHOVEL, NUTRIENT, SHIELD]
+    ALL = [SHOVEL, NUTRIENT, SHIELD, COMBO, HINT]
 
 
 class FarmEvent:

@@ -52,16 +52,20 @@ export function matchQ(ws, dir = 'w2m') {
  * mix 는 번갈아, 듣기를 켜면 뜻 고르기·카드 맞추기 세 번에 한 번은 듣기 문제.
  */
 export function dirPicker(opts = {}) {
-  const want = opts.quiz_dir || 'mix'
+  // 설정은 학습 중에도 바뀔 수 있어(더보기 → 문제 유형) 부를 때마다 opts 를 다시 읽는다
   let k = 0
   return {
     next() {
+      const want = opts.quiz_dir || 'mix'
       const i = k++
-      if (opts.quiz_listen !== false && i % 3 === 2) return 'listen'
+      if (opts.quiz_listen !== false && (i % 3 === 2 || opts._listenAll)) return 'listen'
       if (want === 'mix') return i % 2 ? 'm2w' : 'w2m'
       return want
     },
+    // 문장 완성도 듣기를 켜면 세 문제에 한 번은 보이는 쪽 문장을 가려 두고 소리로 맞힌다
+    listen(i) { return opts.quiz_listen !== false && (i % 3 === 2 || !!opts._listenAll) },
     blank(i) { // 문장 완성 — 단어→뜻 이면 영어 보고 한글 조립, 뜻→단어 면 한글 보고 영어 조립
+      const want = opts.quiz_dir || 'mix'
       if (want === 'w2m') return 'ko'
       if (want === 'm2w') return 'en'
       return i % 2 ? 'ko' : 'en'
@@ -74,14 +78,14 @@ export const spellQ = (w) => ({ type: 'spell', word: w })
 export const canSentence = (w) => !!(w?.ex?.enChunks?.length >= 2 && w.ex.koChunks?.length >= 2)
 
 /** 문장 완성 — 위 학습 언어 · 아래 한글 고정. blank 쪽을 조각으로 완성 */
-export function sentenceQ(w, blank, n = 0) {
+export function sentenceQ(w, blank, n = 0, listen = false) {
   const { en, ko } = w.ex
   const chunks = blank === 'en' ? w.ex.enChunks : w.ex.koChunks
   const extra = (blank === 'en' ? w.ex.enExtra : w.ex.koExtra) || []
   const all = [...chunks.map((t, k) => ({ id: `c${k}`, t, at: k })), ...extra.map((t, k) => ({ id: `x${k}`, t, at: -1 }))]
   // 일본어 문장은 띄어 쓰지 않는다
   const sep = blank === 'en' && w.language === 'ja' ? '' : ' '
-  return { type: 'sentence', blank, en, ko, chunks, sep, key: w, bank: shuffle(all, seedOf(w.word, n + 11)) }
+  return { type: 'sentence', blank, en, ko, chunks, sep, key: w, listen, bank: shuffle(all, seedOf(w.word, n + 11)) }
 }
 
 /** 이 문제가 다루는 단어들 */

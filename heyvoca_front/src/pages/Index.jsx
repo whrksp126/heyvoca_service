@@ -1,11 +1,10 @@
 // src/pages/Index.jsx
 // 앱 초기 진입 스플래시 — 전체 초기 데이터 로딩 완료 후 홈으로 진입
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUser } from '../context/UserContext';
 import { useVocabulary } from '../context/VocabularyContext';
-import lottie from 'lottie-web';
-import animationData from '../assets/lottie/heyvoca logo-01.json';
+import Splash from '../v2/pages/Splash';
 import postMessageManager from '../utils/postMessageManager';
 import '../index.css';
 
@@ -64,20 +63,6 @@ const Index = () => {
     return () => clearTimeout(timer);
   }, []);
 
-  // --- Lottie 로고 애니메이션 ---
-  useEffect(() => {
-    const container = document.getElementById("lottie-container");
-    if (container) {
-      const anim = lottie.loadAnimation({
-        container,
-        renderer: "svg",
-        loop: true,
-        autoplay: true,
-        animationData,
-      });
-      return () => anim.destroy();
-    }
-  }, []);
 
 
   // --- 로딩 steps 정의 (로그인 상태일 때만 의미 있음) ---
@@ -181,42 +166,8 @@ const Index = () => {
     message = firstPending ? firstPending.label : '거의 다 됐어요';
   }
 
-  // 최소 4% 보장 (빈 바 방지)
-  const barWidth = Math.max(4, progress * 100);
-
-  return (
-    <div className="bg-primary-main-100 dark:bg-layout-gray-dark w-full h-screen absolute top-0 left-0 flex flex-col items-center">
-      <div style={{ paddingTop: 'var(--status-bar-height)' }}></div>
-
-      {/* Lottie 로고 — 화면 정중앙 배치 (네이티브 부트스플래시와 위치·크기 일치) */}
-      <div
-        id="lottie-container"
-        className="w-[240px] absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
-      ></div>
-
-      {/* 프로그래스 영역 — 하단 영역(화면 하단에서 약 20% 지점), 로고와 겹침 없음 */}
-      <div className="absolute bottom-[20%] left-1/2 -translate-x-1/2 flex flex-col items-center gap-[12px]">
-        {/* 프로그래스바 트랙 — 짧은 pill, 중앙 고정폭 */}
-        <div className="w-[140px] h-[3px] rounded-full bg-primary-main-200 dark:bg-layout-gray-600 overflow-hidden">
-          {/* 채움 */}
-          <div
-            className="h-full rounded-full bg-primary-main-600 transition-[width] duration-500 ease-out"
-            style={{ width: `${barWidth}%` }}
-          />
-        </div>
-
-        {/* 단계 텍스트 — 바 아래, 고정 높이로 바 위치 안 밀리게 */}
-        <div className="h-[16px] flex items-center justify-center">
-          <span
-            key={message}
-            className="text-[11px] text-layout-gray-400 dark:text-layout-gray-300 text-center leading-none"
-          >
-            {message}
-          </span>
-        </div>
-      </div>
-    </div>
-  );
+  // 새 디자인 스플래시(크림 무늬 · 로고 · 물 주는 토끼 · 통통한 진행 바) — 진행·문구는 위에서 계산한 그대로
+  return <Splash progress={progress} message={message} />;
 };
 
 export default Index;

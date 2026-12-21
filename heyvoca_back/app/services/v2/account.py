@@ -6,7 +6,7 @@ from sqlalchemy import func
 
 from app import db
 from app.models.models import (
-    User, UserCombo, UserStudyLog, UserGoals, Goals, GoalType, UserHasToken, UserFarmItem, FarmItem,
+    User, UserStudyLog, UserGoals, Goals, GoalType, UserHasToken, UserFarmItem, FarmItem,
 )
 from app.services.v2 import prefs
 from app.services.v2.level import compute_level
@@ -47,7 +47,7 @@ def build_me(user_id):
     lv = compute_level(u.id)
     return {
         'user': {'id': str(u.id), 'nickname': u.username or u.name, 'profile_image': None,
-                 'avatar': p['avatar'], 'frame': p['frame']},
+                 'avatar': p['avatar'], 'frame': p['frame'], 'costume': p.get('costume') or ''},
         'gem_cnt': int(u.gem_cnt or 0),
         'level': lv['level'],
         'score_breakdown': lv['score_breakdown'],
@@ -71,24 +71,27 @@ def _profile_stats(user_id):
     from app.services.study_day import logical_today, logical_day_start_utc
 
     now = dt.datetime.utcnow()
-    combo = db.session.query(UserCombo.current_combo, UserCombo.best_combo).filter(
-        UserCombo.user_id == user_id).first()
+    from app.services.v2 import combo as v2combo
+    from app.utils.dict_lang import get_dict_lang
+    lang = get_dict_lang()
+    cs = v2combo.state(user_id)  # 학습 언어별
     st = _streak_state(user_id, now)
     today = logical_today(now)
     week_from = logical_day_start_utc(now) - dt.timedelta(days=(today - _week_start(today)).days)
     weekly = db.session.query(func.count(func.distinct(UserStudyLog.user_voca_id))).filter(
-        UserStudyLog.user_id == user_id, UserStudyLog.created_at >= week_from).scalar() or 0
+        UserStudyLog.user_id == user_id, UserStudyLog.created_at >= week_from,
+        UserStudyLog.dict_lang == lang).scalar() or 0
     learned = db.session.query(func.count(func.distinct(UserStudyLog.user_voca_id))).filter(
-        UserStudyLog.user_id == user_id).scalar() or 0
+        UserStudyLog.user_id == user_id, UserStudyLog.dict_lang == lang).scalar() or 0
     # 퍼펙트 = 5문제 이상 푼 학습 회차 중 모두 맞힌 회차
     sub = (db.session.query(UserStudyLog.session_id,
                             func.count(UserStudyLog.id).label('n'),
                             func.min(UserStudyLog.was_correct).label('all_ok'))
-           .filter(UserStudyLog.user_id == user_id)
+           .filter(UserStudyLog.user_id == user_id, UserStudyLog.dict_lang == lang)
            .group_by(UserStudyLog.session_id).subquery())
     perfect = db.session.query(func.count()).select_from(sub).filter(sub.c.n >= 5, sub.c.all_ok == 1).scalar() or 0
     return {
-        'best_combo': {'now': int(combo[0] if combo else 0), 'best': int(combo[1] if combo else 0)},
+        'best_combo': {'now': int(cs['current']), 'best': int(cs['best'])},
         'weekly_words': int(weekly),
         'streak_days': {'now': int(st['current']), 'best': int(st['best'])},
         'learned_words': int(learned),
@@ -141,6 +144,10 @@ def save_avatar(user_id, body):
         if body['avatar'] not in AVATARS:
             raise AccountError('invalid_avatar', '없는 아바타예요.')
         patch['avatar'] = body['avatar']
+    if body.get('costume') is not None:
+        if body['costume'] not in prefs.COSTUMES:
+            raise AccountError('invalid_costume', '없는 코스튬이에요.')
+        patch['costume'] = body['costume']
     if body.get('frame') is not None:
         if body['frame'] not in prefs.FRAMES:
             raise AccountError('invalid_frame', '없는 액자예요.')

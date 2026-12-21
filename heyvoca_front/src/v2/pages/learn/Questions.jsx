@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import usePress from '../../components/usePress'
 import { feel } from '../../lib/feel'
@@ -16,6 +16,9 @@ const SHADE = '#E9DCC8'
 const Img = ({ src, w, style }) => (
   <img src={src} alt="" draggable={false} className="pointer-events-none select-none object-contain" style={{ width: u(w), ...style }} />
 )
+
+/** 키보드가 있는 기기(마우스·트랙패드)인지 — 조각에 단축키 숫자를 보일지 */
+const FINE = typeof window !== 'undefined' && window.matchMedia?.('(hover: hover) and (pointer: fine)').matches
 
 /** 품사 꼬리표 */
 function Pos({ children, tone = 'idle' }) {
@@ -35,7 +38,7 @@ function Tile({ tone = 'idle', onPress, disabled, children, style, className = '
   // 눌림은 윗면만 내려가게 — 버튼 바깥 크기는 그대로라 아래 내용이 흔들리지 않는다
   const d = 3
   return (
-    <button type="button" aria-label={label} {...handlers} disabled={disabled}
+    <button type="button" aria-label={label} {...handlers} disabled={disabled} data-fly={tone === 'good' ? 'opt' : undefined} tabIndex={-1}
       className={`relative block w-full select-none touch-manipulation text-left ${className}`}
       style={style}>
       <span aria-hidden className="absolute inset-x-0 bottom-0" style={{ top: u(d), borderRadius: u(radius), background: tone === 'idle' ? SHADE : edge, opacity: tone === 'idle' ? 1 : 0.55 }} />
@@ -51,30 +54,97 @@ function BigCard({ tone = 'idle', children, style, className = '', stampLabel })
   const [bg, edge] = TONE[tone]
   const idle = tone === 'idle'
   return (
-    <div className={`relative w-full ${className}`}
+    <div className={`relative w-full ${className}`} data-fly={tone === 'good' ? 'card' : undefined}
       style={{ borderRadius: u(20), background: idle ? CARD : bg, border: `${u(2)} solid ${idle ? LINE : edge}`, boxShadow: `0 ${u(4)} 0 ${idle ? SHADE : edge}`, transition: 'background .15s, border-color .15s', ...style }}>
       {children}
-      {(tone === 'good' || tone === 'bad' || (tone === 'show' && stampLabel)) && <Stamp kind={tone} label={stampLabel} />}
+      {(tone === 'good' || tone === 'bad' || ((tone === 'show' || tone === 'miss') && stampLabel)) && <Stamp kind={tone} label={stampLabel} />}
     </div>
+  )
+}
+
+/** 숨긴 복사본의 높이를 잰다(px) — 자리를 미리 딱 맞게 잡아 두는 데 쓴다 */
+function useHeight() {
+  // 콜백 ref — 흔들기(Shake) 등으로 노드가 새로 만들어져도 새 노드를 다시 잰다. 떨어진 노드의 0 은 무시.
+  const [h, setH] = useState(0)
+  const ro = useRef(null)
+  const ref = useCallback((el) => {
+    ro.current?.disconnect()
+    if (!el) return
+    const on = () => { if (el.isConnected && el.offsetHeight) setH(el.offsetHeight) }
+    on()
+    ro.current = new ResizeObserver(on)
+    ro.current.observe(el)
+  }, [])
+  useEffect(() => () => ro.current?.disconnect(), [])
+  return [ref, h]
+}
+
+/**
+ * 듣기 문제 — 글자를 흐리게 가려 두고, 누르면 보여 준다(채점되면 저절로 열린다).
+ * 고르는 판(Tile) 안에 있어도 이 부분을 누르면 고르기가 아니라 '보기'만 한다.
+ */
+function Veil({ open, children, onOpen, className = '', style }) {
+  const [shown, setShown] = useState(false)
+  const on = open || shown
+  const stop = (e) => e.stopPropagation()
+  return (
+    <span className={`relative inline-block max-w-full ${className}`} style={style}
+      onPointerDown={on ? undefined : stop} onPointerUp={on ? undefined : (e) => { stop(e); feel.pick(); setShown(true); onOpen?.() }}
+      onClick={on ? undefined : stop}>
+      <span style={{ filter: on ? 'none' : `blur(${u(7)})`, opacity: on ? 1 : 0.75, transition: 'filter .25s, opacity .25s', userSelect: on ? 'auto' : 'none' }}>{children}</span>
+      {!on && (
+        <span aria-label="눌러서 보기" className="hv-body absolute inset-0 flex items-center justify-center whitespace-nowrap" style={{ fontSize: u(12), color: '#A08672', fontWeight: 700, cursor: 'pointer' }}>
+          눌러서 보기
+        </span>
+      )}
+    </span>
+  )
+}
+
+/** 카드 위 '듣기 문제' 띠 */
+function ListenBadge() {
+  return (
+    <span className="hv-body absolute flex items-center" style={{ left: u(14), top: u(-13), height: u(24), padding: `0 ${u(10)}`, borderRadius: u(12), background: '#EAF3FB', border: `${u(1.6)} solid #A9CBEF`, fontSize: u(12), color: '#2F6FB0', fontWeight: 700 }}>듣기 문제</span>
+  )
+}
+
+/** 작은 스피커 — 고르는 판 안에서도 누르면 듣기만 한다 */
+function MiniSpeaker({ onPress, size = 30 }) {
+  const stop = (e) => e.stopPropagation()
+  return (
+    <span role="button" aria-label="듣기" className="flex shrink-0 items-center justify-center rounded-full"
+      onPointerDown={stop} onClick={stop} onPointerUp={(e) => { stop(e); onPress() }}
+      style={{ width: u(size), height: u(size), background: '#fff', border: `${u(1.5)} solid #E6D5BC`, boxShadow: `0 ${u(2)} 0 #EADFCD`, cursor: 'pointer' }}>
+      <Img src={icSpeaker} w={size * 0.6} />
+    </span>
+  )
+}
+
+/** 신규 단어 확인 띠 — 'NEW · 이 단어 아시나요?' */
+function NewBadge() {
+  return (
+    <span className="absolute left-1/2 flex items-center whitespace-nowrap" style={{ top: u(-14), transform: 'translateX(-50%)', height: u(27), padding: `0 ${u(11)} 0 ${u(4)}`, gap: u(6), borderRadius: u(14), background: '#E4F5F0', border: `${u(1.8)} solid #8FD3C2`, boxShadow: `0 ${u(2)} 0 #BFE6DB` }}>
+      <span className="font-hv flex items-center" style={{ height: u(19), padding: `0 ${u(7)}`, borderRadius: u(10), background: '#4FB7A2', color: '#fff', fontSize: u(11.5), letterSpacing: '0.04em' }}>NEW</span>
+      <span className="font-hv" style={{ fontSize: u(13.5), color: '#2F7F72' }}>이 단어 아시나요?</span>
+    </span>
   )
 }
 
 /** 단어 카드(위) — 단어·발음 기호·발음 듣기. listen 이면 채점 전까지 단어를 가리고 큰 스피커만 */
 function WordCard({ w, onSpeak, tone = 'idle', listen }) {
-  if (listen && tone === 'idle') {
-    return (
-      <BigCard tone={tone} className="flex flex-col items-center justify-center" style={{ height: u(150) }}>
-        <RoundBtn label="단어 듣기" size={74} onPress={() => onSpeak(w)}><Img src={icSpeaker} w={42} /></RoundBtn>
-        <p className="hv-body" style={{ marginTop: u(10), fontSize: u(13.5), color: SUB }}>잘 듣고 알맞은 뜻을 골라요</p>
-      </BigCard>
-    )
-  }
+  // 듣기 문제 — 단어는 흐리게 가려 두고(누르면 보임) 스피커는 그대로
+  const body = (
+    <>
+      {w.language === 'ja' && w.reading && w.reading !== w.word && <p className="hv-body" style={{ marginBottom: u(2), fontSize: u(14), color: SUB }}>{w.reading}</p>}
+      <p className="font-hv break-words" style={{ fontSize: u(w.word.length > 18 ? 23 : w.word.length > 11 ? 28 : 33), lineHeight: 1.15, color: tone === 'idle' ? INK : TONE[tone][2] }}>{w.word}</p>
+      {w.ipa && w.language !== 'ja' && <p className="hv-body" style={{ marginTop: u(6), fontSize: u(14), color: SUB }}>{w.ipa}</p>}
+    </>
+  )
   return (
     <BigCard tone={tone} className="flex items-center" style={{ height: u(150), padding: `0 ${u(18)} 0 ${u(20)}` }}>
+      {listen && tone === 'idle' && <ListenBadge />}
       <div className="min-w-0 flex-1">
-        {w.language === 'ja' && w.reading && w.reading !== w.word && <p className="hv-body" style={{ marginBottom: u(2), fontSize: u(14), color: SUB }}>{w.reading}</p>}
-        <p className="font-hv break-words" style={{ fontSize: u(w.word.length > 18 ? 23 : w.word.length > 11 ? 28 : 33), lineHeight: 1.15, color: tone === 'idle' ? INK : TONE[tone][2] }}>{w.word}</p>
-        {w.ipa && w.language !== 'ja' && <p className="hv-body" style={{ marginTop: u(6), fontSize: u(14), color: SUB }}>{w.ipa}</p>}
+        {listen ? <Veil open={tone !== 'idle'}><div>{body}</div></Veil> : body}
       </div>
       <RoundBtn label="발음 듣기" size={46} onPress={() => onSpeak(w)}><Img src={icSpeaker} w={26} /></RoundBtn>
     </BigCard>
@@ -113,7 +183,9 @@ export const McQuestion = forwardRef(function McQuestion({ q, graded, result, on
       setOut(new Set([cand[0]]))
       return '틀린 보기 하나를 지웠어요'
     },
-  }), [pick, q, out, covered])
+    // 키보드 — 1~4 로 보기 고르기
+    key: (k) => { const i = Number(k) - 1; if (i >= 0 && i < q.options.length) { if (covered) setCovered(false); choose(i) } },
+  }), [pick, q, out, covered]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const choose = (i) => {
     if (graded || out.has(i)) return
@@ -169,16 +241,24 @@ export const McQuestion = forwardRef(function McQuestion({ q, graded, result, on
 
 /* ---------------- 카드 맞추기 ---------------- */
 
-function MatchCard({ tone, num, text, isWord, onPress, disabled, shake, sound }) {
+function MatchCard({ tone, num, text, isWord, onPress, disabled, shake, sound, onSound, wk }) {
   const stampKind = ['good', 'bad', 'pick', 'miss', 'show'].includes(tone) ? tone : null
   return (
-    <Shake n={shake}>
+    <Shake n={shake} data-match-w={wk}>
       <Tile tone={tone} onPress={onPress} disabled={disabled} label={text} style={{ height: u(78) }}>
         <span className="relative flex h-full items-center justify-center text-center" style={{ padding: `0 ${u(8)}` }}>
           {num != null && <span className="hv-body absolute" style={{ left: u(8), top: u(5), fontSize: u(11.5), color: tone === 'idle' ? SUB : TONE[tone][2] }}>{num}</span>}
-          {sound
-            ? <Img src={icSpeaker} w={34} />
-            : <span className={isWord ? 'font-hv break-words' : 'hv-body break-keep'} style={{ fontSize: u(isWord ? (text.length > 11 ? 15 : 17) : 14.5), lineHeight: 1.3, color: tone === 'idle' ? INK : TONE[tone][2] }}>{text}</span>}
+          {(() => {
+            const label = <span className={isWord ? 'font-hv break-words' : 'hv-body break-keep'} style={{ fontSize: u(isWord ? (text.length > 11 ? 15 : 17) : 14.5), lineHeight: 1.3, color: tone === 'idle' ? INK : TONE[tone][2] }}>{text}</span>
+            if (!sound) return label
+            // 듣기 — 왼쪽 스피커(듣기만) + 가린 단어(누르면 보임). 판의 나머지를 누르면 고른다.
+            return (
+              <span className="flex w-full items-center" style={{ gap: u(6), paddingLeft: u(10) }}>
+                <MiniSpeaker onPress={onSound} />
+                <span className="min-w-0 flex-1 text-center"><Veil open={false}>{label}</Veil></span>
+              </span>
+            )
+          })()}
         </span>
         {stampKind && <Stamp key={stampKind} kind={stampKind} />}
       </Tile>
@@ -192,9 +272,9 @@ function MatchCard({ tone, num, text, isWord, onPress, disabled, shake, sound })
  * 틀리면 둘 다 흔들리며 빨간 '오답' 도장 → 그 기록은 맞힐 때까지 남는다(연한 빨강 + 오답 도장).
  * 모두 맞히면 onDone.
  */
-export const MatchQuestion = forwardRef(function MatchQuestion({ q, graded, onDone, onSpeak, autoSpeak }, ref) {
+export const MatchQuestion = forwardRef(function MatchQuestion({ q, graded, onDone, onSpeak, autoSpeak, onPairOk }, ref) {
   const listen = q.dir === 'listen' // 단어 칸은 소리로만 — 맞히거나 채점되면 글자가 보인다
-  const swap = q.dir === 'm2w' // 왼쪽 뜻 · 오른쪽 단어
+  // 단어는 늘 왼쪽(번호 1~4) · 뜻은 오른쪽(번호 없음 → 맞히면 단어 번호가 붙는다)
   // 규칙: 단어 하나 + 뜻 하나를 고르면 바로 채점한다. 단어마다 기회는 한 번 —
   //  맞으면 두 칸 모두 정답, 틀리면 그 단어와 그 단어의 진짜 뜻이 오답으로 남는다(다시 풀지 않음).
   //  내가 잘못 고른 뜻 칸은 다른 단어의 짝이라 잠깐 흔들린 뒤 다시 고를 수 있게 둔다.
@@ -242,12 +322,21 @@ export const MatchQuestion = forwardRef(function MatchQuestion({ q, graded, onDo
       setFlash(k); later(() => setFlash(null), 1400)
       return '짝 하나를 살짝 보여 줄게요'
     },
-  }), [q, flash])
+    // 키보드 — 숫자로 왼쪽 단어를 고르고, 이어서 숫자로 오른쪽 뜻(위에서부터)을 고른다. Esc 는 고르기 취소
+    key: (k) => {
+      if (k === 'Escape') { setSel(null, null); return }
+      const i = Number(k) - 1
+      if (!(i >= 0 && i < n)) return
+      if (selRef.current.w != null) tapM(i)
+      else tapW(i)
+    },
+  }), [q, flash]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const tryPair = (w, m) => {
     setSel(null, null)
     if (pairOfPos(m) === w) {
       feel.match()
+      onPairOk?.(q.pairs[w], w)
       settle({ ...resRef.current, [w]: 'good' })
     } else {
       feel.wrong()
@@ -293,12 +382,12 @@ export const MatchQuestion = forwardRef(function MatchQuestion({ q, graded, onDo
         const m = k // 행 k: 왼쪽 단어 k, 오른쪽 뜻 칸 k
         const mk = pairOfPos(m)
         const cells = [
-          <MatchCard key={`w${k}`} disabled={graded} tone={toneW(k)} num={k + 1} text={p.word} isWord onPress={() => tapW(k)}
-            sound={listen && !res[k]} shake={last?.w === k ? last.n : 0} />,
+          <MatchCard key={`w${k}`} wk={k} disabled={graded} tone={toneW(k)} num={k + 1} text={p.word} isWord onPress={() => tapW(k)}
+            sound={listen && !res[k]} onSound={() => onSpeak(q.pairs[k])} shake={last?.w === k ? last.n : 0} />,
           <MatchCard key={`m${m}`} disabled={graded} tone={toneM(m)} num={res[mk] ? mk + 1 : null} text={q.pairs[mk].meaning.split(', ').slice(0, 2).join(', ')} onPress={() => tapM(m)}
             shake={last?.m === m ? last.n : 0} />,
         ]
-        return swap ? cells.reverse() : cells
+        return cells
       })}
     </div>
   )
@@ -365,7 +454,7 @@ export const SpellQuestion = forwardRef(function SpellQuestion({ q, graded, resu
     back: () => {
       if (graded) return
       setLetters((l) => {
-        for (let i = l.length - 1; i >= 0; i--) if (l[i] && !fixed(i)) { feel.tap(); const x = l.slice(); x[i] = ''; return x }
+        for (let i = l.length - 1; i >= 0; i--) if (l[i] && !fixed(i)) { feel.unplace(); const x = l.slice(); x[i] = ''; return x }
         return l
       })
     },
@@ -384,9 +473,9 @@ export const SpellQuestion = forwardRef(function SpellQuestion({ q, graded, resu
   const longest = Math.max(1, ...words.map((g) => g.length))
   const cell = Math.max(15, Math.min(ja ? 30 : 26, (300 - (longest - 1) * gap) / longest, n > 14 ? 21 : 99))
   const showAnswer = graded && (revealed || result?.kind !== 'correct')
-  // '아는지 확인'에서 모르는 건 실패가 아니다 — 빨간 오답 대신 노란 '배울 단어'
+  // '아는지 확인'에서 틀리면 — 오답이라는 건 분명히(연한 빨강 + '몰랐어요' 도장), 다만 흔들기 없이 부드럽게
   const learnIt = q.pretest && graded && result?.kind !== 'correct'
-  const cardTone = !graded ? 'idle' : result?.kind === 'correct' ? 'good' : learnIt ? 'show' : 'bad'
+  const cardTone = !graded ? 'idle' : result?.kind === 'correct' ? 'good' : learnIt ? 'miss' : 'bad'
 
   const slot = (i) => {
     const c = letters[i]
@@ -398,7 +487,6 @@ export const SpellQuestion = forwardRef(function SpellQuestion({ q, graded, resu
       const ok = !revealed && norm(c) === norm(chars[i])
       color = revealed ? TONE.show[2] : ok ? TONE.good[2] : TONE.bad[2]
       line = revealed ? TONE.show[1] : ok ? TONE.good[1] : TONE.bad[1]
-      if (learnIt) { color = TONE.show[2]; line = TONE.show[1] }
     } else if (i < given) { color = '#A08A78' }
     else if (hinted[i]) { color = '#3E9A8C'; line = '#8FD3C7' }
     else if (i === cursor) { line = '#F08A4B' }
@@ -416,7 +504,9 @@ export const SpellQuestion = forwardRef(function SpellQuestion({ q, graded, resu
 
   return (
     <Shake n={cardTone === 'bad' ? 1 : 0}>
-      <BigCard tone={cardTone} stampLabel={learnIt ? '배울 단어' : undefined} className="flex flex-col items-center justify-center text-center" style={{ minHeight: u(214), padding: `${u(18)} ${u(16)} ${u(12)}` }}>
+      <BigCard tone={cardTone} stampLabel={learnIt ? '몰랐어요' : undefined} className="flex flex-col items-center justify-center text-center" style={{ minHeight: u(214), padding: `${u(18)} ${u(16)} ${u(12)}` }}>
+        {/* 신규 단어 확인 문제 표시 — 카드 위 테두리에 걸친 띠(높이를 차지하지 않는다) */}
+        {q.pretest && <NewBadge />}
         {/* 품사 + 뜻 — 한 줄 */}
         <div className="flex max-w-full items-center justify-center" style={{ gap: u(8) }}>
           {q.word.pos && <Pos>{q.word.pos}</Pos>}
@@ -447,22 +537,27 @@ export const SpellQuestion = forwardRef(function SpellQuestion({ q, graded, resu
 /* ---------------- 문장 완성(단어 조각 놓기) ---------------- */
 
 /** 조각 — 아래 조각 통과 위 답 자리에서 같은 모양 */
-function Chunk({ text, en, tone = 'idle', onPress, disabled, ghost }) {
+// 조각 크기 — 답 자리가 넘치면 한 단계씩 줄인다(0 보통 · 1 작게 · 2 더 작게)
+const CHUNK = [{ h: 45, p: 14, en: 16, ko: 15.5 }, { h: 39, p: 11, en: 14.5, ko: 14 }, { h: 34, p: 8, en: 13, ko: 12.5 }, { h: 30, p: 6, en: 12, ko: 11.5 }]
+
+function Chunk({ text, en, tone = 'idle', onPress, disabled, ghost, size = 0, keyNo }) {
+  const Z = CHUNK[size]
   if (ghost) {
     // 자리만 남긴다(조각을 쓰면 아래 줄이 다시 흐르지 않게)
     return (
       <span aria-hidden className={en ? 'font-hv' : 'hv-body'}
-        style={{ display: 'inline-flex', alignItems: 'center', height: u(42), padding: `0 ${u(14)}`, borderRadius: u(12), border: `${u(1.8)} dashed #E3D3BC`, background: 'rgba(240,230,215,.45)', fontSize: u(en ? 16 : 15.5), color: 'transparent' }}>
+        style={{ display: 'inline-flex', alignItems: 'center', height: u(Z.h), padding: `0 ${u(Z.p)}`, borderRadius: u(12), border: `${u(1.8)} dashed #E3D3BC`, background: 'rgba(240,230,215,.45)', fontSize: u(en ? Z.en : Z.ko), color: 'transparent' }}>
         {text}
       </span>
     )
   }
   return (
-    <Tile tone={tone} onPress={onPress} disabled={disabled} label={text} radius={12} style={{ width: 'auto', height: u(45) }}>
+    <Tile tone={tone} onPress={onPress} disabled={disabled} label={text} radius={12} style={{ width: 'auto', height: u(Z.h) }}>
       <span className={`flex h-full items-center whitespace-nowrap ${en ? 'font-hv' : 'hv-body'}`}
-        style={{ padding: `0 ${u(14)}`, fontSize: u(en ? 16 : 15.5), color: tone === 'idle' ? INK : TONE[tone][2] }}>
+        style={{ padding: `0 ${u(Z.p)}`, fontSize: u(en ? Z.en : Z.ko), color: tone === 'idle' ? INK : TONE[tone][2] }}>
         {text}
       </span>
+      {keyNo != null && <span aria-hidden className="hv-body absolute" style={{ left: u(4), top: u(1), fontSize: u(9.5), color: '#B6A08A' }}>{keyNo}</span>}
     </Tile>
   )
 }
@@ -516,7 +611,13 @@ export const SentenceQuestion = forwardRef(function SentenceQuestion({ q, graded
       setHintUsed(true)
       return `${keep + 1}번째 조각을 놓아 줬어요`
     },
-  }), [placed, q, hintUsed, need]) // eslint-disable-line react-hooks/exhaustive-deps
+    // 키보드 — 숫자로 아래 조각 놓기(조각 왼쪽 위 작은 숫자), Backspace 로 마지막 조각 되돌리기
+    key: (k) => {
+      if (k === 'Backspace') { if (placed.length) takeBack(placed[placed.length - 1]); return }
+      const b = q.bank[Number(k) - 1]
+      if (b) put(b.id)
+    },
+  }), [placed, q, hintUsed, need, graded]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const put = (id) => {
     if (graded || placed.includes(id) || placed.length >= need) return
@@ -525,41 +626,51 @@ export const SentenceQuestion = forwardRef(function SentenceQuestion({ q, graded
   }
   const takeBack = (id) => {
     if (graded) return
-    feel.tap()
+    feel.unplace()
     setPlaced(placed.filter((x) => x !== id))
   }
 
   const cardTone = !graded ? 'idle' : result?.kind === 'correct' ? 'good' : 'bad'
+  const listen = !!q.listen // 듣기 문제 — 보이는 쪽 문장을 가려 두고 소리로 맞힌다(누르면 보임)
+
+  // 답 자리에 놓인 조각이 잡아 둔 높이를 넘치면(오답 조각이 더 길 때 등) 조각을 한 단계씩 줄인다
+  const [size, setSize] = useState(0)
+  const ansRef = useRef(null)
+  useLayoutEffect(() => {
+    const el = ansRef.current
+    if (!el || size >= CHUNK.length - 1 || !placed.length || !measH) return
+    // 숨긴 높이 재기용 복사본(첫 자식)은 빼고, 놓인 조각이 아래로 넘쳤는지만 본다
+    // 레이아웃 위치(offsetTop)로 잰다 — 놓이는 조각의 튀어 오르는 움직임(transform)에 속지 않게
+    const bottom = Math.max(...[...el.children].slice(1).map((c) => c.offsetTop + c.offsetHeight))
+    if (bottom > el.clientHeight + 2) setSize(size + 1)
+  })
 
   // 답 자리 높이는 문제마다 한 번 정해 고정 — 조각을 놓든 채점하든 카드 높이가 변하지 않는다.
-  // 가장 긴 경우(정답 조각을 다 놓았을 때)의 줄 수를 글자 폭으로 어림한다.
-  const lines = (() => {
-    const cw = enBlank && latin ? 8.6 : 15.5 // 글자 1개 대략 폭(u)
-    const avail = 343 - 30 - 42 // 카드 안쪽 폭 - 스피커 자리
-    let line = 1
-    let x = 0
-    q.chunks.forEach((t) => {
-      const w = Math.max(46, t.length * cw + 30) + 7
-      if (x + w > avail && x > 0) { line += 1; x = 0 }
-      x += w
-    })
-    return Math.max(2, line)
-  })()
-  const answerH = lines * 45 + (lines - 1) * 10 + 8
+  // 정답 조각들로 채웠을 때의 높이를 숨긴 복사본으로 실제로 재서 딱 그만큼만 잡는다.
+  // 정답 조각 기준으로 잰다 — 더 긴 오답 조각이 놓여 넘치면 위에서 조각 크기를 한 단계씩 줄여 맞춘다
+  const widest = q.chunks.map((t, i) => ({ id: `m${i}`, t }))
+  const [measRef, measH] = useHeight()
+  const [fixRef, fixH] = useHeight()
+  const fixText = q.chunks.join(q.sep ?? ' ')
+  const answerStyle = { gap: `${u(8)} ${u(7)}`, alignContent: 'center' }
 
   // 답 자리 — 놓은 조각 + 남은 자리 밑줄
   const answer = (
-    <div className="flex flex-wrap items-center overflow-hidden" style={{ height: u(answerH), gap: `${u(10)} ${u(7)}`, alignContent: 'center' }}>
+    <div ref={ansRef} className="relative flex flex-wrap items-center" style={{ ...answerStyle, height: measH ? measH : u(45) }}>
+      {/* 높이 재기용 숨긴 복사본 */}
+      <div ref={measRef} aria-hidden className="pointer-events-none invisible absolute inset-x-0 top-0 flex flex-wrap items-center" style={answerStyle}>
+        {widest.map((b) => <Chunk key={b.id} text={b.t} en={enBlank && latin} ghost />)}
+      </div>
       {(revealed && graded ? q.chunks.map((t, i) => ({ id: `r${i}`, t })) : placed.map((id) => byId[id])).map((b, i) => (
         <motion.div key={b.id} initial={{ scale: 0.6, y: 18, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} transition={{ type: 'spring', damping: 17, stiffness: 520 }}>
-          <Chunk text={b.t} en={enBlank && latin} disabled={graded}
+          <Chunk text={b.t} en={enBlank && latin} disabled={graded} size={size}
             tone={!graded ? 'idle' : revealed ? 'show' : okAt(i) ? 'good' : 'bad'}
             onPress={() => takeBack(b.id)} />
         </motion.div>
       ))}
       {!graded && Array.from({ length: need - placed.length }, (_, i) => (
         <span key={`s${i}`} aria-hidden className="inline-block rounded-full"
-          style={{ width: u(46), height: u(3.5), marginTop: u(30), background: i === 0 ? '#F08A4B' : '#D9C7AE' }} />
+          style={{ width: u(46 - size * 8), height: u(3.5), marginTop: u(CHUNK[size].h - 17), background: i === 0 ? '#F08A4B' : '#D9C7AE' }} />
       ))}
     </div>
   )
@@ -569,11 +680,12 @@ export const SentenceQuestion = forwardRef(function SentenceQuestion({ q, graded
     return <>{text.slice(0, i)}<b style={{ color: '#C9663F' }}>{text.slice(i, i + word.length)}</b>{text.slice(i + word.length)}</>
   }
 
+  const veil = (el) => (listen ? <Veil open={graded} className="w-full" style={{ display: 'block' }}>{el}</Veil> : el)
   // 줄마다 오른쪽 끝에 스피커. 빈칸 줄은 채점 뒤에야 스피커가 나온다(문장이 완성됐을 때만 들려줌).
   const enRow = (
     <div className="flex" style={{ gap: u(8) }}>
       <div className="min-w-0 flex-1">
-        {enBlank ? answer : <p className="font-hv break-keep" style={{ fontSize: u(19), lineHeight: 1.45, color: INK }}>{keyBold(q.en, q.key.word)}</p>}
+        {enBlank ? answer : veil(<p className="font-hv break-keep" style={{ fontSize: u(19), lineHeight: 1.45, color: INK }}>{keyBold(q.en, q.key.word)}</p>)}
       </div>
       <RowSpeaker onSpeak={onSpeak} text={q.en} lang={lang} show={!enBlank || graded} />
     </div>
@@ -581,7 +693,7 @@ export const SentenceQuestion = forwardRef(function SentenceQuestion({ q, graded
   const koRow = (
     <div className="flex" style={{ gap: u(8) }}>
       <div className="min-w-0 flex-1">
-        {!enBlank ? answer : <p className="hv-body break-keep" style={{ fontSize: u(16.5), lineHeight: 1.5, color: '#6E5345' }}>{q.ko}</p>}
+        {!enBlank ? answer : veil(<p className="hv-body break-keep" style={{ fontSize: u(16.5), lineHeight: 1.5, color: '#6E5345' }}>{q.ko}</p>)}
       </div>
       <RowSpeaker onSpeak={onSpeak} text={q.ko} lang="ko" show={enBlank || graded} />
     </div>
@@ -591,16 +703,20 @@ export const SentenceQuestion = forwardRef(function SentenceQuestion({ q, graded
     <div className="flex w-full flex-col items-center">
       <Shake n={cardTone === 'bad' ? 1 : 0} className="w-full">
         <BigCard tone={cardTone} style={{ padding: `${u(16)} ${u(14)} ${u(14)} ${u(16)}` }}>
+          {listen && !graded && <ListenBadge />}
           {/* 위: 영어 / 아래: 한글 — 빈칸이 어느 쪽이든 배치는 같다 */}
           {enRow}
-          <div aria-hidden style={{ margin: `${u(12)} 0`, borderTop: `${u(1.5)} dashed #E3D3BC` }} />
+          <div aria-hidden style={{ margin: `${u(10)} 0`, borderTop: `${u(1.5)} dashed #E3D3BC` }} />
           {koRow}
-          {/* 정답 줄 — 자리는 처음부터 잡아 두고 틀렸을 때만 채운다(카드 높이 고정) */}
-          <div style={{ marginTop: u(10), height: u(42), overflow: 'hidden' }}>
+          {/* 정답 줄 — 정답 문장이 차지할 높이만큼만 처음부터 잡아 두고 틀렸을 때만 채운다(카드 높이 고정) */}
+          <div className="relative" style={{ marginTop: u(8), height: fixH || u(20) }}>
+            <p ref={fixRef} aria-hidden className={`invisible absolute inset-x-0 top-0 break-keep ${enBlank ? 'font-hv' : 'hv-body'}`} style={{ fontSize: u(14), lineHeight: 1.45 }}>
+              <span className="hv-body" style={{ fontSize: u(12.5), marginRight: u(6) }}>정답</span>{fixText}
+            </p>
             {graded && cardTone === 'bad' && !revealed && (
-              <motion.p className={`break-keep ${enBlank ? 'font-hv' : 'hv-body'}`} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
+              <motion.p className={`absolute inset-x-0 top-0 break-keep ${enBlank ? 'font-hv' : 'hv-body'}`} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
                 style={{ fontSize: u(14), lineHeight: 1.45, color: TONE.good[2] }}>
-                <span className="hv-body" style={{ fontSize: u(12.5), color: SUB, marginRight: u(6) }}>정답</span>{q.chunks.join(q.sep ?? ' ')}
+                <span className="hv-body" style={{ fontSize: u(12.5), color: SUB, marginRight: u(6) }}>정답</span>{fixText}
               </motion.p>
             )}
           </div>
@@ -608,10 +724,10 @@ export const SentenceQuestion = forwardRef(function SentenceQuestion({ q, graded
       </Shake>
 
       {/* 조각 */}
-      <div className="flex flex-wrap justify-center" style={{ marginTop: u(22), gap: `${u(10)} ${u(8)}`, opacity: graded ? 0 : 1, pointerEvents: graded ? 'none' : 'auto', transition: 'opacity .2s' }}>
+      <div className="flex flex-wrap justify-center" style={{ marginTop: u(18), gap: `${u(9)} ${u(8)}`, opacity: graded ? 0 : 1, pointerEvents: graded ? 'none' : 'auto', transition: 'opacity .2s' }}>
         {q.bank.map((b) => (placed.includes(b.id) || (graded && revealed)
           ? <Chunk key={b.id} text={b.t} en={enBlank && latin} ghost />
-          : <Chunk key={b.id} text={b.t} en={enBlank && latin} disabled={graded} onPress={() => put(b.id)} />))}
+          : <Chunk key={b.id} text={b.t} en={enBlank && latin} disabled={graded} onPress={() => put(b.id)} keyNo={FINE && q.bank.length <= 9 ? q.bank.indexOf(b) + 1 : null} />))}
       </div>
     </div>
   )

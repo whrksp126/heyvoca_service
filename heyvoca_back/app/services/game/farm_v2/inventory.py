@@ -129,6 +129,8 @@ ITEM_LABEL = {
     FarmItem.SHOVEL:   '새심기 삽',
     FarmItem.NUTRIENT: '영양 회복제',
     FarmItem.SHIELD:   '연속 학습 보호권',
+    FarmItem.COMBO:    '콤보 방패',
+    FarmItem.HINT:     '힌트 돋보기',
 }
 
 

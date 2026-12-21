@@ -155,21 +155,22 @@ def _pick_review(user_id, count):
     from app.services.recommend.pool import build_candidate_pool
 
     pool = build_candidate_pool(user_id, None)
+    # 1) 복습 예정일이 지난·오늘인 단어(망각곡선 기준 가장 오래 밀린 순) 먼저
     due = sorted((it for it in pool if it.bucket in ('overdue', 'today')), key=_next_review)[:count]
-    if due:
-        random.shuffle(due)
-        data = _bridge(create_session, path='/study/sessions', json={'test_type': 'quick', 'book_ids': ['all']})
-        return data['session_id'], _review_items(due)
-
+    due_ids = {it.user_voca_id for it in due}
+    # 2) 모자라면 기존 앱(prod)과 같은 추천(/study/recommend review — FSRS '다음 차례' 우선)으로 채운다
     data = _bridge(get_recommend, method='GET', path='/study/recommend',
                    query={'mode': 'review', 'type': 'quick', 'count': str(count)})
-    items = data.get('items') or []
+    fill = [it for it in (data.get('items') or []) if it['user_voca_id'] not in due_ids]
+    items = _review_items(due) + fill[:count - len(due)]
+    # 3) 그래도 모자라면 예정일 전인 썩은 단어로
     if len(items) < count:
         chosen = {it['user_voca_id'] for it in items}
         rest = [it for it in pool if it.bucket != 'new' and it.user_voca_id not in chosen]
         rotten = rotten_user_voca_ids(user_id, [it.user_voca_id for it in rest])
         extra = sorted((it for it in rest if it.user_voca_id in rotten), key=_next_review)
         items = items + _review_items(extra[:count - len(items)])
+    random.shuffle(items)
     return data['session_id'], items
 
 
@@ -191,7 +192,21 @@ def new_candidates(user_id, limit=60):
 
 # ── 시작 / 복원 ──
 
-def start_session(user_id: UUID, mode, count=None, force=False, ids=None):
+def _pick_focus(user_id, ids, count):
+    """정해진 단어만 복습(통계 '취약 단어 복습하기'·한 단어 복습). 풀에 없는(지운) 단어는 뺀다."""
+    from app.routes.study import create_session
+    from app.services.recommend.pool import build_candidate_pool
+    want = list(dict.fromkeys(ids))[:count]
+    by_id = {it.user_voca_id: it for it in build_candidate_pool(user_id, None) if it.bucket != 'new'}
+    items = _review_items([by_id[i] for i in want if i in by_id])
+    if not items:
+        return None, []
+    data = _bridge(create_session, path='/study/sessions', json={'test_type': 'quick'})
+    random.shuffle(items)
+    return data['session_id'], items
+
+
+def start_session(user_id: UUID, mode, count=None, force=False, ids=None, focus=None):
     if mode not in MODES:
         raise StudyError('invalid_mode', 'mode 는 review 또는 plant 여야 해요.')
     test_type, default, maximum = MODES[mode]
@@ -203,7 +218,13 @@ def start_session(user_id: UUID, mode, count=None, force=False, ids=None):
     level_before = _fresh_level(user_id)
     gem_before = _gem(user_id)
 
-    if mode == 'review':
+    if mode == 'review' and (focus == 'weak' or ids):
+        if focus == 'weak':
+            from app.services.v2.stats import weak_ids
+            ids = weak_ids(user_id)
+        ids = [int(x) for x in (ids or []) if str(x).isdigit()]
+        session_id, items = _pick_focus(user_id, ids, count)
+    elif mode == 'review':
         session_id, items = _pick_review(user_id, count)
     else:
         from app.routes.study import get_recommend
@@ -222,7 +243,7 @@ def start_session(user_id: UUID, mode, count=None, force=False, ids=None):
 
     questions, words = Q.build_questions(user_id, mode, items)
     from app.services.v2.learn_words import build_words
-    learn_words = build_words(user_id, items) if questions else []
+    learn_words = build_words(user_id, items, easy=(mode == 'plant')) if questions else []
     if not questions:
         reason = 'no_words'
         if mode == 'plant' and not force and not items:
@@ -556,6 +577,10 @@ def record_answer(user_id, sid, body):
                 add_confused(user_id, key, int(picked))
             except (TypeError, ValueError):
                 pass
+        # 언어별 전역 콤보 — 단어 학습(review)의 단어별 첫 풀이만
+        if state['mode'] == 'review' and res['word_recorded']:
+            from app.services.v2 import combo
+            res['global_combo'] = combo.apply(user_id, correct)
         if graded:
             state['combo_run'] = state['combo_run'] + 1 if correct else 0
             state['best_run'] = max(state['best_run'], state['combo_run'])

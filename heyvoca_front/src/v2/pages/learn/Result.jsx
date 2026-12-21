@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { feel, useCountUp } from '../../lib/feel'
 import Backdrop from '../home/Backdrop'
@@ -9,6 +9,8 @@ import stickerPerfect from '../../assets/hv/learn/sticker_perfect@2x.webp'
 import stickerGood from '../../assets/hv/learn/sticker_good@2x.webp'
 import icSprout from '../../assets/hv/learn/ic_sprout@2x.webp'
 import gemIcon from '../../assets/hv/profile/ic_gem@2x.webp'
+import flame from '../../assets/hv/streak/flame@2x.webp'
+import FarmScene from '../streak/FarmScene'
 
 const SUB = '#8C7466'
 const PASTEL = ['#FFB5A7', '#FFE29A', '#B5E2D0', '#A8D8F0', '#CDB4DB', '#FFC8DD', '#BDE0A8', '#FFD0A0']
@@ -68,20 +70,24 @@ function Burst({ count = 46 }) {
   )
 }
 
-function Cheer({ perfect, title, summary, onContinue }) {
+function Cheer({ perfect, title, summary, onContinue, gem }) {
   const [canGo, setCanGo] = useState(false)
+  const [gemGo, setGemGo] = useState(false)
+  const hasGem = gem?.n > 0
   useEffect(() => {
     const t1 = setTimeout(() => feel.pop(), 60)
-    const t2 = setTimeout(() => (perfect ? feel.fanfare() : feel.reward()), 320)
-    const t3 = setTimeout(() => setCanGo(true), 1700)
+    const t2 = setTimeout(() => (perfect ? feel.fanfare() : feel.celebrate()), 320)
+    // 보석이 있으면 축하 멘트가 나온 뒤 이어서 보석 연출 → 끝나면 넘어갈 수 있다
+    const t3 = setTimeout(() => (hasGem ? setGemGo(true) : setCanGo(true)), hasGem ? 1250 : 1700)
     return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3) }
-  }, [perfect])
+  }, [perfect, hasGem])
 
   return (
     <motion.div className="absolute inset-0 flex flex-col items-center overflow-hidden" onClick={() => { if (canGo) { feel.tap(); onContinue() } }}
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.18 } }} transition={{ duration: 0.22 }}
       style={{ background: 'rgba(38,26,16,.74)', padding: `calc(env(safe-area-inset-top) + ${u(70)}) 0 calc(env(safe-area-inset-bottom) + ${u(26)})` }}>
       <Confetti count={perfect ? 54 : 30} seed={3} />
+      {hasGem && <GemFly before={gem.before} n={gem.n} start={gemGo} onDone={() => setCanGo(true)} />}
 
       {/* 제목 */}
       <motion.h1 className="relative z-[4]" initial={{ scale: 0.3, opacity: 0, y: 10 }} animate={{ scale: [0.3, 1.18, 0.96, 1], opacity: 1, y: 0 }} transition={{ duration: 0.38, times: [0, 0.55, 0.8, 1] }}
@@ -121,6 +127,195 @@ function Cheer({ perfect, title, summary, onContinue }) {
               </Slab>
               <motion.span className="hv-body" animate={{ opacity: [0.45, 1, 0.45] }} transition={{ duration: 1.6, repeat: Infinity }}
                 style={{ marginTop: u(14), fontSize: u(13.5), color: 'rgba(255,248,235,.8)' }}>화면을 눌러도 넘어가요</motion.span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </motion.div>
+  )
+}
+
+/* ---------------- 1.5 연속 학습 — 농장에 물 주기(오늘 첫 학습일 때만) ---------------- */
+
+const DOW7 = ['월', '화', '수', '목', '금', '토', '일']
+
+function FarmWater({ before, after, days, prevDays, onContinue }) {
+  const [canGo, setCanGo] = useState(false)
+  // 연속 일수 — 어제까지의 숫자에서 시작해 물 주기와 함께 +1 로 바뀐다
+  const [shown, setShown] = useState(prevDays ?? Math.max(0, days - 1))
+  const week = days > 0 && days % 7 === 0
+  const grown = (after?.stage ?? 0) > (before?.stage ?? 0)
+  useEffect(() => {
+    const t0 = setTimeout(() => feel.water(), 200)
+    const t1 = setTimeout(() => { if (grown) feel.reward(); else feel.water() }, 1300)
+    const t2 = setTimeout(() => setCanGo(true), 2300)
+    const t3 = setTimeout(() => { setShown(days); feel.orbArrive() }, 900)
+    return () => { clearTimeout(t0); clearTimeout(t1); clearTimeout(t2); clearTimeout(t3) }
+  }, [grown, days])
+  const stage = after?.stage ?? 0
+  const line = stage >= 7 ? '이번 주 당근을 다 키웠어요!' : stage === 1 ? '이번 주 씨앗을 심었어요!' : '당근이 한 뼘 더 자랐어요!'
+  return (
+    <motion.div className="absolute inset-0 flex flex-col items-center overflow-hidden" onClick={() => { if (canGo) { feel.tap(); onContinue() } }}
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.18 } }}
+      style={{ background: '#FDF8EF', padding: `calc(env(safe-area-inset-top) + ${u(76)}) 0 calc(env(safe-area-inset-bottom) + ${u(26)})` }}>
+      <Backdrop />
+      <motion.p className="relative" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: [0.4, 1.15, 1], opacity: 1 }} transition={{ duration: 0.35 }}
+        style={{ fontSize: u(30), ...outlined('#E8742E', 7) }}>
+        오늘의 연속 학습 성공!
+      </motion.p>
+      <motion.div className="relative flex items-end" style={{ marginTop: u(10), gap: u(4) }} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+        <img src={flame} alt="" style={{ width: u(30) }} />
+        <motion.span key={shown} initial={shown === days ? { scale: 1.9, y: -6 } : false} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', damping: 8, stiffness: 320 }}
+          style={{ display: 'inline-block', fontSize: u(40), lineHeight: 0.9, color: '#F5832F' }}>{shown}</motion.span>
+        <span style={{ fontSize: u(19), color: INK }}>일 연속</span>
+      </motion.div>
+      {week && (
+        <motion.div className="relative" initial={{ scale: 0, rotate: -8 }} animate={{ scale: [0, 1.15, 1], rotate: [-8, 3, -2] }} transition={{ delay: 1.0, duration: 0.4 }}
+          style={{ marginTop: u(8), padding: `${u(5)} ${u(14)}`, borderRadius: u(999), background: '#FFE7A8', border: `${u(2)} solid #E0A73E`, fontSize: u(16), color: '#9A5B12' }}>
+          {days === 7 ? '일주일 연속 달성!' : `${days / 7}주 연속 달성!`}
+        </motion.div>
+      )}
+
+      <div className="relative flex w-full flex-1 items-center justify-center">
+        <FarmScene farm={after} water from={before?.stage ?? 0} />
+      </div>
+
+      <motion.p className="relative" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.4 }} style={{ fontSize: u(21), color: INK }}>{line}</motion.p>
+      {/* 이번 주 — 학습한 날 불꽃 */}
+      <div className="relative flex" style={{ marginTop: u(16), gap: u(6) }}>
+        {(after?.days || []).map((d, i) => {
+          const on = d.state === 'studied' || d.state === 'protected'
+          return (
+            <motion.span key={i} className="flex flex-col items-center" style={{ width: u(38), gap: u(3) }}
+              initial={d.today ? { scale: 0.3 } : false} animate={{ scale: 1 }} transition={{ delay: 1.5, type: 'spring', damping: 9, stiffness: 300 }}>
+              <span className="hv-body" style={{ fontSize: u(12.5), color: d.today ? '#F5832F' : '#A2826B', fontWeight: 700 }}>{DOW7[i]}</span>
+              <img src={flame} alt="" style={{ width: u(24), ...(on ? {} : { filter: 'grayscale(1)', opacity: 0.3 }) }} />
+            </motion.span>
+          )
+        })}
+      </div>
+
+      <div className="relative flex flex-col items-center" style={{ height: u(96), marginTop: u(22) }}>
+        <AnimatePresence>
+          {canGo && (
+            <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}>
+              <Slab label="결과 보기" face="#FD9F76" edge="#D17552" base="#E98660" depth={5} radius={20} onPress={onContinue} style={{ width: u(300), height: u(60) }}>
+                <span className="flex h-full items-center justify-center" style={{ fontSize: u(23), ...outlined('#C9663F', 5) }}>결과 보기</span>
+              </Slab>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </motion.div>
+  )
+}
+
+/* ---------------- 1.6 보석 — 축하 화면 그대로에서: 가운데 작은 보석들 → 왼쪽 위 보석 칸이 미끄러져 나옴 → 날아 들어감 → 칸이 다시 들어감 ---------------- */
+
+const GEM_MAX = 12 // 날아가는 보석 개수 상한(받은 개수가 더 많아도 숫자는 정확히 오른다)
+
+function GemFly({ before, n, start, onDone }) {
+  const k = Math.min(n, GEM_MAX)
+  const [phase, setPhase] = useState('wait') // wait → show → box → fly → out
+  const [shown, setShown] = useState(before)
+  const [vecs, setVecs] = useState(null)
+  const gemRefs = useRef([])
+  const boxRef = useRef(null)
+  const timers = useRef([])
+  const later = (fn, ms) => timers.current.push(setTimeout(fn, ms))
+  useEffect(() => () => timers.current.forEach(clearTimeout), [])
+  useEffect(() => {
+    if (!start) return
+    setPhase('show'); feel.reward()
+    later(() => setPhase('box'), 550)
+    later(() => {
+      const b = boxRef.current?.querySelector('img')?.getBoundingClientRect()
+      if (!b) { onDone(); return }
+      setVecs(gemRefs.current.map((el) => {
+        const a = el?.getBoundingClientRect()
+        return a ? { dx: b.left + b.width / 2 - (a.left + a.width / 2), dy: b.top + b.height / 2 - (a.top + a.height / 2) } : { dx: 0, dy: 0 }
+      }))
+      setPhase('fly')
+      for (let i = 0; i < k; i++) later(() => { feel.gemFly(); setShown(before + Math.round((n * (i + 1)) / k)) }, 520 + i * 75)
+      later(() => setPhase('out'), 520 + k * 75 + 600)
+      later(onDone, 520 + k * 75 + 900)
+    }, 950)
+  }, [start]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!n) return null
+  const boxIn = phase === 'box' || phase === 'fly'
+  return (
+    <>
+      {/* 왼쪽 위 — 내 보석 칸(왼쪽에서 나왔다가 다시 들어간다) */}
+      <motion.div ref={boxRef} className="absolute z-[6] flex items-center" initial={{ x: '-140%' }} animate={{ x: boxIn ? 0 : '-140%' }} transition={{ type: 'spring', damping: 20, stiffness: 260 }}
+        style={{ left: u(16), top: `calc(env(safe-area-inset-top) + ${u(18)})`, height: u(42), padding: `0 ${u(16)} 0 ${u(8)}`, gap: u(6), borderRadius: u(21), background: '#FFFDF8', border: `${u(2)} solid #A9CBEF`, boxShadow: `0 ${u(3)} 0 #8DB4DF` }}>
+        <motion.img key={shown} src={gemIcon} alt="" style={{ width: u(28) }} initial={{ scale: shown === before ? 1 : 1.55 }} animate={{ scale: 1 }} transition={{ type: 'spring', damping: 9, stiffness: 420 }} />
+        <span className="font-hv" style={{ fontSize: u(21), color: '#2F6FB0', minWidth: u(30) }}>{shown}</span>
+      </motion.div>
+      {/* 가운데 — 받은 보석들(작게) + 개수 */}
+      <div className="pointer-events-none absolute inset-x-0 z-[5] flex flex-col items-center" style={{ top: '58%' }}>
+        <div className="flex flex-wrap justify-center" style={{ width: u(k > 6 ? 230 : 260), gap: `${u(4)} ${u(6)}` }}>
+          {Array.from({ length: k }, (_, i) => (
+            <motion.img key={i} ref={(el) => { gemRefs.current[i] = el }} src={gemIcon} alt="" draggable={false} className="select-none"
+              style={{ width: u(32), filter: `drop-shadow(0 0 ${u(5)} rgba(200,230,255,.9))` }}
+              initial={{ scale: 0, opacity: 0 }}
+              animate={phase === 'wait' ? { scale: 0, opacity: 0 }
+                : phase === 'fly' || phase === 'out' ? { x: vecs?.[i]?.dx ?? 0, y: vecs?.[i]?.dy ?? 0, scale: [1, 1.15, 0.6], opacity: [1, 1, 0] }
+                  : { scale: [0, 1.3, 1], opacity: 1, y: [8, -4, 0] }}
+              transition={phase === 'fly' || phase === 'out' ? { duration: 0.55, delay: i * 0.075, ease: [0.5, 0, 0.75, 0.6], opacity: { duration: 0.55, delay: i * 0.075, times: [0, 0.85, 1] } } : { duration: 0.32, delay: i * 0.04 }} />
+          ))}
+        </div>
+        <motion.span className="font-hv" initial={{ opacity: 0, scale: 0.5 }} animate={phase === 'show' || phase === 'box' ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.8 }}
+          style={{ marginTop: u(6), fontSize: u(22), ...outlined('#3E86D0', 5) }}>보석 +{n}</motion.span>
+      </div>
+    </>
+  )
+}
+
+/* ---------------- 1.8 업적 달성 — 한 장에 하나씩(여러 개면 이어서) ---------------- */
+
+const BADGE_URLS = import.meta.glob('../../assets/hv/profile/badge_*@2x.webp', { eager: true, query: '?url', import: 'default' })
+const ACH_BADGE = { 초대왕: 'blue', 출석왕: 'purple', 노력왕: 'orange', 끈기왕: 'green', 독서왕: 'yellow', 암기왕: 'red' }
+const RIBBON = { red: '#C9504D', purple: '#8E5CC4', orange: '#D57728', blue: '#3F86C4', yellow: '#C79A1C', green: '#5A9A3A' }
+const badgeOf = (a) => { const c = ACH_BADGE[a.name] || 'orange'; return { c, src: BADGE_URLS[`../../assets/hv/profile/badge_${c}@2x.webp`] } }
+
+function AchieveSlide({ a, onContinue }) {
+  const [canGo, setCanGo] = useState(false)
+  const { c, src } = badgeOf(a)
+  useEffect(() => {
+    const t1 = setTimeout(() => feel.achievement(), 280)
+    const t2 = setTimeout(() => setCanGo(true), 1300)
+    return () => { clearTimeout(t1); clearTimeout(t2) }
+  }, [a])
+  return (
+    <motion.div className="absolute inset-0 flex flex-col items-center overflow-hidden" onClick={() => { if (canGo) { feel.tap(); onContinue() } }}
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.18 } }}
+      style={{ background: 'rgba(38,26,16,.78)', padding: `calc(env(safe-area-inset-top) + ${u(80)}) 0 calc(env(safe-area-inset-bottom) + ${u(26)})` }}>
+      <motion.h1 className="relative z-[4]" initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: [0.3, 1.18, 0.96, 1], opacity: 1 }} transition={{ duration: 0.38, times: [0, 0.55, 0.8, 1] }}
+        style={{ fontSize: u(42), lineHeight: 1, ...outlined('#8E5CC4', 8) }}>업적 달성!</motion.h1>
+      <div className="relative flex min-h-0 w-full flex-1 items-center justify-center">
+        <motion.div aria-hidden className="absolute rounded-full"
+          style={{ width: u(360), height: u(360), background: 'repeating-conic-gradient(rgba(255,236,170,.2) 0 9deg, rgba(255,236,170,0) 9deg 24deg)', maskImage: 'radial-gradient(circle, #000 22%, transparent 66%)', WebkitMaskImage: 'radial-gradient(circle, #000 22%, transparent 66%)' }}
+          initial={{ opacity: 0 }} animate={{ opacity: 1, rotate: 360 }} transition={{ opacity: { delay: 0.3 }, rotate: { duration: 18, repeat: Infinity, ease: 'linear' } }} />
+        <motion.div aria-hidden className="absolute rounded-full" style={{ width: u(240), height: u(240), background: 'radial-gradient(circle, rgba(255,246,214,.55) 0%, rgba(255,226,150,.2) 42%, rgba(255,220,140,0) 70%)' }}
+          initial={{ scale: 0.3 }} animate={{ scale: 1 }} transition={{ delay: 0.2, duration: 0.45 }} />
+        <motion.div className="relative" style={{ width: u(170) }}
+          initial={{ scale: 0.3, rotate: -20, opacity: 0, y: -40 }} animate={{ scale: [0.3, 1.2, 0.95, 1], rotate: [-20, 8, -3, 0], opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.55 }}>
+          <img src={src} alt="" draggable={false} className="pointer-events-none w-full select-none" />
+          <span className="absolute inset-x-0 text-center" style={{ bottom: '9%', fontSize: u(25), lineHeight: 1, ...outlined(RIBBON[c], 5) }}>Lv.{a.level}</span>
+        </motion.div>
+        <Burst count={34} />
+      </div>
+      <motion.p className="relative z-[4] text-center" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.7 }}
+        style={{ fontSize: u(28), color: '#FFE071', textShadow: `0 ${u(2)} 0 rgba(90,50,10,.55)` }}>{a.name} Lv.{a.level}</motion.p>
+      <motion.p className="hv-body relative z-[4] text-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.85 }}
+        style={{ marginTop: u(6), fontSize: u(15), color: 'rgba(255,248,235,.85)' }}>새 업적 단계를 달성했어요! 프로필에서 볼 수 있어요.</motion.p>
+      <div className="relative z-[4] flex flex-col items-center" style={{ height: u(96), marginTop: u(22) }}>
+        <AnimatePresence>
+          {canGo && (
+            <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}>
+              <Slab label="계속" face="#FD9F76" edge="#D17552" base="#E98660" depth={5} radius={20} onPress={onContinue} style={{ width: u(300), height: u(60) }}>
+                <span className="flex h-full items-center justify-center" style={{ fontSize: u(23), ...outlined('#C9663F', 5) }}>계속</span>
+              </Slab>
             </motion.div>
           )}
         </AnimatePresence>
@@ -174,28 +369,7 @@ function Badge({ kind, delay }) {
   )
 }
 
-/** 이번 학습으로 받은 것 — 보석 · 업적 · 오늘 연속 학습(서버 완료 응답) */
-function Rewards({ reward }) {
-  if (!reward) return null
-  const gemUp = Math.max(0, (reward.gem?.after ?? 0) - (reward.gem?.before ?? 0))
-  const chips = []
-  if (reward.streak?.qualified_now) chips.push({ k: 'streak', text: `연속 학습 ${reward.streak.days}일째!`, bg: '#FFF1D6', edge: '#F2C27A', ink: '#B0671B' })
-  ;(reward.achievements || []).forEach((a) => chips.push({ k: `a-${a.type || a.name}`, text: `${a.name} Lv.${a.level} 달성`, bg: '#F1E8FF', edge: '#C7B0EE', ink: '#6E4BB0' }))
-  if (gemUp) chips.push({ k: 'gem', gem: true, text: `+${gemUp}`, bg: '#E8F3FF', edge: '#A9CBEF', ink: '#2F6FB0' })
-  if (!chips.length) return null
-  return (
-    <div className="flex flex-wrap justify-center" style={{ width: u(343), gap: u(6), marginTop: u(12) }}>
-      {chips.map((c, i) => (
-        <motion.span key={c.k} className="hv-body flex items-center" initial={{ scale: 0, y: 8 }} animate={{ scale: [0, 1.15, 1], y: 0 }} transition={{ delay: 0.45 + i * 0.12, duration: 0.32 }}
-          style={{ height: u(30), padding: `0 ${u(11)}`, gap: u(4), borderRadius: u(15), background: c.bg, border: `${u(1.6)} solid ${c.edge}`, fontSize: u(13.5), fontWeight: 700, color: c.ink }}>
-          {c.gem && <img src={gemIcon} alt="" style={{ width: u(16) }} />}{c.gem ? `보석 ${c.text}` : c.text}
-        </motion.span>
-      ))}
-    </div>
-  )
-}
-
-function Words({ mode, answers, seconds, onHome, onNext, known, learned, reward }) {
+function Words({ mode, answers, seconds, onHome, onNext, known, learned }) {
   const isNew = mode === 'new'
   // 신규 학습은 채점 표시 없이 '새로 배움 / 이미 알아요'만
   const words = isNew
@@ -229,12 +403,11 @@ function Words({ mode, answers, seconds, onHome, onNext, known, learned, reward 
           )}
           <Stat label="걸린 시간" value={seconds} delay={0.36} format={mmss} />
         </div>
-        <Rewards reward={reward} />
 
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.42 }}
           style={{ width: u(343), marginTop: u(14), borderRadius: u(18), background: '#FFFDF8', border: `${u(2)} solid #E3D3BC`, boxShadow: `0 ${u(3)} 0 #E9DCC8`, padding: `${u(12)} ${u(14)} ${u(4)}` }}>
           <div className="flex items-center justify-between" style={{ marginBottom: u(4) }}>
-            <span style={{ fontSize: u(16) }}>{isNew ? '오늘 심은 새 단어' : '오늘 만난 단어'}</span>
+            <span style={{ fontSize: u(16) }}>{isNew ? '오늘 배운 새 단어' : '오늘 만난 단어'}</span>
             <span className="hv-body" style={{ fontSize: u(12.5), color: SUB }}>{isNew ? `${words.length}개` : `${words.filter((x) => x.ok).length} / ${words.length}`}</span>
           </div>
           {words.map((r, i) => (
@@ -276,7 +449,7 @@ function Words({ mode, answers, seconds, onHome, onNext, known, learned, reward 
  *  1) 축하: 마지막 문제 화면을 어둡게 덮고 제목 팝 → 스티커 스프링(0.5→1.25→0.95→1.05→1) + 뒤 빛 + 종이조각 터짐 + 팡파레 → 노란 요약 → 결과 보기
  *  2) 단어 결과: 왼쪽 채점 표시 · 단어(아래 뜻) · 오른쪽 특별 표시(취약/완벽 암기/힌트 도움) · 홈으로 | 다음 학습
  */
-export default function Result({ mode, answers, seconds, onHome, onNext, known, learned, reward }) {
+export default function Result({ mode, answers, seconds, onHome, onNext, known, learned, reward, farm }) {
   const [step, setStep] = useState(0)
   const total = answers.length
   const right = answers.filter((a) => a.kind === 'correct').length
@@ -287,14 +460,27 @@ export default function Result({ mode, answers, seconds, onHome, onNext, known, 
   const summary = isNew
     ? (learned.length ? `새 단어 ${learned.length}개를 배웠어요!${known.length ? `\n이미 알던 단어도 ${known.length}개!` : ''}` : `${known.length}개 모두 이미 알고 있었어요!`)
     : perfect ? `실수 0회!\n${total}문제를 모두 맞혔어요!` : `${total}문제 중 ${right}문제 정답!\n틀린 단어도 끝까지 복습했어요.`
-  const go = () => setStep(1)
+  // farm: { before, after, days } — 오늘 첫 학습으로 연속 기록을 채웠을 때만 물 주기 장면을 끼운다
+  const gemBefore = reward?.gem?.before ?? 0
+  const gemUp = Math.max(0, (reward?.gem?.after ?? 0) - gemBefore)
+  const achs = reward?.achievements || []
+  // 장 순서: 축하(+보석) → 물 주기(오늘 첫 학습) → 업적(하나씩) → 단어 결과
+  const [ai, setAi] = useState(0)
+  const toAch = () => (achs.length ? setStep(3) : setStep(2))
+  const go = () => (farm ? setStep(1) : toAch())
 
   return (
     <div className="absolute inset-0 z-[40] font-hv" style={{ ...UNIT_STYLE, color: INK }}>
       <AnimatePresence>
-        {step === 0 && <Cheer key="cheer" perfect={isNew ? true : perfect} title={title} summary={summary} onContinue={go} />}
+        {step === 0 && <Cheer key="cheer" perfect={isNew ? true : perfect} title={title} summary={summary} onContinue={go} gem={{ before: gemBefore, n: gemUp }} />}
       </AnimatePresence>
-      {step === 1 && <Words mode={mode} answers={answers} seconds={seconds} onHome={onHome} onNext={onNext} known={known} learned={learned} reward={reward} />}
+      <AnimatePresence>
+        {step === 1 && farm && <FarmWater key="farm" before={farm.before} after={farm.after} days={farm.days} prevDays={farm.prevDays} onContinue={toAch} />}
+      </AnimatePresence>
+      <AnimatePresence>
+        {step === 3 && achs[ai] && <AchieveSlide key={`ach${ai}`} a={achs[ai]} onContinue={() => (ai + 1 < achs.length ? setAi(ai + 1) : setStep(2))} />}
+      </AnimatePresence>
+      {step === 2 && <Words mode={mode} answers={answers} seconds={seconds} onHome={onHome} onNext={onNext} known={known} learned={learned} />}
     </div>
   )
 }

@@ -160,8 +160,10 @@ def _pick_example(examples):
         good.append((len(plain(origin)), ex, origin, meaning))
     if not good:
         return None
-    short = [g for g in good if g[0] <= 70] or good
-    _, ex, origin, meaning = min(short, key=lambda g: g[0]) if len(short) > 3 else random.choice(short)
+    # 짧은(쉬운) 예문 우선 — 가장 짧은 것과 비슷한 길이 안에서만 무작위
+    shortest = min(g[0] for g in good)
+    easy = [g for g in good if g[0] <= shortest + 8]
+    _, ex, origin, meaning = random.choice(easy)
     return ex, origin, meaning
 
 
@@ -195,7 +197,33 @@ def _fill_extras(words, lang):
 
 # ── 단어 묶음 만들기 ──
 
-def build_words(user_id, items):
+def _prod_examples(user_id, items, lang, easy):
+    """기존 앱(prod)의 '매번 새 문장' 선택(example_select.choose_example)으로 단어별 예문 하나.
+    새 단어 학습(easy)은 사전의 쉬운 예문(조각 7개 이하·기초 수준)만, 단어 학습은 사용자 수준 이하·짧은 예문 우선.
+    { user_voca_id: {'origin','meaning'} } — 못 고르면 빠진다(아래에서 예전 방식으로)."""
+    if lang != 'en' or not items:
+        return {}
+    try:
+        from app.models.models import User
+        from app.services.example_select import build_selection_context, choose_example
+        from app.services.recommend.pool import build_candidate_pool
+        want = {it['user_voca_id'] for it in items}
+        cands = [c for c in build_candidate_pool(user_id, None) if c.user_voca_id in want]
+        level_id = db.session.query(User.level_id).filter(User.id == user_id).scalar()
+        ctx = build_selection_context(user_id, list(want), user_level_id=level_id, lang=lang, easy=easy, items=cands)
+        out = {}
+        for c in cands:
+            ex = choose_example(c, 'sentenceArrangePartial', ctx)
+            if ex and ex.get('origin') and ex.get('meaning'):
+                out[c.user_voca_id] = {'origin': ex['origin'], 'meaning': ex['meaning']}
+        return out
+    except Exception:
+        import logging
+        logging.getLogger(__name__).warning('v2 예문 선택 실패 — 예전 방식으로', exc_info=True)
+        return {}
+
+
+def build_words(user_id, items, easy=False):
     """items = 추천/복습 후보(dict: user_voca_id, word, meanings, meaning_pos, examples?, dict_detail?, reading?…)."""
     from app.models.models import UserVoca, Voca
     from app.services.v2 import study_questions as Q
@@ -219,12 +247,15 @@ def build_words(user_id, items):
     if len(pool) < 8:
         pool = pool + Q._dict_candidates()
 
+    chosen = _prod_examples(user_id, items, lang, easy)
     out = []
     for it, vid in zip(items, voca_ids):
         row = rows.get(it['user_voca_id'])
         examples = it.get('examples')
         if not examples and row is not None:
             examples = _loads(row.voca_examples, [])
+        if it['user_voca_id'] in chosen:
+            examples = [chosen[it['user_voca_id']]]
         examples = examples_with_tokens(lang, vid, examples or [], tokens)
         detail = it.get('dict_detail') or {}
         answer = {'word': it['word'], 'meanings': it['meanings'], 'concept_ids': it.get('concept_ids'),

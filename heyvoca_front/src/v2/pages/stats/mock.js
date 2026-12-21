@@ -75,6 +75,18 @@ export const WEAK = {
 }
 
 /** 헷갈림 — 서로 바꿔 고른 단어 짝. count = 헷갈린 횟수 */
+export const MASTERED = {
+  total: 26,
+  items: [
+    { ...w('family', '가족', '명사'), seen: 6, right: 6, run: 6, lastAgo: 0 },
+    { ...w('happy', '행복한', '형용사'), seen: 5, right: 5, run: 5, lastAgo: 0 },
+    { ...w('window', '창문', '명사'), seen: 5, right: 4, run: 4, lastAgo: 1 },
+    { ...w('apple', '사과', '명사'), seen: 4, right: 4, run: 4, lastAgo: 1 },
+    { ...w('kitchen', '부엌', '명사'), seen: 4, right: 3, run: 3, lastAgo: 2 },
+    { ...w('travel', '여행하다', '동사'), seen: 3, right: 3, run: 3, lastAgo: 3 },
+  ],
+}
+
 export const CONFUSED = {
   total: 37,
   items: [
@@ -87,3 +99,11 @@ export const CONFUSED = {
     { a: w('desert', '사막'), b: w('dessert', '디저트'), count: 1, lastAgo: 6 },
   ],
 }
+
+// 학습한 단어 전부 — 최근에 본 순
+export const STUDIED = (() => {
+  const all = [...WEAK.items.map((w) => ({ ...w, right: w.seen - w.wrong })), ...MASTERED.items]
+  const items = all.map((w, i) => ({ id: w.id ?? 900 + i, word: w.word, meaning: w.meaning, pos: w.pos, seen: w.seen, right: w.right, lastAgo: Math.min(w.lastAgo ?? 0, 6) }))
+    .sort((a, b) => a.lastAgo - b.lastAgo)
+  return { total: 64, items: items.slice(0, 10), more: true, all: items }
+})()

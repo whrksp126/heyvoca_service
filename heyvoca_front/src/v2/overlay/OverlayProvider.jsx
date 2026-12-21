@@ -15,6 +15,12 @@ export default function OverlayProvider({ children }) {
   const stackRef = useRef([])
   stackRef.current = stack
   const skipPop = useRef(0)
+  // close() 로 닫는 중인 항목 — history.back() 의 popstate 가 늦게 와도(그사이 새 시트를 열어도) 이 항목만 뺀다
+  const closing = useRef([])
+  const waiting = useRef([])
+
+  // 열린 시트·모달 수 — 학습 화면 단축키가 시트 위에서 동작하지 않게 읽는다
+  useEffect(() => { document.documentElement.dataset.hvOverlay = String(stack.length) }, [stack.length])
 
   const removeTop = useCallback(() => {
     setStack((s) => s.slice(0, -1))
@@ -24,6 +30,13 @@ export default function OverlayProvider({ children }) {
   useEffect(() => {
     const onPop = () => {
       if (skipPop.current > 0) { skipPop.current -= 1; return }
+      const id = closing.current.shift()
+      if (id) {
+        setStack((s) => s.filter((o) => o.id !== id))
+        // 닫는 중에 열기를 부탁받은 항목 — 뒤로가기가 끝난 뒤에 history 에 쌓는다(순서가 꼬이지 않게)
+        if (!closing.current.length) waiting.current.splice(0).forEach((f) => f())
+        return
+      }
       if (stackRef.current.length) removeTop()
     }
     window.addEventListener('popstate', onPop)
@@ -33,8 +46,13 @@ export default function OverlayProvider({ children }) {
   const open = useCallback((kind, content, options = {}) => {
     seq += 1
     const id = `ov${seq}`
-    window.history.pushState({ hvOverlay: id }, '')
-    setStack((s) => [...s, { id, kind, content, options }])
+    const push = () => {
+      window.history.pushState({ hvOverlay: id }, '')
+      setStack((s) => [...s, { id, kind, content, options }])
+    }
+    // 다른 항목을 닫는 중(history.back 대기)이면 끝난 뒤에 연다 — 시트 → 다른 시트로 바꿔 열 때
+    if (closing.current.length) waiting.current.push(push)
+    else push()
     if (kind !== 'modal') sfx.modalOpen()
     return id
   }, [])
@@ -43,8 +61,10 @@ export default function OverlayProvider({ children }) {
     const cur = stackRef.current
     const idx = cur.findIndex((o) => o.id === id)
     if (idx === -1) return
+    if (closing.current.includes(id)) return
     if (idx === cur.length - 1) {
-      window.history.back() // popstate 가 removeTop 을 부른다
+      closing.current.push(id)
+      window.history.back() // popstate 가 이 항목을 뺀다
     } else {
       // 중간 항목: 스택에서만 뺀다(history 항목은 남지만 맨 위가 아니라 드문 경우)
       setStack((s) => s.filter((o) => o.id !== id))

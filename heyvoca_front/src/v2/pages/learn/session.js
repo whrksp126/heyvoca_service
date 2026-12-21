@@ -17,9 +17,28 @@ export const GUIDES = {
   know: { art: 'know', title: '이 단어를 아시나요?', sub: () => `뜻을 보고 철자를 써 보세요.\n알면 바로 다음 단어로 넘어가요.`, cta: '확인해 볼게요' },
   sentence: { art: 'sentence', title: '실전 예문으로\n학습해 봐요', sub: () => '단어가 실제 문장에서\n어떻게 쓰이는지 맞혀 봐요.', cta: '시작하기' },
   retry: { art: 'retry', title: '틀렸던 단어를\n다시 봐요', sub: (d) => `${d.n}개 단어를 맞힐 때까지 반복해요.\n지금 다시 보면 오래 기억나요!`, cta: '복습 시작' },
-  combo: { art: 'combo', title: (d) => `${d.n}연속 정답!`, sub: (d) => (d.n >= 10 ? '완전히 불타올랐어요!\n이 기세 그대로 가 봐요.' : '손이 풀렸네요!\n이 기세 그대로 가 봐요.'), cta: '계속하기', celebrate: true },
+  combo: { art: 'combo', title: (d) => `${d.n}콤보 달성!`, sub: (d) => (d.n >= 10 ? '번개처럼 전부 맞혔어요!\n완벽한 집중력이에요.' : '번개처럼 빨라졌어요!\n이 기세 그대로 가 봐요.'), cta: '계속하기', celebrate: true },
+  sentenceOnly: { art: 'sentence', title: '실전 예문\n학습', sub: (d) => `배운 단어 ${d.n}개로 문장을 완성해 봐요.\n문장 속에서 쓰임을 익혀요.`, cta: '시작하기' },
 }
-const COMBO_GUIDES = [5, 10, 15]
+
+/**
+ * 학습 중 문제 유형을 바꾸면 — from 번째 슬라이드부터 뜻 고르기·카드 맞추기·문장 완성 문제를 새 방향으로 다시 만든다.
+ * (철자 쓰기·아는지 확인·안내·정보 슬라이드는 그대로) 바뀐 슬라이드는 새 id 라 화면이 새로 그려진다.
+ */
+export function rebuildFrom(queue, from, words, opts) {
+  const dp = dirPicker(opts)
+  let k = 0
+  return queue.map((it, i) => {
+    if (i < from || it.kind !== 'q' || it.role === 'pretest') return it
+    const q = it.q
+    let nq = null
+    if (q.type === 'mc') nq = mcQ(q.word, words, 0, dp.next())
+    else if (q.type === 'match') nq = matchQ(q.pairs, dp.next())
+    else if (q.type === 'sentence') { nq = sentenceQ(q.key, dp.blank(k), 0, dp.listen(k)); k++ }
+    if (!nq) return it
+    return { ...it, id: id(), q: { ...q, ...nq } }
+  })
+}
 
 const wrongWords = (r) => (r.items || []).filter((x) => !x.ok).map((x) => x.w)
 
@@ -48,9 +67,10 @@ function base(all) {
   let retryStarted = false
   return {
     pool,
-    common(item, r, streak) {
+    // hit: 이번 채점으로 넘어선 전역 콤보 축하 기준(5·10·20…, 없으면 0) — 화면이 계산해 넘긴다
+    common(item, r, hit) {
       const out = []
-      if (r.kind === 'correct' && COMBO_GUIDES.includes(streak)) out.push(G('combo', { n: streak }))
+      if (hit) out.push(G('combo', { n: hit }))
       wrongWords(r).forEach((w) => pool.set(w.id, retryOf(item.q, w, round, all)))
       return out
     },
@@ -67,32 +87,36 @@ function base(all) {
   }
 }
 
-/** 단어 학습 — 일반 유형 → 실전 예문 2문제(맞힌 단어 중에서) → 틀린 단어 반복 */
+/** 단어 학습 — 단어 문제만(뜻 고르기·철자·카드 맞추기) → 틀린 단어 반복. 실전 예문은 홈의 '실전 예문' 버튼으로 따로 */
 export function reviewDirector(words, opts) {
   const b = base(words)
   const dp = dirPicker(opts)
-  let stage = 'main'
-  const right = []
   return {
     mode: 'review',
     words,
     initial: () => reviewMain(words, dp).map((q) => Q(q, 'main')),
-    after(item, r, streak) {
+    after(item, r, hit) {
       if (item.kind !== 'q') return []
-      ;(r.items || []).forEach((x) => { if (x.ok && canSentence(x.w) && !right.includes(x.w)) right.push(x.w) })
-      return b.common(item, r, streak)
+      return b.common(item, r, hit)
     },
-    end() {
-      if (stage === 'main') {
-        stage = 'sentence'
-        // 잘한 단어(맞힌 순서 뒤쪽 = 최근) 2개, 모자라면 예문 있는 다른 단어로 채운다
-        const picks = [...right].reverse().slice(0, 2)
-        for (const w of [...words].reverse()) if (picks.length < 2 && canSentence(w) && !picks.includes(w)) picks.push(w)
-        if (picks.length) return [G('sentence'), ...picks.map((w, k) => Q(sentenceQ(w, dp.blank(k)), 'sentence'))]
-      }
-      stage = 'retry'
-      return b.retryTail()
+    end: () => b.retryTail(),
+  }
+}
+
+/** 실전 예문 학습 — 배운 단어의 예문으로 문장 완성만(영어↔한글 번갈아) → 틀린 문장 반복 */
+export function sentenceDirector(words, opts) {
+  const b = base(words)
+  const dp = dirPicker(opts)
+  const ws = words.filter(canSentence)
+  return {
+    mode: 'sentence',
+    words: ws,
+    initial: () => ws.map((w, k) => Q(sentenceQ(w, dp.blank(k), 0, dp.listen(k)), 'main')),
+    after(item, r, hit) {
+      if (item.kind !== 'q') return []
+      return b.common(item, r, hit)
     },
+    end: () => b.retryTail(),
   }
 }
 
@@ -106,28 +130,29 @@ export function newDirector(words, opts) {
   const dp = dirPicker(opts)
   const known = []
   const learned = []
-  const intro = (i) => (i < words.length ? [G('know', { n: i + 1, total: words.length }), Q({ ...spellQ(words[i]), pretest: true, wi: i }, 'pretest')] : [])
+  // '이 단어를 아시나요?' 안내는 처음 한 번만 — 그 뒤로는 철자 카드의 'NEW 이 단어 아시나요?' 띠로 알린다
+  const intro = (i) => (i < words.length
+    ? [...(i === 0 ? [G('know', { n: 1, total: words.length })] : []), Q({ ...spellQ(words[i]), pretest: true, wi: i, n: i + 1, total: words.length }, 'pretest')]
+    : [])
   return {
     mode: 'new',
     words,
     known,
     learned,
     initial: () => intro(0),
-    after(item, r, streak) {
+    after(item, r, hit) {
       if (item.kind !== 'q') return []
       if (item.role === 'pretest') {
         const w = item.q.word
         const i = item.q.wi
         if (r.kind === 'correct') { known.push(w); return intro(i + 1) }
         learned.push(w)
-        const blank = dp.blank(learned.length - 1)
         // 익히기 줄의 마지막 문제(last)에서 이 단어의 첫 기록을 남긴다
         const chain = [Q({ ...mcQ(w, words, 0, dp.next()), wi: i }, 'learn'), Q({ ...spellQ(w), wi: i }, 'learn')]
-        if (canSentence(w)) chain.push(G('sentence', { short: true }), Q({ ...sentenceQ(w, blank), wi: i }, 'learn'))
         chain[chain.length - 1].last = true
         return [INFO(w), ...chain, ...intro(i + 1)]
       }
-      return b.common(item, r, streak)
+      return b.common(item, r, hit)
     },
     end: () => b.retryTail(),
   }

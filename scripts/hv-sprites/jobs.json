@@ -736,6 +736,123 @@
         "refs/shop_books_ref.png"
       ],
       "prompt": "IGNORE the 'redraw' instruction: draw EIGHT NEW separate vocabulary book cover icons in EXACTLY the same sticker style, shape, angle, thickness and outline as the four books in the reference (a thick closed book standing slightly angled, cream label on the cover with a small emblem). Each book a different pastel color. Layout 4 columns x 2 rows, each centered in its own cell with generous empty space, none touching. Row 1: (1) light yellow book with a small green sprout emblem (basics); (2) coral-orange book with a small pencil and exam paper emblem (school exam); (3) navy-blue book with a small headphones emblem (TOEIC listening test); (4) sky-cyan book with a small airplane emblem (travel). Row 2: (5) peach book with a small rice bowl with chopsticks emblem (food); (6) white-and-red book with a small first-aid cross emblem (medical); (7) brown-tan book with a small apple on a stack of books emblem (education); (8) cherry-pink book with a small cherry blossom flower emblem (Japanese). No letters, no text anywhere. Fully transparent background."
+    },
+    "streak_farm": {
+      "style": "style_home",
+      "refs": [
+        "refs/streak_scene_cur.png"
+      ],
+      "dir": "streak",
+      "cols": 3,
+      "rows": 1,
+      "keys": [
+        "bed",
+        "sign",
+        "crate"
+      ],
+      "prompt": "Three separate objects in one row (3 columns x 1 row), each centered in its own third with generous empty space, none touching, same art style, outline and colors as the reference scene. (1) the SAME raised wooden garden bed as the reference but EMPTY: only smooth dark brown soil inside, absolutely no vegetables, no plants, no bunny, no watering can, no sparkles, with the thin grass strip under it; (2) the SAME wooden signpost as the reference with white and pink flowers and a leaf, the board COMPLETELY BLANK with no text, standing on its soft green grass patch; (3) a cute wooden harvest crate display stand replacing the mailbox: a sturdy open-top wooden crate box seen from the front, slightly tilted toward the viewer, with a small wooden back board, a few pink flowers and a leaf on one corner, the crate is EMPTY inside, standing on a soft green grass patch of the same size as the sign's patch. Fully transparent background, no text, no letters.",
+      "boxes": {
+        "bed": [
+          10,
+          440,
+          625,
+          250
+        ],
+        "sign": [
+          650,
+          390,
+          435,
+          305
+        ],
+        "crate": [
+          1115,
+          320,
+          410,
+          380
+        ]
+      }
+    },
+    "streak_crops": {
+      "style": "style_home",
+      "refs": [
+        "refs/streak_scene_cur.png"
+      ],
+      "dir": "streak",
+      "cols": 5,
+      "rows": 2,
+      "keys": [
+        "crop1",
+        "crop2",
+        "crop3",
+        "crop4",
+        "crop5",
+        "crop6",
+        "crop7",
+        "carrot",
+        "carrot_gold",
+        "bunny_water"
+      ],
+      "prompt": "Ten separate illustrations in a 5 columns x 2 rows grid, each centered in its own cell with generous empty space, none touching, same cute art style, outline and colors as the reference. Row 1 and the first two of row 2 are the 7 growth stages of ONE carrot plant, each drawn at the SAME scale and sitting on a small mound of dark brown soil of the same size, bottoms aligned: (1) a tiny soil mound with one small brown seed on top; (2) a tiny green sprout with two baby leaves; (3) a small sprout with three leaves; (4) a small leafy carrot top with five feathery leaves; (5) a fuller bushy carrot top; (6) a big bushy carrot top with the orange shoulder of the carrot peeking out of the soil; (7) a big lush carrot top with a big orange carrot shoulder clearly visible and two small yellow sparkles, ready to harvest. Then: (8) a single whole harvested orange carrot with its green leaves, lying slightly diagonal, no soil; (9) the same whole harvested carrot but shiny golden yellow with small white sparkles, no soil; (10) the same pink-cream bunny wearing the tan safari hat with a sprout, standing full body in side view, happily pouring water from the small grey watering can held in both paws, a few water drops falling from the spout. Fully transparent background, no text, no ground except the small soil mounds."
+    },
+    "costume_parts": {
+      "style": "style_home",
+      "refs": [
+        "refs/av_safari.png",
+        "refs/av_chef.png",
+        "refs/av_crown.png",
+        "refs/av_artist.png"
+      ],
+      "dir": "profile",
+      "cols": 4,
+      "rows": 1,
+      "keys": [
+        "cos_safari",
+        "cos_chef",
+        "cos_crown",
+        "cos_beret"
+      ],
+      "prompt": "Five separate costume accessory pieces in one row (5 columns x 1 row), each centered in its own fifth with generous empty space, none touching, EXACTLY the same designs, colors and outline as worn by the bunny in the references, but drawn ALONE with NO bunny, no ears, no face, no head: (1) the tan safari hat with the small green sprout, front view; (2) the white puffy chef hat, front view; (3) the small gold crown with a pink gem, front view; (4) the olive green beret, front view slightly tilted; (5) the round brown-rimmed glasses, front view. Fully transparent background, no text.",
+      "boxes": {
+        "cos_safari": [
+          30,
+          415,
+          350,
+          190
+        ],
+        "cos_chef": [
+          385,
+          405,
+          240,
+          190
+        ],
+        "cos_crown": [
+          665,
+          400,
+          240,
+          185
+        ],
+        "cos_beret": [
+          930,
+          430,
+          250,
+          170
+        ]
+      }
+    },
+    "learn_extra": {
+      "style": "style_bunny",
+      "refs": [
+        "refs/bunny_hat_poses_ref.png"
+      ],
+      "dir": "learn",
+      "cols": 3,
+      "rows": 1,
+      "keys": [
+        "guide_bolt",
+        "ic_sentence_study",
+        "bolt"
+      ],
+      "prompt": "Three separate illustrations in one row (3 columns x 1 row), each centered in its own third with generous empty space, none touching, no labels, same cute art style, outline and colors as the reference bunny. (1) COMBO LIGHTNING: the same cute bunny with the safari hat, full body, small and round, jumping with joy with one paw punching up, a big bright yellow cartoon lightning bolt shape crackling behind it, small yellow and white electric sparkles and tiny zig-zag sparks around, energetic and cheerful (no fire, no flames). (2) EXAMPLE SENTENCE STUDY icon: a single round-friendly game icon of an open cream book with a small mint-green speech bubble popping out of the pages, the bubble holds three short dark brown lines like text, a tiny green sprout on the top corner of the book, chunky and readable at small size. (3) a single chunky bright yellow cartoon lightning bolt icon with a dark brown outline, a white highlight stripe, and two tiny white sparkles. Fully transparent background, no text, no letters, no ground shadow."
     }
   },
   "style2": "Mobile casual puzzle-game UI sticker illustration, THICK dark plum-brown outline (#6B3F55, never black), soft gradient shading with a glossy top-face highlight, plump chunky 3D-looking volumetric shapes, warm pastel palette (pink, carrot orange, leaf green, cream), clearly NOT a flat simple line icon. Transparent background, no text, no letters, no ground shadow, no background elements.",

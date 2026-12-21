@@ -2,8 +2,8 @@
 import { v2Fetch } from './client'
 import { invalidateQuery } from './query'
 
-export const startStudy = (mode, { force = false, ids = null } = {}) =>
-  v2Fetch('/study/sessions', 'POST', { mode, ...(force ? { force: true } : {}), ...(ids?.length ? { ids } : {}) })
+export const startStudy = (mode, { force = false, ids = null, focus = null } = {}) =>
+  v2Fetch('/study/sessions', 'POST', { mode, ...(force ? { force: true } : {}), ...(ids?.length ? { ids } : {}), ...(focus ? { focus } : {}) })
 /** GET /v2/study/new-candidates → { total, words[{id, word, meaning, level}] } — 아직 안 심은 단어(담은 순) */
 export const getNewCandidates = () => v2Fetch('/study/new-candidates')
 // GET 쿼리는 params 로 넘긴다(fetchDataAsync 가 URL 뒤에 '?' 를 붙인다)

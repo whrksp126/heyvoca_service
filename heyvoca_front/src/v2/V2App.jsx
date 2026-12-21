@@ -4,8 +4,15 @@ import './styles/tokens.css'
 import DevPreview from './pages/DevPreview'
 import Home from './pages/Home'
 import Study from './pages/learn/LearnScreen'
+import Splash from './pages/Splash'
 import { OverlayProvider } from './overlay'
 import { bgm, unlockAudio } from './lib/feel'
+
+/** 스플래시 미리보기(/v2/splash?p=0.6) — 실제 스플래시는 첫 화면(pages/Index.jsx)에서 나온다 */
+function SplashPreview() {
+  const [params] = useSearchParams()
+  return <Splash progress={+(params.get('p') ?? 0.5)} message="단어장을 불러오는 중" />
+}
 
 /** v2 앱 루트 — 기존 Provider/Context 와 무관한 별도 트리. 라우트 /v2/* (하단 탭 없음) */
 export default function V2App() {
@@ -50,6 +57,7 @@ export default function V2App() {
           <Route path="/v2" element={<Home />} />
           <Route path="/v2/study" element={<Study />} />
           <Route path="/v2/dev" element={<DevPreview />} />
+          <Route path="/v2/splash" element={<SplashPreview />} />
           <Route path="/v2/*" element={<Navigate to="/v2" replace />} />
         </Routes>
       </OverlayProvider>
