@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
+import { pushStatusBarOverride } from '../../utils/statusBarManager'
 import Backdrop from './home/Backdrop'
 import { u, UNIT_STYLE } from './home/scale'
 import logo from '../assets/hv/home/logo@2x.webp'
@@ -14,6 +16,8 @@ const SUB = '#9C8574'
  */
 export default function Splash({ progress = 0, message = '', step, total }) {
   const still = useReducedMotion()
+  // 배경이 늘 밝은 크림이라 상태 표시줄 글자는 진하게 — 휴대폰이 다크 모드여도 시간·배터리가 보이게
+  useEffect(() => pushStatusBarOverride('dark-content'), [])
   const p = Math.max(0.03, Math.min(1, progress))
   const pct = Math.round(p * 100)
   return (
