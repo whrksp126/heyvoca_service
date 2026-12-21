@@ -445,8 +445,10 @@ export default function DictPage({ close, initialWord = '' }) {
     return () => clearTimeout(t)
   }, [q, word])
 
-  const pick = (w) => { setQ(w); setWord(w); recent.push(w); inputRef.current?.blur() }
-  const submit = () => { const w = q.trim().toLowerCase(); if (w) pick(w) }
+  // 어디서 들어온 말이든(말로 찾기 'Apple', 사진 'apple,') 같은 모양으로 — 사전 결과와 글자가 달라 '찾는 중'에 멈추지 않게
+  const norm = (w) => (w || '').trim().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '').toLowerCase()
+  const pick = (raw) => { const w = norm(raw); if (!w) return; setQ(w); setWord(w); recent.push(w); inputRef.current?.blur() }
+  const submit = () => pick(q)
   const change = (v) => { setQ(v); setWord('') }
   const clear = () => { setQ(''); setWord(''); inputRef.current?.focus() }
   // 뒤로가기 — 검색 중·검색 결과면 사전 첫 화면으로(다른 화면에서 단어를 들고 들어왔으면 바로 닫는다)

@@ -1,9 +1,10 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import usePress from '../../components/usePress'
-import { feel } from '../../lib/feel'
+import { feel, sfx, vibe } from '../../lib/feel'
 import { INK } from '../home/HomeParts'
-import { u } from '../home/scale'
+import { u, UNIT_STYLE } from '../home/scale'
+import { createPortal } from 'react-dom'
 import { RoundBtn } from '../common/TopBar'
 import { TONES as TONE, Stamp, Shake } from './fx'
 import icSpeaker from '../../assets/hv/dict/ic_speaker@2x.webp'
@@ -443,13 +444,14 @@ export const SpellQuestion = forwardRef(function SpellQuestion({ q, graded, resu
     },
     type: (ch) => {
       if (graded) return
-      setLetters((l) => { const i = l.findIndex((c) => !c); if (i < 0) return l; feel.place(i); const x = l.slice(); x[i] = isKata(chars[i]) ? toKata(ch) : ch; return x })
+      setLetters((l) => { const i = l.findIndex((c) => !c); if (i < 0) { sfx.tap(); return l } feel.place(i); const x = l.slice(); x[i] = isKata(chars[i]) ? toKata(ch) : ch; return x })
     },
     // 가나 키패드 — 같은 키를 연달아 누르면 마지막 글자를 바꾼다 / ゛゜小 는 마지막 글자 모양을 돌린다
     replace: (ch) => {
       if (graded) return
       const i = lastTyped()
       if (i < 0) return
+      feel.place(i)
       setLetters((l) => { const x = l.slice(); x[i] = isKata(chars[i]) ? toKata(ch) : ch; return x })
     },
     last: () => { const i = lastTyped(); return i < 0 ? '' : toHira(letters[i]) },
@@ -457,6 +459,7 @@ export const SpellQuestion = forwardRef(function SpellQuestion({ q, graded, resu
       if (graded) return
       setLetters((l) => {
         for (let i = l.length - 1; i >= 0; i--) if (l[i] && !fixed(i)) { feel.unplace(); const x = l.slice(); x[i] = ''; return x }
+        sfx.tap()
         return l
       })
     },
@@ -591,6 +594,7 @@ export const SentenceQuestion = forwardRef(function SentenceQuestion({ q, graded
   const lang = q.key.language || 'en'
   const latin = lang !== 'ja' // 위 줄이 라틴 문자인지(글꼴·폭)
   const byId = Object.fromEntries(q.bank.map((b) => [b.id, b]))
+  const marks = q.marks || []
 
   useEffect(() => { onReady(placed.length === need) }, [placed]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -621,16 +625,67 @@ export const SentenceQuestion = forwardRef(function SentenceQuestion({ q, graded
     },
   }), [placed, q, hintUsed, need, graded]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const put = (id) => {
+  const put = (id, at = placed.length) => {
     if (graded || placed.includes(id) || placed.length >= need) return
     feel.place(placed.length)
-    setPlaced([...placed, id])
+    const x = placed.slice(); x.splice(Math.min(at, x.length), 0, id); setPlaced(x)
   }
   const takeBack = (id) => {
     if (graded) return
     feel.unplace()
     setPlaced(placed.filter((x) => x !== id))
   }
+  const move = (id, at) => { // 놓인 조각 순서 바꾸기
+    if (graded) return
+    const x = placed.filter((v) => v !== id); x.splice(Math.min(at, x.length), 0, id)
+    feel.place(at); setPlaced(x)
+  }
+  const reset = () => { if (graded) return; if (placed.length) { feel.unplace(); setPlaced([]) } }
+
+  // 끌어다 놓기 — 아래 조각을 답 자리로, 놓인 조각은 자리 바꾸기·밖으로 빼기. 살짝만 움직이면 그냥 누름으로 본다
+  const [drag, setDrag] = useState(null) // { id, from:'bank'|'ans', t, x, y, dx, dy }
+  const dragRef = useRef(null)
+  const insertAt = (x, y) => {
+    const el = ansRef.current
+    if (!el) return -1
+    const r = el.getBoundingClientRect()
+    if (x < r.left - 30 || x > r.right + 30 || y < r.top - 40 || y > r.bottom + 40) return -1
+    const nodes = [...el.querySelectorAll('[data-pi]')].filter((n) => n.dataset.pi !== dragRef.current?.id)
+    for (let i = 0; i < nodes.length; i++) {
+      const b = nodes[i].getBoundingClientRect()
+      if (y < b.top) return i
+      if (y <= b.bottom && x < b.left + b.width / 2) return i
+    }
+    return nodes.length
+  }
+  const dragProps = (id, from, t, onTap) => (graded ? {} : {
+    style: { touchAction: 'none' },
+    onPointerDown: (e) => {
+      if (e.button !== undefined && e.button !== 0) return
+      const r = e.currentTarget.getBoundingClientRect()
+      dragRef.current = { id, from, t, sx: e.clientX, sy: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, on: false, w: r.width }
+      e.currentTarget.setPointerCapture?.(e.pointerId)
+    },
+    onPointerMove: (e) => {
+      const d = dragRef.current
+      if (!d) return
+      if (!d.on && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 8) return
+      d.on = true
+      setDrag({ ...d, x: e.clientX, y: e.clientY, at: insertAt(e.clientX, e.clientY) })
+    },
+    onPointerUp: (e) => {
+      const d = dragRef.current
+      dragRef.current = null
+      if (!d) return
+      if (!d.on) { onTap(); return }
+      setDrag(null)
+      const at = insertAt(e.clientX, e.clientY)
+      if (d.from === 'bank') { if (at >= 0) put(d.id, at) }
+      else if (at < 0) takeBack(d.id)
+      else move(d.id, at)
+    },
+    onPointerCancel: () => { dragRef.current = null; setDrag(null) },
+  })
 
   const cardTone = !graded ? 'idle' : result?.kind === 'correct' ? 'good' : 'bad'
   const listen = !!q.listen // 듣기 문제 — 보이는 쪽 문장을 가려 두고 소리로 맞힌다(누르면 보임)
@@ -653,7 +708,7 @@ export const SentenceQuestion = forwardRef(function SentenceQuestion({ q, graded
   const widest = q.chunks.map((t, i) => ({ id: `m${i}`, t }))
   const [measRef, measH] = useHeight()
   const [fixRef, fixH] = useHeight()
-  const fixText = q.chunks.join(q.sep ?? ' ')
+  const fixText = enBlank ? q.en : q.ko
   const answerStyle = { gap: `${u(8)} ${u(7)}`, alignContent: 'center' }
 
   // 답 자리 — 놓은 조각 + 남은 자리 밑줄
@@ -661,19 +716,39 @@ export const SentenceQuestion = forwardRef(function SentenceQuestion({ q, graded
     <div ref={ansRef} className="relative flex flex-wrap items-center" style={{ ...answerStyle, height: measH ? measH : u(45) }}>
       {/* 높이 재기용 숨긴 복사본 */}
       <div ref={measRef} aria-hidden className="pointer-events-none invisible absolute inset-x-0 top-0 flex flex-wrap items-center" style={answerStyle}>
-        {widest.map((b) => <Chunk key={b.id} text={b.t} en={enBlank && latin} ghost />)}
+        {widest.map((b, i) => (
+          <span key={b.id} className="inline-flex items-center" style={{ gap: u(3) }}>
+            {marks[i]?.pre && <span className={enBlank && latin ? 'font-hv' : 'hv-body'} style={{ fontSize: u(enBlank && latin ? CHUNK[0].en + 1 : CHUNK[0].ko + 1), margin: `0 ${u(-3)}` }}>{marks[i].pre}</span>}
+            <Chunk text={b.t} en={enBlank && latin} ghost />
+            {marks[i]?.post && <span className={enBlank && latin ? 'font-hv' : 'hv-body'} style={{ fontSize: u(enBlank && latin ? CHUNK[0].en + 1 : CHUNK[0].ko + 1), margin: `0 ${u(-3)}` }}>{marks[i].post}</span>}
+          </span>
+        ))}
       </div>
-      {(revealed && graded ? q.chunks.map((t, i) => ({ id: `r${i}`, t })) : placed.map((id) => byId[id])).map((b, i) => (
-        <motion.div key={b.id} initial={{ scale: 0.6, y: 18, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} transition={{ type: 'spring', damping: 17, stiffness: 520 }}>
-          <Chunk text={b.t} en={enBlank && latin} disabled={graded} size={size}
-            tone={!graded ? 'idle' : revealed ? 'show' : okAt(i) ? 'good' : 'bad'}
-            onPress={() => takeBack(b.id)} />
-        </motion.div>
-      ))}
-      {!graded && Array.from({ length: need - placed.length }, (_, i) => (
-        <span key={`s${i}`} aria-hidden className="inline-block rounded-full"
-          style={{ width: u(46 - size * 8), height: u(3.5), marginTop: u(CHUNK[size].h - 17), background: i === 0 ? '#F08A4B' : '#D9C7AE' }} />
-      ))}
+      {Array.from({ length: need }, (_, i) => {
+        const shown = revealed && graded ? { id: `r${i}`, t: q.chunks[i] } : placed[i] != null ? byId[placed[i]] : null
+        const mk = marks[i] || {}
+        const P = (t) => (t ? <span aria-hidden className={enBlank && latin ? 'font-hv' : 'hv-body'} style={{ fontSize: u(enBlank && latin ? CHUNK[size].en + 1 : CHUNK[size].ko + 1), color: '#8A6A55', margin: `0 ${u(-3)}` }}>{t}</span> : null)
+        // 끌고 있는 자리 표시 — 여기 들어간다
+        const gapHere = drag && drag.at === i
+        return (
+          <span key={shown ? shown.id : `s${i}`} className="inline-flex items-center" style={{ gap: u(3) }}>
+            {gapHere && <span aria-hidden className="inline-block rounded-full" style={{ width: u(4), height: u(CHUNK[size].h - 8), background: '#F08A4B' }} />}
+            {P(mk.pre)}
+            {shown ? (
+              <motion.div data-pi={shown.id} initial={{ scale: 0.6, y: 18, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: drag?.id === shown.id ? 0.3 : 1 }} transition={{ type: 'spring', damping: 17, stiffness: 520 }}
+                {...dragProps(shown.id, 'ans', shown.t, () => takeBack(shown.id))}>
+                <Chunk text={shown.t} en={enBlank && latin} disabled={graded} size={size}
+                  tone={!graded ? 'idle' : revealed ? 'show' : okAt(i) ? 'good' : 'bad'} />
+              </motion.div>
+            ) : !graded ? (
+              <span aria-hidden className="inline-block rounded-full"
+                style={{ width: u(46 - size * 8), height: u(3.5), marginTop: u(CHUNK[size].h - 17), background: i === placed.length ? '#F08A4B' : '#D9C7AE' }} />
+            ) : null}
+            {P(mk.post)}
+          </span>
+        )
+      })}
+      {drag && drag.at === placed.length && placed.length < need && <span aria-hidden className="inline-block rounded-full" style={{ width: u(4), height: u(CHUNK[size].h - 8), background: '#F08A4B' }} />}
     </div>
   )
   const keyBold = (text, word) => {
@@ -726,11 +801,30 @@ export const SentenceQuestion = forwardRef(function SentenceQuestion({ q, graded
       </Shake>
 
       {/* 조각 */}
-      <div className="flex flex-wrap justify-center" style={{ marginTop: u(18), gap: `${u(9)} ${u(8)}`, opacity: graded ? 0 : 1, pointerEvents: graded ? 'none' : 'auto', transition: 'opacity .2s' }}>
+      <div className="flex flex-wrap items-center justify-center" style={{ marginTop: u(18), gap: `${u(9)} ${u(8)}`, opacity: graded ? 0 : 1, pointerEvents: graded ? 'none' : 'auto', transition: 'opacity .2s' }}>
+        {/* 맨 앞 — 놓은 조각 모두 되돌리기 */}
+        <Tile tone="idle" onPress={reset} label="처음부터 다시" radius={12} style={{ width: u(CHUNK[0].h), height: u(CHUNK[0].h), opacity: placed.length ? 1 : 0.55 }}>
+          <span className="flex h-full w-full items-center justify-center">
+            <svg viewBox="0 0 24 24" aria-hidden style={{ width: u(21), height: u(21) }}>
+              <path d="M5 12 a7 7 0 1 0 2.2 -5.1" fill="none" stroke="#8A5A3C" strokeWidth="2.6" strokeLinecap="round" />
+              <path d="M6.2 2.8 L6.9 7.4 L11.4 6.4" fill="none" stroke="#8A5A3C" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
+        </Tile>
         {q.bank.map((b) => (placed.includes(b.id) || (graded && revealed)
           ? <Chunk key={b.id} text={b.t} en={enBlank && latin} ghost />
-          : <Chunk key={b.id} text={b.t} en={enBlank && latin} disabled={graded} onPress={() => put(b.id)} keyNo={FINE && q.bank.length <= 9 ? q.bank.indexOf(b) + 1 : null} />))}
+          : (
+            <div key={b.id} {...dragProps(b.id, 'bank', b.t, () => put(b.id))} style={{ touchAction: 'none', opacity: drag?.id === b.id ? 0.3 : 1 }}>
+              <Chunk text={b.t} en={enBlank && latin} disabled={graded} keyNo={FINE && q.bank.length <= 9 ? q.bank.indexOf(b) + 1 : null} />
+            </div>
+          )))}
       </div>
+
+      {/* 끌고 있는 조각 — 손가락을 따라온다 */}
+      {drag && createPortal(
+        <div className="pointer-events-none fixed z-[80] font-hv" style={{ ...UNIT_STYLE, left: drag.x - drag.dx, top: drag.y - drag.dy, transform: 'scale(1.06) rotate(-2deg)', filter: 'drop-shadow(0 6px 8px rgba(80,50,20,.25))', color: INK }}>
+          <Chunk text={drag.t} en={enBlank && latin} />
+        </div>, document.body)}
     </div>
   )
 })
@@ -742,12 +836,15 @@ const ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm']
 const SYMS = ['-/:;()&@"', ".,?!'#%*+", '=_~<>[]']
 const PAD_BOTTOM = 30 // 휴대폰 기본 키보드처럼 아래에 여유를 둔다(홈 막대·제스처 영역과 겹치지 않게)
 
-function Key({ label, onPress, wide, children, h = 42, tone, fs = 19, grow }) {
+// 키 손맛 — 누를 때마다 진동. 글자를 넣는 키는 놓이는 소리(place)가 따로 나고, 기능 키(fn)는 '톡' 소리를 낸다
+const keyFeel = (fn) => { vibe.key(); if (fn) sfx.tap() }
+
+function Key({ label, onPress, wide, children, h = 42, tone, fs = 19, grow, fn }) {
   const [down, setDown] = useState(false)
   const bg = tone === 'dark' ? '#E8D9C2' : tone === 'on' ? '#FFE1CC' : CARD
   return (
     <button type="button" aria-label={label}
-      onPointerDown={(e) => { e.preventDefault(); setDown(true); onPress() }}
+      onPointerDown={(e) => { e.preventDefault(); setDown(true); keyFeel(fn); onPress() }}
       onPointerUp={() => setDown(false)} onPointerLeave={() => setDown(false)} onPointerCancel={() => setDown(false)}
       className="relative flex min-w-0 select-none touch-manipulation items-center justify-center font-hv"
       style={{ flex: grow ?? (wide ? 1.55 : 1), height: u(h), borderRadius: u(9), background: down ? '#F3E6D2' : bg, border: `${u(1.5)} solid #DCCBB2`, boxShadow: down ? 'none' : `0 ${u(3)} 0 #DCCBB2`, transform: down ? `translateY(${u(2)})` : 'none', fontSize: u(fs), color: INK }}>
@@ -804,8 +901,8 @@ export function Keypad({ onType, onBack }) {
         {rows.map((row, r) => (
           <div key={row} className="flex" style={{ gap: u(4), padding: r === 1 && !sym ? `0 ${u(15)}` : 0 }}>
             {r === 2 && (sym
-              ? <Key label="영문" wide tone="dark" fs={15} onPress={() => setSym(false)}>ABC</Key>
-              : <Key label="대문자" wide tone={shift ? 'on' : 'dark'} onPress={pressShift}><IcShift on={shift > 0} lock={shift === 2} /></Key>)}
+              ? <Key label="영문" wide tone="dark" fs={15} fn onPress={() => setSym(false)}>ABC</Key>
+              : <Key label="대문자" wide tone={shift ? 'on' : 'dark'} fn onPress={pressShift}><IcShift on={shift > 0} lock={shift === 2} /></Key>)}
             {row.split('').map((ch) => {
               const shown = !sym && shift > 0 ? ch.toUpperCase() : ch
               return <Key key={ch} label={shown} onPress={() => typeCh(ch)} />
@@ -814,7 +911,7 @@ export function Keypad({ onType, onBack }) {
           </div>
         ))}
         <div className="flex" style={{ gap: u(4) }}>
-          <Key label={sym ? '영문' : '기호'} grow={1.6} tone="dark" fs={15} onPress={() => setSym((v) => !v)}>{sym ? 'ABC' : '#+='}</Key>
+          <Key label={sym ? '영문' : '기호'} grow={1.6} tone="dark" fs={15} fn onPress={() => setSym((v) => !v)}>{sym ? 'ABC' : '#+='}</Key>
           <Key label="하이픈" tone="dark" onPress={() => onType('-')}>-</Key>
           <Key label="띄어쓰기" grow={4.6} onPress={() => onType(' ')}><span className="hv-body" style={{ fontSize: u(13), color: '#A08672' }}>space</span></Key>
           <Key label="아포스트로피" tone="dark" onPress={() => onType("'")}>{"'"}</Key>
@@ -856,7 +953,7 @@ function KanaKey({ row, onTap, onFlick }) {
   }
   return (
     <button type="button" aria-label={chs[0]}
-      onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); setDown({ x: e.clientX, y: e.clientY }); setDir(0) }}
+      onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); vibe.key(); setDown({ x: e.clientX, y: e.clientY }); setDir(0) }}
       onPointerMove={(e) => setDir(dirOf(e))}
       onPointerUp={(e) => { const d = dirOf(e); setDown(null); setDir(0); if (d && chs[d]) onFlick(chs[d]); else onTap() }}
       onPointerCancel={() => { setDown(null); setDir(0) }}
@@ -895,7 +992,8 @@ export function KanaKeypad({ onType, onReplace, onBack, getLast }) {
   const mark = () => {
     tap.current = { row: null, at: 0, i: 0 }
     const m = markOf(getLast())
-    if (m) { feel.tap(); onReplace(m) }
+    sfx.tap()
+    if (m) onReplace(m)
   }
   const back = () => { tap.current = { row: null, at: 0, i: 0 }; onBack() }
 

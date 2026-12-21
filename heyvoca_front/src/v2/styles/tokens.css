@@ -88,3 +88,12 @@ html[data-hv-overlay]:not([data-hv-overlay="0"]) .hv-app-root .pointer-events-au
   45% { transform: translate3d(calc(var(--x) * .8), calc(var(--y) * .8), 0) scale(1.1); opacity: 1; }
   100% { transform: translate3d(var(--x), var(--y), 0) scale(.6); opacity: 0; }
 }
+
+/* 말로 찾기 마이크 물결 — 테두리 고리만, transform·opacity 만 움직인다 */
+.hv-ripple { animation: hv-ripple 1.8s cubic-bezier(.2,.6,.3,1) infinite; will-change: transform, opacity; transform: translateZ(0); }
+@keyframes hv-ripple { 0% { transform: scale(1); opacity: .7 } 100% { transform: scale(1.7); opacity: 0 } }
+
+/* 로딩 토끼 걷기 — 6프레임 스프라이트 띠(public/hv/loading_walk.webp) */
+.hv-walk { aspect-ratio: 278 / 440; background: url(/hv/loading_walk.webp) 0 0 / 600% 100% no-repeat; animation: hv-walk .66s steps(6) infinite; }
+.hv-walk.hv-still { animation: none; }
+@keyframes hv-walk { from { background-position-x: 0%; } to { background-position-x: 120%; } }

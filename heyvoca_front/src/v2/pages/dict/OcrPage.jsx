@@ -44,7 +44,15 @@ export default function OcrPage({ close, learning = 'en', onPick }) {
     const offs = [
       postMessageManager.waitFor('ocrResult', async (m) => {
         const d = m?.data || {}
-        setPayload({ words: d.words || [], img: d.imageBase64 || null, size: d.photoSize || { width: 0, height: 0 } })
+        const img = d.imageBase64 || null
+        const size = d.photoSize || { width: 0, height: 0 }
+        setPayload({ words: d.words || [], img, size })
+        // 앱이 크기를 못 주면(0) 사진 자체 크기로 — 0 이면 사진도 표시도 안 그려진다
+        if (img && !(size.width && size.height)) {
+          const im = new Image()
+          im.onload = () => setPayload((p) => (p && p.img === img ? { ...p, size: { width: im.naturalWidth, height: im.naturalHeight } } : p))
+          im.src = img.startsWith('data:') ? img : `data:image/jpeg;base64,${img}`
+        }
         setSel(null); setMatched([]); setPhase('result'); setBusy(true)
         try {
           const res = await fetchDataAsync(`${backendUrl}/ocr/words?lang=${encodeURIComponent(learning)}`, 'POST', { words: d.words || [], lang: learning })
@@ -80,10 +88,12 @@ export default function OcrPage({ close, learning = 'en', onPick }) {
   const fit = pw && ph && box.w && box.h ? Math.min(box.w / pw, box.h / ph) : 0
   const marks = useMemo(() => {
     if (!payload?.words || !matched.length) return []
-    const by = new Map(matched.map((mw) => [ja ? mw.word : mw.word?.toLowerCase(), mw]))
+    // 사진 속 글자는 'apple,' '(word)' 처럼 문장부호가 붙어 온다 — 앞뒤 부호를 떼고 맞춘다
+    const key = (t) => (ja ? (t || '') : (t || '').toLowerCase()).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
+    const by = new Map(matched.map((mw) => [key(mw.word), mw]))
     const out = []
     payload.words.forEach((w, i) => {
-      const mw = by.get(ja ? w.text || '' : (w.text || '').toLowerCase())
+      const mw = by.get(key(w.text))
       if (mw && w.boundingBox) out.push({ i, mw, b: w.boundingBox })
     })
     return out
@@ -125,16 +135,17 @@ export default function OcrPage({ close, learning = 'en', onPick }) {
       ) : (
         <div className="relative flex min-h-0 flex-1 flex-col items-center" style={{ padding: `${u(16)} 0 0` }}>
           {/* 사진 + 찾은 단어 표시 */}
-          <div ref={boxRef} className="relative shrink-0 overflow-hidden" style={{ width: u(343), height: u(250), borderRadius: u(18), background: '#2B211B', border: `${u(2)} solid #CDB89C` }}>
+          <div ref={boxRef} className="relative shrink-0 overflow-hidden" style={{ width: u(343), height: u(300), borderRadius: u(18), background: '#2B211B', border: `${u(2)} solid #CDB89C` }}>
             {payload?.img && fit > 0 && (
               <div className="absolute" style={{ left: (box.w - pw * fit) / 2, top: (box.h - ph * fit) / 2, width: pw * fit, height: ph * fit }}>
-                <img src={`data:image/jpeg;base64,${payload.img}`} alt="" draggable={false} className="absolute inset-0 h-full w-full" />
+                <img src={payload.img.startsWith('data:') ? payload.img : `data:image/jpeg;base64,${payload.img}`} alt="촬영한 사진" draggable={false} className="absolute inset-0 h-full w-full" />
                 {marks.map(({ i, mw, b }) => {
                   const on = sel && sel.id === mw.id
                   return (
                     <button key={i} type="button" aria-label={mw.word} onClick={() => choose(mw)} className="absolute"
-                      style={{ left: b.x * fit - 2, top: b.y * fit - 2, width: b.width * fit + 4, height: b.height * fit + 4, borderRadius: 5,
-                        background: on ? 'rgba(253,182,96,.45)' : 'rgba(127,200,169,.32)', border: `2px solid ${on ? '#F08A00' : '#4FA585'}` }} />
+                      style={{ left: (b.left ?? b.x ?? 0) * fit - 2, top: (b.top ?? b.y ?? 0) * fit - 1, width: b.width * fit + 4, height: b.height * fit + 2, borderRadius: 3,
+                        background: on ? 'rgba(255,150,40,.55)' : 'rgba(255,226,60,.55)', mixBlendMode: 'multiply',
+                        boxShadow: on ? '0 0 0 2px #F08A00' : 'none', transition: 'background .15s' }} />
                   )
                 })}
               </div>

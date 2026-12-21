@@ -1358,6 +1358,17 @@ def withdraw():
             db.session.query(UserFarmMigration).filter(UserFarmMigration.user_id == user_id).delete()
             db.session.query(UserComebackMission).filter(UserComebackMission.user_id == user_id).delete()
             db.session.query(UserStreak).filter(UserStreak.user_id == user_id).delete()
+            # 실험실 농장 꾸미기(2026-11) 테이블 — 빠져 있어 실험실을 열어 본 계정은 user 삭제가 FK(1451)로 막혔다
+            from app.models.models import UserFarmLayout, UserFarmInventory
+            db.session.query(UserFarmLayout).filter(UserFarmLayout.user_id == user_id).delete()
+            db.session.query(UserFarmInventory).filter(UserFarmInventory.user_id == user_id).delete()
+            # 안전망 — 위 목록에 없는(나중에 추가될) user.id 외래키 테이블도 남은 행을 지운다
+            for _t in reversed(db.Model.metadata.sorted_tables):  # 자식 테이블부터
+                if _t.name == 'user':
+                    continue
+                for _fk in _t.foreign_keys:
+                    if _fk.column.table.name == 'user' and _fk.column.name == 'id':
+                        db.session.execute(_t.delete().where(_fk.parent == user_id))
 
             # 9. User 삭제 (사용자 자체)
             db.session.delete(user)

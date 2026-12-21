@@ -77,15 +77,27 @@ export const spellQ = (w) => ({ type: 'spell', word: w })
 
 export const canSentence = (w) => !!(w?.ex?.enChunks?.length >= 2 && w.ex.koChunks?.length >= 2)
 
+const PUNCT_EDGE = /^(["'“‘(「『（]*)(.*?)([.,!?;:…"'”’)」』）。、？！：；]*)$/su
+
 /** 문장 완성 — 위 학습 언어 · 아래 한글 고정. blank 쪽을 조각으로 완성 */
 export function sentenceQ(w, blank, n = 0, listen = false) {
   const { en, ko } = w.ex
-  const chunks = blank === 'en' ? w.ex.enChunks : w.ex.koChunks
-  const extra = (blank === 'en' ? w.ex.enExtra : w.ex.koExtra) || []
+  // 조각 앞뒤의 문장부호(. , ? ! 。 、 따옴표 등)는 보기에서 떼어 답 자리에 미리 적어 둔다 —
+  // 마침표가 붙은 조각은 '맨 끝 조각'이라는 힌트가 되기 때문
+  const split = (t) => {
+    const m = String(t).match(PUNCT_EDGE)
+    const core = m ? m[2] : String(t)
+    return core ? { pre: m ? m[1] : '', core, post: m ? m[3] : '' } : { pre: '', core: String(t), post: '' }
+  }
+  const raw = blank === 'en' ? w.ex.enChunks : w.ex.koChunks
+  const parts = raw.map(split)
+  const chunks = parts.map((x) => x.core)
+  const marks = parts.map(({ pre, post }) => ({ pre, post }))
+  const extra = ((blank === 'en' ? w.ex.enExtra : w.ex.koExtra) || []).map((t) => split(t).core)
   const all = [...chunks.map((t, k) => ({ id: `c${k}`, t, at: k })), ...extra.map((t, k) => ({ id: `x${k}`, t, at: -1 }))]
   // 일본어 문장은 띄어 쓰지 않는다
   const sep = blank === 'en' && w.language === 'ja' ? '' : ' '
-  return { type: 'sentence', blank, en, ko, chunks, sep, key: w, listen, bank: shuffle(all, seedOf(w.word, n + 11)) }
+  return { type: 'sentence', blank, en, ko, chunks, marks, sep, key: w, listen, bank: shuffle(all, seedOf(w.word, n + 11)) }
 }
 
 /** 이 문제가 다루는 단어들 */

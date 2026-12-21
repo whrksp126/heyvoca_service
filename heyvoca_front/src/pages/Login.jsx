@@ -7,6 +7,7 @@ import postMessageManager from '../utils/postMessageManager';
 import { getDevicePlatform } from '../utils/osFunction';
 import LoginView, { LoginBusy } from '../v2/pages/LoginView';
 import { useAppOAuthError } from '../hooks/useAppOAuthError';
+import { showNotice } from '../v2/pages/common/notice';
 
 const Login = () => {
   "use memo"; // React Compiler가 이 컴포넌트를 자동으로 최적화
@@ -141,14 +142,14 @@ const Login = () => {
 
   const handleDevLogin = async () => {
     if (!devEmail) {
-      alert('이메일을 입력해주세요.');
+      showNotice({ title: '이메일을 입력해 주세요' });
       return;
     }
     const result = await DevLogin({ email: devEmail });
     if (result.success) {
       navigate('/');
     } else {
-      alert(result.message || '로그인 실패');
+      showNotice({ title: '로그인하지 못했어요', body: result.message || '' });
     }
   };
 

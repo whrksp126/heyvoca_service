@@ -12,6 +12,8 @@ function fire(kind) {
 export const vibe = {
   /** 모든 탭(톡과 동시) — light */
   tap: () => fire('light'),
+  /** 가상 키보드 키 — 기본 키보드처럼 누를 때마다 또렷한 '톡'(가장 약한 tick 은 기기에 따라 거의 안 느껴진다) */
+  key: () => fire('medium'),
   /** 정답 1회 — medium 1회 */
   correct: () => fire('medium'),
   /** 오답·X — light 2회 짧게 */

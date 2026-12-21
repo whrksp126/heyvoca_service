@@ -26,8 +26,9 @@
     #hv-boot .tr { height: calc(var(--u) * 12); border-radius: calc(var(--u) * 6); background: #EFE3D1; overflow: hidden; }
     #hv-boot .fl { height: 100%; width: 6%; border-radius: calc(var(--u) * 6); background: #FD9F76; }
     #hv-boot .gap { height: calc(var(--u) * 42); }
-    .hv-trot { animation: hv-trot .7s ease-in-out infinite; transform-origin: 50% 90%; }
-    @keyframes hv-trot { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(calc(var(--u, 1px) * -10)) rotate(2deg); } }
+    /* 걷기 — 6프레임 스프라이트(가로 띠)를 한 칸씩 넘긴다(게임 걷기 동작) */
+    .hv-walk { aspect-ratio: 278 / 440; background: url(/hv/loading_walk.webp) 0 0 / 600% 100% no-repeat; animation: hv-walk .66s steps(6) infinite; }
+    @keyframes hv-walk { from { background-position-x: 0%; } to { background-position-x: 120%; } }
   </style>
   <script>try { if (location.pathname === '/' || location.pathname === '') document.documentElement.classList.add('boot') } catch (e) {}</script>
 </head>
@@ -36,7 +37,7 @@
   <div id="hv-boot" aria-hidden="true">
     <div class="sp"></div>
     <img class="wm" src="/hv/wordmark.webp" alt="" />
-    <img class="bn hv-trot" src="/hv/loading_bunny.webp" alt="" />
+    <div class="bn hv-walk"></div>
     <div class="sp"></div>
     <div class="bar"><div class="row"><span class="msg">로그인 상태를 확인하는 중</span><span class="pct">6%</span></div><div class="tr"><div class="fl"></div></div><div class="gap"></div></div>
   </div>

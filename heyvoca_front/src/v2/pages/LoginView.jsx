@@ -6,7 +6,6 @@ import { Slab } from './home/HomeParts'
 import { u, UNIT_STYLE } from './home/scale'
 import wordmark from '../assets/hv/entry/wordmark@2x.webp'
 import hero from '../assets/hv/entry/login_hero@2x.webp'
-import trot from '../assets/hv/entry/loading_bunny@2x.webp'
 import googleLogo from '../../assets/images/google_logo.png'
 import { openExternalUrl } from '../../utils/osFunction'
 import '../styles/tokens.css'
@@ -81,8 +80,7 @@ export function LoginBusy() {
     <div className="fixed inset-0 z-[100] mx-auto flex flex-col items-center justify-center font-hv" style={{ ...UNIT_STYLE, background: '#FDF8EF', maxWidth: 'var(--app-max-w)' }}>
       <Backdrop />
       <img src={wordmark} alt="HeyVoca" draggable={false} className="pointer-events-none relative select-none" style={{ width: u(220) }} />
-      <motion.img src={trot} alt="" draggable={false} className="pointer-events-none relative select-none" style={{ height: u(170), marginTop: u(20) }}
-        animate={{ y: [0, -10, 0], rotate: [-2, 2, -2] }} transition={{ duration: 0.7, repeat: Infinity, ease: 'easeInOut' }} />
+      <div aria-hidden className="pointer-events-none relative hv-walk" style={{ height: u(170), marginTop: u(20) }} />
       <motion.p className="relative hv-body" style={{ marginTop: u(18), fontSize: u(14), fontWeight: 600, color: SUB }}
         animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.4, repeat: Infinity }}>
         로그인하는 중

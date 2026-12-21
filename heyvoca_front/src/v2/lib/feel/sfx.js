@@ -36,8 +36,8 @@ const softTick = (o) => tone(o, { freq: 700, slideTo: 520, dur: 0.06, type: 'sin
 export const sfx = {
   /** 모든 버튼·탭 — 작은 '뽁'. 가장 자주 들리니 가장 작게. */
   tap: cue('tap', 0.4, softTick),
-  /** 탭 바꾸기 — 나무 '딸깍'. */
-  tab: cue('tab', 0.45, softTick),
+  /** 탭 바꾸기 — 다른 버튼과 같은 '톡'을 살짝 밝게(같은 집안 소리). */
+  tab: () => play((o) => { if (!s('tap', 0.42, { rate: 1.12 })(o)) softTick(o) }),
   /** 정답 — 마림바 '띠링'. */
   correct: cue('correct', 0.95, softTick),
   /** 오답 — 낮고 부드러운 마림바(혼내지 않게). */

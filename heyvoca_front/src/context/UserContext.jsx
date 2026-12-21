@@ -620,7 +620,7 @@ export const UserProvider = ({ children }) => {
       window.ReactNativeWebView.postMessage(JSON.stringify({ 'type': 'launchAppleAuth' }));
     } else {
       console.log("Apple Login is only supported in App environment.");
-      alert("Apple 로그인은 앱에서만 가능합니다.");
+      import('../v2/pages/common/notice').then(({ showNotice }) => showNotice({ title: 'Apple 로그인은 앱에서만 돼요', body: '헤이보카 앱에서 Apple로 계속하기를 눌러 주세요.' }));
     }
   }, []);
 

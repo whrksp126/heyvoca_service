@@ -202,7 +202,8 @@ def build_settings(user_id):
         'learning_lang': u.learning_lang or 'en',
         'lab': lab_features(u),
         'study': {'new_order': p['new_order'], 'quiz_dir': p['quiz_dir'],
-                  'quiz_listen': bool(p['quiz_listen']), 'auto_speak': bool(p['auto_speak'])},
+                  'quiz_listen': bool(p['quiz_listen']), 'auto_speak': bool(p['auto_speak']),
+                  'sentence': bool(p['sentence_study'])},
     }
 
 
@@ -229,6 +230,8 @@ def save_settings(user_id, body):
         for k in ('quiz_listen', 'auto_speak'):
             if k in st:
                 patch[k] = bool(st[k])
+        if 'sentence' in st:
+            patch['sentence_study'] = bool(st['sentence'])
         if patch:
             prefs.update(user_id, **patch)
     if 'theme' in body and body['theme'] in prefs.THEMES:

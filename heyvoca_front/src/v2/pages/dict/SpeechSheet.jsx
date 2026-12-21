@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { motion } from 'framer-motion'
 import postMessageManager from '../../../utils/postMessageManager'
 import { getNativeEnv } from '../../../utils/nativeBridge'
 import { feel } from '../../lib/feel'
@@ -79,14 +78,18 @@ export default function SpeechSheet({ learning = 'en', onPick, close }) {
   const [alts, setAlts] = useState([])
   const [err, setErr] = useState('')
   const finalRef = useRef(false)
+  const endTimer = useRef(null)
+  useEffect(() => () => clearTimeout(endTimer.current), [])
 
   const L = useListener(
     (t) => { setText(t) },
     (t, a) => { finalRef.current = true; setText(t); setAlts([...new Set([t, ...a].map(clean).filter(Boolean))].slice(0, 5)); setState('done'); feel.pick() },
     (code, m) => { setErr(errText(code, m)); setState('error'); feel.denied() },
-    () => { if (!finalRef.current) setState((s) => (s === 'listening' ? 'error' : s)) },
+    // '말 끝남'은 결과보다 먼저 온다(기기 인식) — 바로 오류로 바꾸면 물결이 꺼졌다 켜지며 깜빡인다.
+    // 조금 기다려도 결과·오류가 없을 때만 못 들은 것으로 본다.
+    () => { clearTimeout(endTimer.current); endTimer.current = setTimeout(() => { if (!finalRef.current) setState((s) => (s === 'listening' ? 'error' : s)) }, 2500) },
   )
-  const go = (lg = lang) => { finalRef.current = false; setText(''); setAlts([]); setErr(''); setState('listening'); feel.tap(); L.start(lg) }
+  const go = (lg = lang) => { clearTimeout(endTimer.current); finalRef.current = false; setText(''); setAlts([]); setErr(''); setState('listening'); feel.tap(); L.start(lg) }
 
   useEffect(() => { const t = setTimeout(() => go(), 350); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (state === 'error' && !err) setErr('아무 말도 듣지 못했어요') }, [state, err])
@@ -118,9 +121,10 @@ export default function SpeechSheet({ learning = 'en', onPick, close }) {
 
         {/* 마이크 — 듣는 동안 물결 */}
         <div className="relative flex items-center justify-center" style={{ width: u(170), height: u(170), marginTop: u(14) }}>
-          {listening && [0, 1, 2].map((i) => (
-            <motion.span key={i} aria-hidden className="absolute rounded-full" style={{ width: u(104), height: u(104), background: '#F9B8AC' }}
-              initial={{ scale: 1, opacity: 0.5 }} animate={{ scale: 1.65, opacity: 0 }} transition={{ duration: 1.8, repeat: Infinity, delay: i * 0.6, ease: 'easeOut' }} />
+          {/* 물결은 늘 그려 두고 켜고 끄기만(CSS) — 마운트·해제가 반복되면 깜빡인다 */}
+          {[0, 1, 2].map((i) => (
+            <span key={i} aria-hidden className="hv-ripple absolute rounded-full"
+              style={{ width: u(104), height: u(104), border: `${u(3)} solid #F4A898`, animationDelay: `${-i * 0.6}s`, animationPlayState: listening ? 'running' : 'paused', opacity: listening ? undefined : 0, visibility: listening ? 'visible' : 'hidden' }} />
           ))}
           <Slab label={listening ? '그만 듣기' : '다시 듣기'} face={listening ? '#FDE2DC' : '#FFFDF8'} edge={listening ? '#E9A699' : '#D6C2A4'} base={listening ? '#F2C2B8' : '#E6D5BA'} depth={5} radius={999}
             onPress={() => (listening ? L.stop() : go())} style={{ width: u(104), height: u(104) }}>

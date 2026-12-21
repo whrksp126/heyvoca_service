@@ -7,7 +7,7 @@ import ShopPage from '../shop/ShopPage'
 import ProfilePage from '../profile/ProfilePage'
 import DictPage from '../dict/DictPage'
 import StatsPage from '../stats/StatsPage'
-import { useMe } from '../../api'
+import { useMe, useSettings } from '../../api'
 import StreakSheet from '../streak/StreakSheet'
 import Backdrop from './Backdrop'
 import { Header, DailyCard, StreakCard, StatsCard, GiftBadge, BigButton, Slab } from './HomeParts'
@@ -48,6 +48,8 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
   const h = home || MOCK_HOME
   // 한 번도 배운 단어가 없으면 단어 학습(복습)은 잠근다 — 신규 단어 학습부터
   const reviewReady = h.review_ready !== false
+  // 설정 '실전 예문 학습'을 끄면 홈의 동그란 버튼을 숨긴다
+  const sentenceOn = useSettings().data?.study?.sentence !== false
 
   const study = (mode) => () => navigate(`/v2/study?mode=${mode}`, { state: { fromHome: true } })
   const openSettings = () => ov.openFullSheet(({ close }) => <SettingsPage close={close} />, { title: '설정', bare: true })
@@ -59,12 +61,18 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
   const openStreak = () => ov.openFullSheet(({ close }) => <StreakSheet streak={h.streak} close={close} />, { title: '연속 학습', bare: true })
 
   useEffect(() => {
+    // ?open=… 은 '한 번만 열기' — 열기 전에 주소에서 지운다(시트가 쌓는 기록도 깨끗한 주소로 쌓이게).
+    // 남겨 두면 나중에 뒤로가기로 홈에 돌아올 때마다 그 시트가 다시 열렸다(학습 그만두기 → 상점이 열려 있음).
+    const w = new URLSearchParams(window.location.search).get('w') || ''
+    if (openOnMount || openSettingsOnMount) {
+      try { window.history.replaceState(window.history.state, '', window.location.pathname) } catch { /* noop */ }
+    }
     if (openSettingsOnMount) openSettings()
     if (openOnMount === 'streak') openStreak()
     if (openOnMount === 'profile') openProfile()
     if (openOnMount === 'shop') openShop()
     if (openOnMount === 'stats') openStats()
-    if (openOnMount === 'dict') openDict(new URLSearchParams(window.location.search).get('w') || '')
+    if (openOnMount === 'dict') openDict(w)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -110,8 +118,8 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
               animate={{ scale: 1, opacity: 1 }}
               transition={{ duration: 0.3, delay: 0.25, ease: 'easeOut' }}
             />
-            <SentenceButton off={!reviewReady}
-              onPress={reviewReady ? study('sentence') : () => ov.toast('신규 단어 학습으로 단어를 먼저 배워 주세요!')} />
+            {sentenceOn && <SentenceButton off={!reviewReady}
+              onPress={reviewReady ? study('sentence') : () => ov.toast('신규 단어 학습으로 단어를 먼저 배워 주세요!')} />}
           </div>
         </div>
 

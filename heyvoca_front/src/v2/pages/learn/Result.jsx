@@ -240,7 +240,7 @@ function GemFly({ before, n, start, onDone }) {
     <>
       {/* 왼쪽 위 — 내 보석 칸(왼쪽에서 나왔다가 다시 들어간다) */}
       <motion.div ref={boxRef} className="absolute z-[6] flex items-center" initial={{ x: '-140%' }} animate={{ x: boxIn ? 0 : '-140%' }} transition={{ type: 'spring', damping: 20, stiffness: 260 }}
-        style={{ left: u(16), top: `calc(env(safe-area-inset-top) + ${u(18)})`, height: u(42), padding: `0 ${u(16)} 0 ${u(8)}`, gap: u(6), borderRadius: u(21), background: '#FFFDF8', border: `${u(2)} solid #A9CBEF`, boxShadow: `0 ${u(3)} 0 #8DB4DF` }}>
+        style={{ left: u(16), top: `calc(env(safe-area-inset-top) + ${u(50)})`, height: u(42), padding: `0 ${u(16)} 0 ${u(8)}`, gap: u(6), borderRadius: u(21), background: '#FFFDF8', border: `${u(2)} solid #A9CBEF`, boxShadow: `0 ${u(3)} 0 #8DB4DF` }}>
         <motion.img key={shown} src={gemIcon} alt="" style={{ width: u(28) }} initial={{ scale: shown === before ? 1 : 1.55 }} animate={{ scale: 1 }} transition={{ type: 'spring', damping: 9, stiffness: 420 }} />
         <span className="font-hv" style={{ fontSize: u(21), color: '#2F6FB0', minWidth: u(30) }}>{shown}</span>
       </motion.div>

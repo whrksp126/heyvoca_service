@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import usePress from '../../components/usePress'
 import { useOverlay } from '../../overlay'
 import { useShop } from '../../api'
@@ -111,7 +111,7 @@ function Tabs({ tab, onChange }) {
       {[['books', '단어장 스토어'], ['items', '학습 아이템']].map(([k, label]) => {
         const on = tab === k
         return (
-          <button key={k} type="button" onClick={() => { if (k !== tab) feel.tab(); onChange(k) }} className="relative flex-1 select-none touch-manipulation"
+          <button key={k} type="button" onClick={() => { feel.tab(); onChange(k) }} className="relative flex-1 select-none touch-manipulation"
             style={{ height: u(42), borderRadius: u(14), background: on ? '#F59A8E' : 'transparent', boxShadow: on ? `inset 0 ${u(-3)} 0 #DE7C70` : 'none', transition: 'background .15s' }}>
             <span style={{ fontSize: u(17), ...(on ? outlined('#D36D61', 4) : { color: '#A48D7C' }) }}>{label}</span>
           </button>
@@ -129,7 +129,21 @@ const Chevron = () => (
 
 function BookStore({ shop, onBuy, onOpenBook }) {
   const [cat, setCat] = useState('all')
-  const books = (shop.books || []).filter((b) => cat === 'all' || b.category === cat)
+  const all = (shop.books || []).filter((b) => cat === 'all' || b.category === cat)
+  // 단어장이 수백 권이라 한 번에 그리면 상점이 열리는 동안 버벅인다 — 처음엔 화면에 보일 만큼만,
+  // 나머지는 열림 움직임이 끝난 뒤·아래로 내릴 때 이어서 그린다
+  const [limit, setLimit] = useState(8)
+  const more = useRef(null)
+  useEffect(() => { setLimit(8) }, [cat])
+  useEffect(() => {
+    if (limit >= all.length) return undefined
+    const el = more.current
+    if (!el) return undefined
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) setLimit((n) => n + 16) }, { rootMargin: '600px 0px' })
+    const t = setTimeout(() => io.observe(el), 380)
+    return () => { clearTimeout(t); io.disconnect() }
+  }, [limit, all.length])
+  const books = all.slice(0, limit)
   return (
     <div className="flex flex-col" style={{ width: u(343) }}>
       <div className="flex overflow-x-auto" style={{ scrollbarWidth: 'none', gap: u(7), margin: `0 ${u(-23)}`, padding: `${u(2)} ${u(23)} ${u(4)}` }}>
@@ -175,6 +189,7 @@ function BookStore({ shop, onBuy, onOpenBook }) {
           </Card>
         ))}
         {books.length === 0 && <span className="hv-body text-center" style={{ padding: u(24), fontSize: u(13.5), color: SUB }}>이 분류의 단어장은 곧 들어와요</span>}
+        {limit < all.length && <div ref={more} aria-hidden style={{ height: u(98 * Math.min(4, all.length - limit)) }} />}
       </div>
     </div>
   )

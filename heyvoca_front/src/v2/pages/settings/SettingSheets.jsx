@@ -50,33 +50,6 @@ export function DailyNewSheet({ close }) {
   )
 }
 
-/** 예문 보기 */
-export function ExamplesSheet({ close }) {
-  const st = useSettings().data
-  const save = useSave()
-  const on = st?.show_examples !== false
-  const opt = (v, title, desc, preview) => (
-    <Choice selected={on === v} onPress={() => save({ show_examples: v })} style={{ padding: `${u(12)} ${u(14)}`, alignItems: 'flex-start' }}>
-      <span className="flex w-full flex-col">
-        <span style={{ fontSize: u(17), color: INK }}>{title}</span>
-        <span className="hv-body" style={{ marginTop: u(2), fontSize: u(12.5), color: SUB }}>{desc}</span>
-        <span className="flex flex-col" style={{ marginTop: u(8), padding: `${u(8)} ${u(10)}`, borderRadius: u(10), background: '#F7EFE2' }}>
-          <span style={{ fontSize: u(15), color: INK }}>essential <span className="hv-body" style={{ fontSize: u(12.5), color: '#6E5A4E' }}>필수적인</span></span>
-          {preview && <span className="hv-body" style={{ marginTop: u(3), fontSize: u(12), color: '#6E5A4E' }}>Water is <b>essential</b> for life.</span>}
-        </span>
-      </span>
-    </Choice>
-  )
-  return (
-    <SheetFrame title="예문 보기" close={close}>
-      <div className="flex flex-col" style={{ gap: u(12), paddingTop: u(4) }}>
-        {opt(true, '켜짐', '문제와 카드에 예문을 같이 보여 줘요', true)}
-        {opt(false, '꺼짐', '단어와 뜻만 간단하게 보여 줘요', false)}
-      </div>
-    </SheetFrame>
-  )
-}
-
 function ToggleRow({ title, desc, on, onChange, last }) {
   return (
     <div className="relative flex items-center" style={{ minHeight: u(60), padding: `${u(8)} ${u(4)}`, gap: u(12) }}>

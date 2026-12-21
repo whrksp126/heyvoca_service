@@ -202,13 +202,23 @@ function HintBuySheet({ close, gems, onBuy }) {
   )
 }
 
+/** 아이템 그림 오른쪽 아래 — 동그라미 안 보유 개수 */
+function CountBadge({ n }) {
+  return (
+    <span aria-label={`보유 ${n}개`} className="absolute flex items-center justify-center rounded-full tabular-nums"
+      style={{ right: u(-4), bottom: u(2), minWidth: u(30), height: u(30), padding: `0 ${u(7)}`, background: n > 0 ? '#F08A3C' : '#BFB2A3', border: `${u(2.5)} solid #fff`, boxShadow: `0 ${u(2)} 0 rgba(120,80,40,.25)`, fontSize: u(15), color: '#fff', fontWeight: 800 }}>
+      {n}
+    </span>
+  )
+}
+
 /** 20콤보 이상에서 틀렸을 때 — 콤보 방패로 지키기(없으면 보석 10개로 사서 바로 쓰기) · 그냥 끊기 */
 const COMBO_SAVE_MIN = 20
 const COMBO_SHIELD_PRICE = 10
 function ComboSaveSheet({ n, owned, onSave, onGiveUp }) {
   const [busy, setBusy] = useState(false)
   const has = owned > 0
-  const label = has ? `콤보 방패 쓰기 (${owned})` : `보석 ${COMBO_SHIELD_PRICE}개로 지키기`
+  const label = has ? '콤보 방패 쓰기' : `보석 ${COMBO_SHIELD_PRICE}개로 지키기`
   const run = (fn) => async () => { if (busy) return; setBusy(true); try { await fn() } finally { setBusy(false) } }
   return (
     <SheetFrame title={`${n} 콤보가 끊기려 해요!`} close={run(onGiveUp)}
@@ -223,7 +233,10 @@ function ComboSaveSheet({ n, owned, onSave, onGiveUp }) {
         </div>
       )}>
       <div className="flex justify-center" style={{ padding: `${u(6)} 0 ${u(10)}` }}>
-        <Img src={icComboShield} w={96} />
+        <span className="relative inline-block">
+          <Img src={icComboShield} w={96} />
+          <CountBadge n={owned} />
+        </span>
       </div>
     </SheetFrame>
   )
@@ -913,46 +926,47 @@ export default function LearnScreen() {
         </motion.div>
       </div>
 
-      {/* 슬라이드 */}
-      <div data-fit-area className="relative flex min-h-0 flex-1 flex-col overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
-        <AnimatePresence mode="wait">
-          <motion.div ref={slideRef} key={item.id} className="mx-auto flex w-full flex-1 flex-col" style={{ width: u(343), padding: `${u(30)} 0 ${u(8)}`, transformOrigin: '50% 30%' }}
-            initial={firstSlide ? { opacity: 0, y: 70, scale: 0.84 } : { opacity: 0, x: 28 }}
-            animate={{ opacity: 1, x: 0, y: 0, scale: 1 }} exit={{ opacity: 0, x: -28, transition: { duration: 0.2 } }}
-            transition={firstSlide ? { type: 'spring', damping: 13, stiffness: 150, delay: 0.3, opacity: { duration: 0.3, delay: 0.3 } } : { duration: 0.2 }}>
-            {item.kind === 'guide' && <GuideSlide g={item.g} data={item.data} />}
-            {item.kind === 'info' && <InfoSlide w={item.w} onSpeak={speak} />}
-            {isQ && (
-              <FitBox>
-                {q.type === 'mc' && <McQuestion key={item.id} {...common} recall={recall && !q.pretest} />}
-                {q.type === 'match' && <MatchQuestion {...common} onDone={settle} onPairOk={onPairOk} onPair={onPair} />}
-                {q.type === 'spell' && <SpellQuestion {...common} />}
-                {q.type === 'sentence' && <SentenceQuestion {...common} />}
-              </FitBox>
-            )}
-          </motion.div>
-        </AnimatePresence>
-      </div>
+      {/* 슬라이드 — 문제 · 피드백 자리 · 아래 버튼 · 키패드를 한 덩어리로 묶어, 넘길 때 다 같이 빠지고 같이 들어온다
+          (버튼·키보드만 따로 움직이면 다음 문제에서 버튼이 순간 이동하듯 보였다) */}
+      <AnimatePresence mode="wait">
+        <motion.div key={item.id} className="relative flex min-h-0 flex-1 flex-col"
+          initial={firstSlide ? { opacity: 0, y: 40 } : { opacity: 0, x: 28 }}
+          animate={{ opacity: 1, x: 0, y: 0 }} exit={{ opacity: 0, x: -28, transition: { duration: 0.2, ease: [0.4, 0, 1, 1] } }}
+          transition={firstSlide ? { type: 'spring', damping: 20, stiffness: 200, delay: 0.3 } : { duration: 0.22, ease: [0, 0, 0.2, 1] }}>
+          <div data-fit-area className="relative flex min-h-0 flex-1 flex-col overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
+            <motion.div ref={slideRef} className="mx-auto flex w-full flex-1 flex-col" style={{ width: u(343), padding: `${u(30)} 0 ${u(8)}`, transformOrigin: '50% 30%' }}
+              initial={firstSlide ? { scale: 0.84 } : false} animate={{ scale: 1 }}
+              transition={{ type: 'spring', damping: 13, stiffness: 150, delay: 0.3 }}>
+              {item.kind === 'guide' && <GuideSlide g={item.g} data={item.data} />}
+              {item.kind === 'info' && <InfoSlide w={item.w} onSpeak={speak} />}
+              {isQ && (
+                <FitBox>
+                  {q.type === 'mc' && <McQuestion key={item.id} {...common} recall={recall && !q.pretest} />}
+                  {q.type === 'match' && <MatchQuestion {...common} onDone={settle} onPairOk={onPairOk} onPair={onPair} />}
+                  {q.type === 'spell' && <SpellQuestion {...common} />}
+                  {q.type === 'sentence' && <SentenceQuestion {...common} />}
+                </FitBox>
+              )}
+            </motion.div>
+          </div>
 
-      {/* 피드백 자리 — 문제와 버튼 사이에 늘 같은 높이 */}
-      <FeedbackZone fb={fb} />
+          {/* 피드백 자리 — 문제와 버튼 사이에 늘 같은 높이 */}
+          <FeedbackZone fb={fb} />
 
-      {/* 아래 고정 — (모르겠어요 · 힌트 | 토끼) · 채점/다음 */}
-      <motion.div className="relative z-[1] mx-auto flex shrink-0 items-end" style={{ width: u(343), gap: u(10), padding: `${u(6)} 0 ${showKeys ? u(12) : `calc(env(safe-area-inset-bottom) + ${u(22)})`}` }}
-        initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', damping: 22, stiffness: 260, delay: 0.38 }}>
-        {isQ && <LeftSlot fb={fb} onUnknown={unknown} onHint={hint} buttons={isQ} noHint={!!q?.pretest} hintLeft={hintLeft} />}
-        <MainBtn label={mainLabel} on={mainOn} arrow={graded || item.kind === 'guide'} onPress={mainPress} />
-      </motion.div>
+          {/* 아래 — (모르겠어요 · 힌트 | 토끼) · 채점/다음 */}
+          <div className="relative z-[1] mx-auto flex shrink-0 items-end" style={{ width: u(343), gap: u(10), padding: `${u(6)} 0 ${showKeys ? u(12) : `calc(env(safe-area-inset-bottom) + ${u(22)})`}` }}>
+            {isQ && <LeftSlot fb={fb} onUnknown={unknown} onHint={hint} buttons={isQ} noHint={!!q?.pretest} hintLeft={hintLeft} />}
+            <MainBtn label={mainLabel} on={mainOn} arrow={graded || item.kind === 'guide'} onPress={mainPress} />
+          </div>
 
-      {/* 철자 쓰기 키패드 — 채점 뒤엔 흐리게(누를 수 없음) */}
-      <AnimatePresence initial={false}>
-        {showKeys && (
-          <motion.div key="keys" className="relative shrink-0" aria-disabled={keysOff} style={{ pointerEvents: keysOff ? 'none' : 'auto' }}
-            initial={{ y: '100%' }} animate={{ y: 0, opacity: keysOff ? 0.45 : 1 }}
-            exit={{ y: '100%', opacity: 0, transition: { duration: 0.32, ease: [0.4, 0, 0.2, 1] } }} transition={{ type: 'spring', damping: 30, stiffness: 380, opacity: { duration: 0.25 } }}>
-            {kana ? <KanaKeypad onType={onType} onBack={onBack} onReplace={onReplace} getLast={getLast} /> : <Keypad onType={onType} onBack={onBack} />}
-          </motion.div>
-        )}
+          {/* 철자 쓰기 키패드 — 슬라이드의 일부. 채점 뒤엔 그 자리에서 흐려진다(누를 수 없음) */}
+          {showKeys && (
+            <motion.div className="relative shrink-0" aria-disabled={keysOff} style={{ pointerEvents: keysOff ? 'none' : 'auto' }}
+              initial={false} animate={{ opacity: keysOff ? 0.45 : 1 }} transition={{ duration: 0.25 }}>
+              {kana ? <KanaKeypad onType={onType} onBack={onBack} onReplace={onReplace} getLast={getLast} /> : <Keypad onType={onType} onBack={onBack} />}
+            </motion.div>
+          )}
+        </motion.div>
       </AnimatePresence>
 
       {orbs.map((o) => <FlyOrb key={o.id} from={o.from} to={o.to} onArrive={() => arrive(o.id)} />)}

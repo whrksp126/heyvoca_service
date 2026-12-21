@@ -3,6 +3,29 @@ import { backendUrl, fetchDataAsync } from '../utils/common';
 import { useNewBottomSheetActions } from './NewBottomSheetContext';
 import { UpdateNewBottomSheet } from '../components/newBottomSheet/UpdateNewBottomSheet';
 import { startBuildVersionWatch } from '../utils/buildVersion';
+import { showNotice } from '../v2/pages/common/notice';
+import { openExternalUrl } from '../utils/osFunction';
+
+// 새 디자인(v2) 화면이면 업데이트 안내도 새 스타일 시트로 — 옛 화면은 기존 시트 그대로
+const onV2 = () => {
+  try { return /^\/(v2|login)/.test(window.location.pathname) || localStorage.getItem('hv2') === '1' } catch { return false }
+}
+const askUpdate = async (mode, platform, storeUrl, legacy) => {
+  if (!onV2()) return legacy()
+  const force = mode === 'force'
+  const store = platform === 'iOS' ? 'App Store' : 'Google Play'
+  for (;;) {
+    const ok = await showNotice({
+      title: force ? '업데이트가 필요해요' : '새 버전이 나왔어요',
+      body: force ? `최신 버전으로 업데이트한 뒤 다시 열어 주세요.\n${store}로 이동해요.` : `더 좋아진 헤이보카를 만나 보세요.\n${store}로 이동해요.`,
+      ok: '지금 업데이트', cancel: force ? undefined : '나중에', dismissible: !force,
+    })
+    if (ok && storeUrl) openExternalUrl(storeUrl)
+    if (!force) return ok
+    // 강제 업데이트는 닫을 수 없다 — 스토어에 다녀와도 다시 띄운다
+    await new Promise((r) => setTimeout(r, 400))
+  }
+}
 import { isStudySessionActive, onStudySessionEnd } from '../utils/studySessionGuard';
 
 // 새로 감지된 web_version — 학습 세션 중에는 reload를 미루고 여기 보관해 둔다.
@@ -174,19 +197,19 @@ export default function WebStorageMigration() {
 
           if (min && compareVersions(appUa.version, min) < 0) {
             // 강제 업데이트: 닫기 불가
-            await openAwaitNewBottomSheet(
+            await askUpdate('force', appUa.platform, storeUrl, () => openAwaitNewBottomSheet(
               UpdateNewBottomSheet,
               { mode: 'force', platform: appUa.platform, storeUrl },
               {
                 isBackdropClickClosable: false,
                 isDragToCloseEnabled: false,
               }
-            );
+            ));
           } else if (required && compareVersions(appUa.version, required) < 0) {
             // 권장 업데이트: 같은 required 버전에 대해 dismiss 기록이 있으면 다시 노출하지 않음
             const dismissedFor = localStorage.getItem("update_dismissed_for");
             if (dismissedFor !== required) {
-              await openAwaitNewBottomSheet(
+              await askUpdate('recommended', appUa.platform, storeUrl, () => openAwaitNewBottomSheet(
                 UpdateNewBottomSheet,
                 { mode: 'recommended', platform: appUa.platform, storeUrl },
                 {
@@ -194,7 +217,7 @@ export default function WebStorageMigration() {
                   backdropClickValue: false,
                   isDragToCloseEnabled: false,
                 }
-              );
+              ));
               // 어떤 선택을 했든(업데이트 클릭/나중에/backdrop) 같은 버전엔 다시 띄우지 않음
               // → "지금 업데이트" 후 스토어 다녀와도 모달 재노출 방지
               localStorage.setItem("update_dismissed_for", required);

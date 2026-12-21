@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import postMessageManager from '../utils/postMessageManager';
-import { useNewBottomSheetActions } from '../context/NewBottomSheetContext';
-import { AlertNewBottomSheet } from '../components/newBottomSheet/AlertNewBottomSheet';
+import { showNotice } from '../v2/pages/common/notice';
 
 export const OAUTH_ERROR_TITLE = {
   cancelled: '로그인을 취소했어요',
@@ -14,17 +13,14 @@ export const OAUTH_ERROR_TITLE = {
  * 반환하는 showOAuthError(code) 는 웹 쪽 로그인 처리 실패에도 같은 시트를 쓰려고 내보낸다.
  */
 export const useAppOAuthError = (onError) => {
-  const { pushNewBottomSheet } = useNewBottomSheetActions();
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
 
   const showOAuthError = (code) => {
-    pushNewBottomSheet(AlertNewBottomSheet, {
-      title: OAUTH_ERROR_TITLE[code] ?? OAUTH_ERROR_TITLE.failed,
-    }, {
-      isBackdropClickClosable: true,
-      isDragToCloseEnabled: true,
-    });
+    // 로그인 화면은 새 디자인(v2) — 알림도 새 스타일 시트로
+    showNotice(code === 'cancelled'
+      ? { title: OAUTH_ERROR_TITLE.cancelled, body: '언제든 다시 로그인할 수 있어요.' }
+      : { title: '로그인하지 못했어요', body: '잠시 뒤 다시 시도해 주세요.' });
   };
   const showRef = useRef(showOAuthError);
   showRef.current = showOAuthError;

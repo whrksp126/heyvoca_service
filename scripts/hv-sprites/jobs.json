@@ -887,6 +887,25 @@
         "loading_bunny"
       ],
       "prompt": "Three separate illustrations in one row (3 columns x 1 row), each centered in its own third with generous empty space, none touching, same cute flat 2D art style, thick dark brown outline and soft pastel colors as the references. (1) WORDMARK ONLY: redraw just the rounded white sign plate with the word 'HeyVoca' exactly as in the second reference logo (pink 'Hey', orange 'Voca', small green carrot leaf on the V, chunky rounded letters, dark brown outline), WITHOUT the bunny and without paws, the whole plate fully visible, wide horizontal shape; spell exactly H-e-y-V-o-c-a. (2) LOGIN HERO: the same cute pink bunny with the safari hat from the first reference, full body, sitting happily on a short stack of three colorful books, waving one paw hello, holding a small terracotta pot with a fresh green sprout in the other arm, two tiny sparkles, no ground except the books. (3) LOADING: the same bunny with the safari hat, full body, side three-quarter view, happily trotting to the right while hugging an open book to its chest, ears bouncing, small motion puffs behind its feet, cheerful. Fully transparent background, no other text, no ground shadow."
+    },
+    "walk_cycle": {
+      "style": "style_bunny",
+      "refs": [
+        "refs/loading_bunny_ref.png",
+        "refs/bunny_hat_poses_ref.png"
+      ],
+      "dir": "entry",
+      "cols": 3,
+      "rows": 2,
+      "keys": [
+        "walk1",
+        "walk2",
+        "walk3",
+        "walk4",
+        "walk5",
+        "walk6"
+      ],
+      "prompt": "A game-style 2D WALK CYCLE sprite sheet of exactly the same character as the first reference: the cute pink bunny with the safari hat hugging an open orange book to its chest, walking to the RIGHT in side three-quarter view. 6 frames arranged 3 columns x 2 rows, read left-to-right then top-to-bottom, forming one smooth looping walk cycle: (1) contact - right foot forward touching the ground, (2) down - body slightly lower, weight on front foot, (3) passing - back foot passing under body, body highest, (4) contact - left foot forward, (5) down, (6) passing. IDENTICAL character size, proportions, colors, hat, book and outline in every frame; only the legs, feet, ears and a tiny body bob change. Each frame centered in its own cell with the feet on the same baseline near the bottom of the cell, generous empty space around, frames never touching. No motion puffs, no dust, no ground, no shadow, no text, fully transparent background."
     }
   },
   "style2": "Mobile casual puzzle-game UI sticker illustration, THICK dark plum-brown outline (#6B3F55, never black), soft gradient shading with a glossy top-face highlight, plump chunky 3D-looking volumetric shapes, warm pastel palette (pink, carrot orange, leaf green, cream), clearly NOT a flat simple line icon. Transparent background, no text, no letters, no ground shadow, no background elements.",

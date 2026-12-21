@@ -264,7 +264,7 @@ function Tabs({ tab, setTab }) {
       {T.map(([k, label, n]) => {
         const on = tab === k
         return (
-          <button key={k} type="button" aria-label={label} onClick={() => { if (k !== tab) feel.tab(); setTab(k) }} className="flex min-w-0 flex-1 flex-col items-center justify-center"
+          <button key={k} type="button" aria-label={label} onClick={() => { feel.tab(); setTab(k) }} className="flex min-w-0 flex-1 flex-col items-center justify-center"
             style={{ height: u(46), gap: u(2), borderRadius: u(12), background: on ? TAB_ON[k] : '#F6EEE2', border: `${u(1.5)} solid ${on ? TAB_ON[k] : '#E6D8C2'}`, color: on ? '#fff' : '#7A6253' }}>
             <span className="whitespace-nowrap" style={{ fontSize: u(14), lineHeight: 1 }}>{label}</span>
             <span className="hv-body tabular-nums" style={{ fontSize: u(11.5), lineHeight: 1, opacity: on ? 0.9 : 0.75 }}>{n}개</span>

@@ -28,7 +28,7 @@ export default function Splash({ progress = 0, message = '', step, total }) {
 
       {/* index.html 의 첫 화면(#hv-boot)과 같은 자리·크기 — 번들이 뜨기 전부터 같은 그림이 이어진다 */}
       <img src="/hv/wordmark.webp" alt="HeyVoca" draggable={false} className="pointer-events-none relative select-none" style={{ width: u(230) }} />
-      <img src="/hv/loading_bunny.webp" alt="" draggable={false} className={`pointer-events-none relative select-none ${still ? '' : 'hv-trot'}`} style={{ height: u(180), marginTop: u(26) }} />
+      <div aria-hidden className={`pointer-events-none relative hv-walk ${still ? 'hv-still' : ''}`} style={{ height: u(180), marginTop: u(26) }} />
 
       <div style={{ flex: 1 }} />
 
