@@ -43,7 +43,7 @@ export const sfx = {
   /** 오답 — 낮고 부드러운 마림바(혼내지 않게). */
   wrong: cue('wrong', 0.85, softTick),
   /**
-   * 콤보 — 3(Nice)~10(Unstoppable). 단계가 오를수록 마림바가 장음계로 한 칸씩 오르고,
+   * 콤보 — 세기 3~10(화면은 6번째 Nice ~ 10번째 Perfect 다섯 단계, feel.combo 가 늘려 넘긴다). 단계가 오를수록 마림바가 장음계로 한 칸씩 오르고,
    * 위에 소리가 한 겹씩 더해진다: 5~ 나무 채 두 음, 7~ 하프 상행, 9~ 하프 롤 + 퐁퐁.
    */
   combo(level = 3) {
@@ -62,7 +62,7 @@ export const sfx = {
   comboVoice(name, delay = 0.12, level = 3) {
     const k = Math.min(Math.max(level, 3), 10) - 3
     // 목소리 자체가 단계마다 더 신나게 녹음돼 있어 음높이는 거의 그대로(부자연스러운 변조 없이) — 크기만 조금씩
-    play((o) => { playSample(o, `v_${name}`, { gain: 0.95 + k * 0.04, rate: Math.pow(2, (k * 0.12) / 12), start: delay }) })
+    play((o) => { playSample(o, `v_${name}`, { gain: 0.8 + k * 0.03, rate: Math.pow(2, (k * 0.12) / 12), start: delay }) })
   },
   /** 보상(보석) 등장 — 맑은 종. */
   reward: cue('gemAppear', 0.9),

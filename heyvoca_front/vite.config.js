@@ -20,14 +20,10 @@ if (NODE_ENV === 'development') allowedHosts.push(domainMap.development)
 if (NODE_ENV === 'production') allowedHosts.push(domainMap.production)
 
 // HMR: 로컬은 nginx 외부 포트(3100)로 WS, 그 외는 wss+도메인:443
-const hmr =
-  NODE_ENV === 'local'
-    ? { clientPort: 3100 }
-    : {
-        protocol: 'wss',
-        host: domainMap[NODE_ENV] || domainMap.development,
-        clientPort: 443,
-      }
+// dev 서버(dev-heyvoca-front)는 git pull 뒤 컨테이너를 새로 띄워 반영한다 — 실시간 HMR 이 필요 없다.
+// 게다가 앱을 백그라운드에 두면 웹뷰의 HMR 웹소켓이 끊기고, 돌아오면 Vite 가 '서버 재시작'으로 보고
+// location.reload() 해서 학습 중이던 화면이 처음부터 다시 시작됐다(2026-12-22 QA). 그래서 local 만 켠다.
+const hmr = NODE_ENV === 'local' ? { clientPort: 3100 } : false
 
 // 빌드마다 `dist/version.json` 을 남긴다 — 배포 후 **이미 열려 있는 탭**이 자기가 낡았음을 알 수 있는
 //  유일한 근거다. 값은 번들 파일명에 박힌 콘텐츠 해시라서 **내용이 바뀔 때만** 바뀐다(같은 코드를 다시

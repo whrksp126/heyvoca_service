@@ -12,7 +12,8 @@ export const feel = {
   tab: () => { sfx.tab(); vibe.tap() },
   correct: () => { sfx.correct(); vibe.correct() },
   wrong: () => { sfx.wrong(); vibe.wrong() },
-  combo: (level, voice) => { sfx.combo(level); if (voice) sfx.comboVoice(voice, 0.12, level); vibe.combo(level) },
+  // 콤보는 6~10번째 연속 정답 다섯 단계 — 소리·진동 세기는 예전 3~10 단계 표에 맞춰 늘려 쓴다
+  combo: (n, voice) => { const level = 3 + Math.round((Math.min(Math.max(n, 6), 10) - 6) * 1.75); sfx.combo(level); if (voice) sfx.comboVoice(voice, 0.12, level); vibe.combo(level) },
   reward: () => { sfx.reward(); vibe.reward() },
   levelup: () => { sfx.levelup(); vibe.levelup() },
   modalOpen: () => { sfx.modalOpen() },

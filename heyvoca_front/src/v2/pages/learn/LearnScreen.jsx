@@ -41,6 +41,7 @@ import icUnknown from '../../assets/hv/learn/ic_unknown@2x.webp'
 import icHint from '../../assets/hv/learn/ic_hint@2x.webp'
 import icComboShield from '../../assets/hv/shop/it_combo@2x.webp'
 import { useBackHandler } from '../../lib/back'
+import { beginStudySession } from '../../../utils/studySessionGuard'
 
 const Img = ({ src, w, style, className = '' }) => (
   <img src={src} alt="" draggable={false} className={`pointer-events-none select-none object-contain ${className}`} style={{ width: u(w), ...style }} />
@@ -615,6 +616,8 @@ export default function LearnScreen() {
     }
   }, [mode]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { start(false) }, [start])
+  // 학습 중에는 새 빌드 감지 새로고침(buildVersion)을 미룬다 — 백그라운드에 다녀와도 학습이 이어지게
+  useEffect(() => beginStudySession(), [])
   useEffect(() => { preloadSprites() }, [])
 
   const item = queue[pos] || { kind: 'none', id: 'none' }

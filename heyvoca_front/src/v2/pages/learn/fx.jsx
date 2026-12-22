@@ -66,20 +66,18 @@ export function Shake({ n, children, className = '', style, ...rest }) {
   )
 }
 
-// 콤보 단어 — 연속 정답 '개수'에 묶인다(3부터, 단어 학습 한 번 = 10단어라 10까지 단계마다 다르게).
-// 색은 단계마다 올라가고, 글자는 흰 외곽선. 10을 넘으면(복습까지 이어지면) 마지막 단계.
+// 콤보 단어 — 이번 학습의 연속 정답 '개수'에 묶인다. 6번째부터 10번째까지 다섯 단계(2026-12-22 QA: 단계가 너무 많고 시끄럽다).
+// 색은 단계마다 올라가고, 글자는 흰 외곽선. 10을 넘으면(복습까지 이어지면) 더 띄우지 않는다.
 export const COMBO = [
-  null, null, null,
+  null, null, null, null, null, null,
   { t: 'Nice!', c: 'var(--c-60B448,#60B448)' },
   { t: 'Great!', c: 'var(--c-3FAE9A,#3FAE9A)' },
   { t: 'Awesome!', c: 'var(--c-54A4E4,#54A4E4)' },
-  { t: 'Excellent!', c: 'var(--c-6C7EE8,#6C7EE8)' },
   { t: 'Amazing!', c: 'var(--c-9060D8,#9060D8)' },
-  { t: 'Fantastic!', c: 'var(--c-D658B4,#D658B4)' },
-  { t: 'Incredible!', c: 'var(--c-F0549C,#F0549C)' },
   { t: 'Perfect!', c: 'var(--c-FC8400,#FC8400)' },
-  { t: 'Unstoppable!', c: 'var(--c-F06A00,#F06A00)' },
 ]
+/** 6~10 → 연출 세기 0~7(예전 3~10 단계 연출을 그대로 쓴다) */
+export const comboTier = (n) => Math.round((Math.min(Math.max(n, 6), 10) - 6) * 1.75)
 export const comboOf = (n) => COMBO[Math.min(n, COMBO.length - 1)]
 
 /** 번개 — 콤보 표시용 작은 아이콘(코드로 그린 노란 번개) */
@@ -100,7 +98,7 @@ export function ComboWord({ n }) {
   const c = comboOf(n)
   if (!c) return null
   // 단계(0~7)가 오를수록 글자가 커지고 번개가 늘고, 튀는 힘·흔들림·빛이 세진다.
-  const k = Math.min(Math.max(n, 3), 10) - 3
+  const k = comboTier(n)
   const fs = 25 + k * 1.0
   const bolts = k >= 6 ? 3 : k >= 3 ? 2 : 1
   const pop = 1.12 + k * 0.05

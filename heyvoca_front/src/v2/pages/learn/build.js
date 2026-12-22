@@ -62,6 +62,13 @@ export function dirPicker(opts = {}) {
       if (want === 'mix') return i % 2 ? 'm2w' : 'w2m'
       return want
     },
+    // 카드 맞추기는 한 번 학습에 한두 번뿐이라 세 번째마다 규칙으로는 듣기가 거의 안 나온다 —
+    // 듣기를 켰으면 절반은 듣기(단어 칸을 가리고 스피커로), 나머지는 방향 규칙대로
+    matchDir() {
+      if (opts.quiz_listen !== false && (opts._listenAll || Math.random() < 0.5)) return 'listen'
+      const want = opts.quiz_dir || 'mix'
+      return want === 'mix' ? 'w2m' : want
+    },
     // 문장 완성도 듣기를 켜면 세 문제에 한 번은 보이는 쪽 문장을 가려 두고 소리로 맞힌다
     listen(i) { return opts.quiz_listen !== false && (i % 3 === 2 || !!opts._listenAll) },
     blank(i) { // 문장 완성 — 단어→뜻 이면 영어 보고 한글 조립, 뜻→단어 면 한글 보고 영어 조립

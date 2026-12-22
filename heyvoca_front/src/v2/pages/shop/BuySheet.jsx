@@ -40,7 +40,16 @@ export default function BuySheet({ item, close, onDone }) {
       if (resume) {
         // 새 단어 학습에서 넘어왔다 — 홈을 거치지 않고 바로 이어서 배운다
         ov.toast('내 단어장에 들어왔어요! 바로 배워 볼게요')
-        setTimeout(() => { ov.closeAll(); navigate(`/v2/study?mode=${resume}`, { state: { fromHome: true } }) }, 350)
+        // closeAll 은 history.go(-n) 이라 비동기로 뒤로 간다 — 그 popstate 가 끝난 뒤에 학습으로 가야 홈으로 되돌아가지 않는다
+        const go = () => navigate(`/v2/study?mode=${resume}`, { state: { fromHome: true } })
+        setTimeout(() => {
+          if (!ov.depth()) { go(); return }
+          let done = false
+          const once = () => { if (done) return; done = true; window.removeEventListener('popstate', once); setTimeout(go, 30) }
+          window.addEventListener('popstate', once)
+          setTimeout(once, 900)
+          ov.closeAll()
+        }, 320)
         return
       }
       ov.toast(item.kind === 'book' ? '내 단어장에 들어왔어요!' : isEmpty ? '새 단어장을 만들었어요!' : '구매했어요!')

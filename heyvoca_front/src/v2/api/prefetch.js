@@ -9,10 +9,26 @@ import { getSettings } from './settings'
 
 const LIMIT_MS = 6000
 
-// 화면마다 쓰는 그림 — 미리 받아 디코드해 두면 처음 열 때 그림이 늦게 뜨지 않는다
-const IMGS = Object.values(import.meta.glob('../assets/hv/{shop,streak,profile,settings,dict,icons,icons_p2,learn,deco}/*.webp', { eager: true, query: '?url', import: 'default' }))
+// 화면마다 쓰는 그림 — 미리 받아 디코드해 두면 처음 열 때 그림이 늦게 뜨지 않는다.
+// 후보 시안 폴더(*_candidates·hey_b_3d)는 앱에서 쓰지 않으니 뺀다.
+const ALL = Object.entries(import.meta.glob('../assets/{hv/**/*.webp,pattern/*.svg}', { eager: true, query: '?url', import: 'default' }))
+  .filter(([k]) => !/_candidates\/|hey_b_3d\//.test(k))
+// 첫 화면(홈)·자주 여는 화면 그림은 디코드한 채로 잡아 둔다 — 참조가 없으면 디코드 결과가 버려진다.
+// 나머지(특히 학습 효과 스프라이트처럼 큰 그림)는 받아서 캐시에만 둔다. 전부 잡아 두면 디코드 메모리가
+// 270MB 를 넘어, 백그라운드에서 웹뷰가 정리돼 앱이 새로 시작되는 원인이 된다.
+const HOLD = /\/(home|entry|deco|deco_p2|icons|icons_p2)\/|pattern\//
+const KEEP = []
 function preloadImages() {
-  return Promise.allSettled(IMGS.map((src) => { const im = new Image(); im.src = src; return im.decode ? im.decode().catch(() => {}) : Promise.resolve() }))
+  return Promise.allSettled(ALL.map(([k, src]) => {
+    const im = new Image(); im.decoding = 'async'; im.src = src
+    if (!HOLD.test(k)) return new Promise((r) => { im.onload = im.onerror = r })
+    KEEP.push(im)
+    return im.decode ? im.decode().catch(() => {}) : Promise.resolve()
+  }))
+}
+// 글꼴 — 글자가 늦게 바뀌어 보이지 않게(Jua)
+function preloadFonts() {
+  try { return document.fonts?.load ? Promise.allSettled([document.fonts.load('16px Jua'), document.fonts.load('700 16px Pretendard')]) : Promise.resolve() } catch { return Promise.resolve() }
 }
 
 /** 모두 끝나거나 상한(6초)이 지나면 풀린다. 실패는 무시(화면이 열릴 때 다시 불러온다). */
@@ -28,7 +44,7 @@ export function prefetchV2(platform = 'android') {
     prefetchQuery(['v2', 'books'], () => v2Fetch('/books')),
     prefetchQuery(['v2', 'shop-gems', platform], () => v2Fetch('/shop/gems', 'GET', { platform })),
     // 화면 코드(지연 로딩 조각)도 미리
-    import('../V2App').catch(() => {}),
+    import('../V2App').then(preloadFonts).catch(() => {}), // 글꼴은 v2 CSS(@font-face)가 붙은 뒤에
     preloadImages(),
   ]
   return Promise.race([Promise.allSettled(jobs), new Promise((r) => setTimeout(r, LIMIT_MS))])
