@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useOverlay } from '../../overlay'
 import { useShop, buyShop } from '../../api'
 import { INK, Slab, outlined } from '../home/HomeParts'
@@ -8,6 +9,9 @@ import GemSheet from './GemSheet'
 import gem from '../../assets/hv/profile/ic_gem@2x.webp'
 import { feel } from '../../lib/feel'
 
+/** 새 단어 학습에서 '배울 단어가 없어요' → 상점으로 왔을 때 표식. 단어장을 사면 바로 새 단어 학습으로 돌아간다 */
+export const AFTER_BOOK_KEY = 'hv2_after_book'
+
 const Img = ({ src, w }) => <img src={src} alt="" draggable={false} className="pointer-events-none select-none object-contain" style={{ width: u(w) }} />
 
 /**
@@ -16,6 +20,7 @@ const Img = ({ src, w }) => <img src={src} alt="" draggable={false} className="p
  */
 export default function BuySheet({ item, close, onDone }) {
   const ov = useOverlay()
+  const navigate = useNavigate()
   const gems = useShop().data?.gems
   const [busy, setBusy] = useState(false)
   const isEmpty = item.kind === 'empty_book'
@@ -30,6 +35,14 @@ export default function BuySheet({ item, close, onDone }) {
     try {
       await buyShop({ kind: item.kind, id: item.id, ...(isEmpty ? { title: title.trim() } : {}) })
       close(); feel.purchase()
+      let resume = null
+      if (item.kind === 'book') { try { resume = sessionStorage.getItem(AFTER_BOOK_KEY); sessionStorage.removeItem(AFTER_BOOK_KEY) } catch { /* noop */ } }
+      if (resume) {
+        // 새 단어 학습에서 넘어왔다 — 홈을 거치지 않고 바로 이어서 배운다
+        ov.toast('내 단어장에 들어왔어요! 바로 배워 볼게요')
+        setTimeout(() => { ov.closeAll(); navigate(`/v2/study?mode=${resume}`, { state: { fromHome: true } }) }, 350)
+        return
+      }
       ov.toast(item.kind === 'book' ? '내 단어장에 들어왔어요!' : isEmpty ? '새 단어장을 만들었어요!' : '구매했어요!')
       onDone?.()
     } catch (e) {

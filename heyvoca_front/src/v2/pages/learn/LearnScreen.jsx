@@ -15,6 +15,7 @@ import { canSentence } from './build'
 import { getItems, spendItem, forfeitCombo } from '../../api/items'
 import { buyShop } from '../../api/shop'
 import GemSheet from '../shop/GemSheet'
+import { AFTER_BOOK_KEY } from '../shop/BuySheet'
 import { QuizSheet } from '../settings/SettingSheets'
 import { FeelToggles } from '../settings/SettingsPage'
 import { GuideSlide, InfoSlide, guideCta } from './Slides'
@@ -506,7 +507,7 @@ export default function LearnScreen() {
   const ov = useOverlay()
   const mode = params.get('mode') === 'plant' ? 'new' : params.get('mode') === 'sentence' ? 'sentence' : 'review'
   const me = useMe()
-  const recall = !!me.data?.lab?.recall_first
+  const recall = mode === 'review' && !!me.data?.lab?.recall_first // 먼저 떠올려 보기 — 단어 학습에만(새 단어·실전 예문 제외)
 
   const dirRef = useRef(null)
   const sidRef = useRef(null)
@@ -570,7 +571,7 @@ export default function LearnScreen() {
     setPhase('loading'); setReward(null); setAnswers([]); setStreak(0); setRun(0); runRef.current = 0; setComboFlash(null); setResult(null); setReady(false); setDoneN(0); setOrbs([]); doneIds.current = new Set()
     hintUsed.current = false; chainOk.current = {}; firstIdRef.current = null
     try {
-      try { const st = await getSettings(); optsRef.current = { ...(st?.study || {}), recall: !!(st?.lab?.recall_first || recall) } } catch { optsRef.current = { recall } }
+      try { const st = await getSettings(); optsRef.current = { ...(st?.study || {}), recall: mode === 'review' && !!(st?.lab?.recall_first || recall) } } catch { optsRef.current = { recall } }
       if (import.meta.env.DEV && params.get('recall') === '1') optsRef.current.recall = true // 확인용: 먼저 떠올려 보기 켜기
       if (import.meta.env.DEV && params.get('listen') === 'all') optsRef.current._listenAll = true // 확인용: 모든 문제를 듣기로
       // 설정 '매번 직접 고르기' — 먼저 고르는 화면
@@ -912,7 +913,7 @@ export default function LearnScreen() {
   if (phase === 'pick') return <PickWords data={cands} onStart={(ids) => start(false, ids)} onClose={leave} />
   if (phase === 'loading' || phase === 'empty' || phase === 'error') {
     return <Waiting phase={phase} mode={mode} reason={empty} onHome={leave} onRetry={() => start(false)} onMore={() => start(true)}
-      onShop={() => navigate('/v2?open=shop', { replace: true })} />
+      onShop={() => { if (mode === 'new') { try { sessionStorage.setItem(AFTER_BOOK_KEY, 'plant') } catch { /* noop */ } } navigate('/v2?open=shop', { replace: true }) }} />
   }
 
   return (

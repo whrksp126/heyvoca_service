@@ -3,6 +3,21 @@
 // 서버 처리를 직접 끝낸 뒤, 앱이면 구글 세션만 따로 끊게 한다(애플 로그인도 같은 경로로 안전).
 import { backendUrl, fetchDataAsync, setCookie } from '../../utils/common'
 import { MOCK_ON } from './mock'
+import { clearAll } from './query'
+import { bgm } from '../lib/feel'
+
+/**
+ * 로그인 화면으로 — 페이지를 새로 불러오지 않고(전체 새로고침은 dev 에서 모듈을 다시 받느라 흰 화면이 길었다)
+ * 라우터만 바꾼다. 앞 계정의 화면 캐시는 비운다.
+ */
+function goLogin() {
+  try { bgm.stop() } catch { /* noop */ }
+  clearAll()
+  try {
+    window.history.replaceState(null, '', '/login')
+    window.dispatchEvent(new PopStateEvent('popstate', { state: null }))
+  } catch { window.location.replace('/login') }
+}
 
 const inApp = () => typeof window !== 'undefined' && !!window.ReactNativeWebView
 
@@ -30,7 +45,7 @@ export async function logout() {
   if (!ok(res)) throw new Error('로그아웃하지 못했어요')
   appSignOut()
   wipe({ all: false })
-  window.location.replace('/login')
+  goLogin()
 }
 
 export async function withdraw() {
@@ -39,5 +54,5 @@ export async function withdraw() {
   if (!ok(res)) throw new Error('계정을 삭제하지 못했어요')
   appSignOut()
   wipe({ all: true })
-  window.location.replace('/login')
+  goLogin()
 }

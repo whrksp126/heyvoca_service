@@ -2,7 +2,6 @@ import { openExternalUrl } from '../../../utils/osFunction'
 import usePress from '../../components/usePress'
 import { useOverlay } from '../../overlay'
 import { useSettings } from '../../api'
-import { saveSettings } from '../../api/settings'
 import { Toggle } from '../common/Sheet'
 import { useFeelSettings, setSetting, feel as fx } from '../../lib/feel'
 import Backdrop from '../home/Backdrop'
@@ -10,7 +9,7 @@ import { INK } from '../home/HomeParts'
 import { u, UNIT_STYLE } from '../home/scale'
 import { RoundBtn, IcBack } from '../common/TopBar'
 import { WIDGET_KINDS, getWidgetKind } from '../../lib/widget'
-import { DailyNewSheet, NotifySheet, ThemeSheet, AccountSheet, LabSheet, LangSheet, LANGS, Flag, WidgetSheet, LicenseSheet, NewOrderSheet, NEW_ORDERS, QuizSheet, QUIZ_DIRS } from './SettingSheets'
+import { DailyNewSheet, NotifySheet, ThemeSheet, AccountSheet, LabSheet, SentenceLabSheet, LangSheet, LANGS, Flag, WidgetSheet, LicenseSheet, NewOrderSheet, NEW_ORDERS, QuizSheet, QUIZ_DIRS } from './SettingSheets'
 import { getNativeEnv } from '../../../utils/nativeBridge'
 import tileMusic from '../../assets/hv/settings/tile_music@2x.webp'
 import tileSpeaker from '../../assets/hv/settings/tile_speaker@2x.webp'
@@ -111,20 +110,6 @@ function Row({ title, sub, value, extra, onPress, last }) {
   )
 }
 
-/** 스위치만 있는 줄 — 누르면 바로 켜고 끈다 */
-function SwitchRow({ title, sub, on, onChange, last }) {
-  return (
-    <div className="relative flex w-full items-center" style={{ minHeight: u(sub ? 52 : 46), padding: `${u(6)} ${u(14)}` }}>
-      <span className="flex min-w-0 flex-1 flex-col" style={{ marginLeft: u(4) }}>
-        <span style={{ fontSize: u(16.5), lineHeight: 1.2, color: INK }}>{title}</span>
-        {sub && <span className="hv-body truncate" style={{ marginTop: u(2), fontSize: u(12), color: SUB }}>{sub}</span>}
-      </span>
-      <Toggle on={on} onChange={onChange} label={title} />
-      {!last && <span aria-hidden className="absolute bottom-0" style={{ left: u(14), right: u(14), height: u(1.5), background: LINE }} />}
-    </div>
-  )
-}
-
 function SectionHead({ title, right }) {
   return (
     <div className="flex items-center justify-between" style={{ height: u(34), padding: `0 ${u(14)}`, background: HEAD, borderBottom: `${u(1.5)} solid ${LINE}` }}>
@@ -201,7 +186,6 @@ export default function SettingsPage({ close }) {
         {/* 일반 */}
         <Panel style={{ width: u(343), marginTop: u(14) }}>
           <SectionHead title="일반" />
-          <SwitchRow title="실전 예문 학습" sub="홈에 실전 예문 버튼을 보여 줘요" on={st?.study?.sentence === true} onChange={(v) => { saveSettings({ study: { sentence: v } }).catch(() => ov.toast('저장하지 못했어요')) }} />
           <Row title="학습 언어" value={LANGS.find((l) => l.id === (st?.learning_lang || 'en'))?.name || '영어'} extra={<Flag id={st?.learning_lang || 'en'} w={26} />} onPress={sheet(LangSheet, '학습 언어')} />
           <Row title="알림 설정" sub="학습 유도 알림 · 혜택 · 이벤트" value={st?.notify?.study || st?.notify?.marketing ? '켜짐' : '꺼짐'} onPress={sheet(NotifySheet, '알림 설정')} />
           <Row title="화면 테마" value={THEME[st?.theme] || '기본 크림'} onPress={sheet(ThemeSheet, '화면 테마')} />
@@ -220,7 +204,8 @@ export default function SettingsPage({ close }) {
         {/* 실험실 — 먼저 떠올려 보기 */}
         <Panel style={{ width: u(343), marginTop: u(12) }}>
           <SectionHead title="실험실" />
-          <Row title="먼저 떠올려 보기" sub="보기를 보기 전에 답을 먼저 떠올려 봐요" value={st?.lab?.recall_first ? '켜짐' : '꺼짐'} onPress={sheet(LabSheet, '실험실')} last />
+          <Row title="먼저 떠올려 보기" sub="보기를 보기 전에 답을 먼저 떠올려 봐요" value={st?.lab?.recall_first ? '켜짐' : '꺼짐'} onPress={sheet(LabSheet, '실험실')} />
+          <Row title="실전 예문 학습" sub="배운 단어의 예문으로 문장 완성" value={st?.study?.sentence === true ? '켜짐' : '꺼짐'} onPress={sheet(SentenceLabSheet, '실전 예문 학습')} last />
         </Panel>
 
         {/* 계정 */}

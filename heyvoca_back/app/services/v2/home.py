@@ -3,7 +3,7 @@
 숫자 정본(기존 홈과 같은 값):
 - review_due   : app.services.daily_progress.get_review_due (추천 풀 bucket overdue+today)
 - review_done / new_done : daily_progress.get_today_new_done (오늘 로그, state_before new/없음=신규)
-- new_target   : User.daily_new_limit. 가입 당일이면 max(limit, new_done) (query.get_today_tasks 와 동일 규칙)
+- new_target   : 하루 5개 고정(DAILY_NEW_GOAL)
 - streak days/best : farm_v2.query._streak_state (current_streak 저장값 + 끊김·멈춤 보정)
 - week         : 오늘 포함 최근 7일(오래된 날 -> 오늘), CheckIn 의 streak_qualified/daily_mission_complete/today_study_complete
                  중 하나라도 True 면 학습한 날. (보호권 날은 False — 보호권은 학습이 아니므로)
@@ -23,6 +23,9 @@ GREAT_ACCURACY = 0.9
 STREAK_CHEER_DAYS = 3
 WELCOME_BACK_DAYS = 3
 DAILY_TARGET = 10     # 데일리 챌린지: 오늘 학습한 단어 목표
+
+
+DAILY_NEW_GOAL = 5
 
 
 def pick_cheer(cleared, last_session, streak_days, days_away):
@@ -132,9 +135,8 @@ def build_home(user_id):
     # 오늘 해야 할 단어 학습 수 — 그날 처음 계산한 '한 것 + 남은 복습 예정(망각곡선 overdue+today)'으로 고정.
     # 그 뒤에 더 공부해도 목표는 늘지 않는다(n 이 m 을 넘을 수 있음, 신규 10/5 처럼).
     review_due = _today_review_target(user_id, now, review_done + review_left)
-    new_target = limit
-    if user and user.created_at is not None and user.created_at >= logical_day_start_utc(now):
-        new_target = max(limit, int(new_done))
+    # 오늘 새 단어 목표 — 하루 5개로 고정(2026-12-22). 더 배워도 목표는 늘지 않는다(n 이 m 을 넘을 수 있음).
+    new_target = DAILY_NEW_GOAL
     cleared = bool(new_target > 0 and new_done >= new_target and review_left == 0)
 
     st = _streak_state(user_id, now)

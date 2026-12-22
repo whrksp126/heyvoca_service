@@ -9,7 +9,7 @@ import { RoundBtn, IcBack } from '../common/TopBar'
 import header from '../../assets/hv/shop/header@2x.webp'
 import gem from '../../assets/hv/profile/ic_gem@2x.webp'
 import shieldArt from '../../assets/hv/streak/shield@2x.webp'
-import BuySheet from './BuySheet'
+import BuySheet, { AFTER_BOOK_KEY } from './BuySheet'
 import GemSheet from './GemSheet'
 import BookWordsPage from '../books/BookWordsPage'
 import { feel } from '../../lib/feel'
@@ -239,6 +239,8 @@ function GemChip({ n, onPlus }) {
  * 처마(간판 + 토끼) 아래에 탭(단어장 스토어 / 학습 아이템). 데이터는 /v2/shop.
  */
 export default function ShopPage({ close, initialTab = 'books' }) {
+  // 상점을 그냥 닫으면 '단어장 사면 새 단어 학습으로' 표식도 지운다(나중 구매 때 갑자기 학습으로 가지 않게)
+  useEffect(() => () => { try { sessionStorage.removeItem(AFTER_BOOK_KEY) } catch { /* noop */ } }, [])
   const ov = useOverlay()
   const shop = useShop().data
   const [tab, setTab] = useState(initialTab)

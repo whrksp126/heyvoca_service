@@ -238,6 +238,18 @@ export function LabSheet({ close }) {
   )
 }
 
+/** 실험실 — 실전 예문 학습(배운 단어의 예문으로 문장 완성). 켜면 홈 로고 오른쪽 아래에 버튼이 생긴다 */
+export function SentenceLabSheet({ close }) {
+  const st = useSettings().data
+  const save = useSave()
+  return (
+    <SheetFrame title="실전 예문 학습" close={close}>
+      <ToggleRow title="실전 예문 학습" desc="배운 단어의 예문으로 문장을 완성해요. 켜면 홈 화면에 실전 예문 버튼이 생겨요" on={st?.study?.sentence === true} onChange={(v) => save({ study: { sentence: v } })} last />
+      <Note>실험 중인 기능이에요. 언제든 끌 수 있어요.</Note>
+    </SheetFrame>
+  )
+}
+
 export const LANGS = [
   { id: 'en', name: '영어', sub: 'English' },
   { id: 'ja', name: '일본어', sub: '日本語' },

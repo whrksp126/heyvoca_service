@@ -59,6 +59,9 @@ export function invalidateAll() {
   for (const [k, e] of cache) { cache.set(k, { ...e, ts: 0 }); notify(k) }
 }
 
+/** 캐시를 통째로 비운다(로그아웃·계정 삭제 — 다음 계정에 앞 사람 데이터가 비치지 않게) */
+export function clearAll() { cache.clear() }
+
 /** 화면을 열기 전에 미리 불러 둔다(로딩 화면에서). 이미 있거나 불러오는 중이면 그대로. 실패해도 던지지 않는다. */
 export function prefetchQuery(key, fetcher) {
   const k = keyOf(key)

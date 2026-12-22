@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { bgm } from '../../lib/feel'
 import { u, UNIT_STYLE } from '../home/scale'
@@ -43,7 +44,16 @@ export default function IdleSaver() {
   idleRef.current = idle
 
   const wake = (e) => {
-    e?.preventDefault?.(); e?.stopPropagation?.()
+    if (e?.cancelable) e.preventDefault()
+    e?.stopPropagation?.()
+    if (!idleRef.current) return
+    idleRef.current = false
+    // 깨운 손짓 뒤에 따라오는 click·touchend 가 아래 버튼을 누르지 않도록 잠깐 더 막는다
+    const opt = { capture: true, passive: false }
+    const eat = (ev) => { if (ev.cancelable) ev.preventDefault(); ev.stopPropagation() }
+    const kinds = ['click', 'pointerup', 'touchend', 'mouseup', 'touchmove']
+    kinds.forEach((t) => window.addEventListener(t, eat, opt))
+    setTimeout(() => kinds.forEach((t) => window.removeEventListener(t, eat, opt)), 350)
     setIdle(false)
     if (wasPlaying.current) bgm.start()
     // 깨운 손짓이 아래 화면을 누르지 않도록 다음 틱에 다시 시간을 센다
@@ -52,17 +62,32 @@ export default function IdleSaver() {
 
   useEffect(() => {
     if (!idle) return
+    // 설정·풀시트처럼 다른 레이어가 위에 떠 있어도 깨어나도록 창 전체에서 먼저(capture) 받는다.
+    // 절전 중에는 아래 화면으로 손짓(스크롤·클릭)이 새지 않게 막는다.
     const onKey = (e) => wake(e)
+    const onDown = (e) => wake(e)
+    const block = (e) => { if (e.cancelable) e.preventDefault(); e.stopPropagation() }
+    const opt = { capture: true, passive: false }
     window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
+    window.addEventListener('pointerdown', onDown, opt)
+    window.addEventListener('touchstart', onDown, opt)
+    window.addEventListener('mousedown', onDown, opt)
+    ;['touchmove', 'wheel', 'click', 'pointerup', 'touchend', 'mouseup'].forEach((t) => window.addEventListener(t, block, opt))
+    return () => {
+      window.removeEventListener('keydown', onKey, true)
+      window.removeEventListener('pointerdown', onDown, opt)
+      window.removeEventListener('touchstart', onDown, opt)
+      window.removeEventListener('mousedown', onDown, opt)
+      ;['touchmove', 'wheel', 'click', 'pointerup', 'touchend', 'mouseup'].forEach((t) => window.removeEventListener(t, block, opt))
+    }
   }, [idle]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  return (
+  return createPortal(
     <AnimatePresence>
       {idle && (
         <motion.div key="idle" role="button" aria-label="화면을 눌러 계속하기" onPointerDown={wake}
-          className="fixed inset-0 z-[9999] flex flex-col items-center justify-center font-hv select-none"
-          style={{ ...UNIT_STYLE, background: 'rgba(22, 24, 38, .9)' }}
+          className="fixed inset-0 flex flex-col items-center justify-center font-hv select-none"
+          style={{ ...UNIT_STYLE, zIndex: 2147483000, pointerEvents: 'auto', touchAction: 'none', background: 'rgba(22, 24, 38, .9)' }}
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.2 } }} transition={{ duration: 0.8 }}>
           <motion.img src={heyHello} alt="" draggable={false} className="pointer-events-none object-contain"
             style={{ height: u(150), width: 'auto', opacity: 0.55, filter: 'saturate(.6)' }}
@@ -74,7 +99,8 @@ export default function IdleSaver() {
           </motion.p>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   )
 }
 
