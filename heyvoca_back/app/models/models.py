@@ -113,8 +113,10 @@ class User(db.Model):
 
     def __init__(self, level_id, email, google_id, username, name, phone,
                 last_logged_at, refresh_token, code,
-                 book_cnt, gem_cnt, set_goal_cnt, apple_id=None):
+                 book_cnt, gem_cnt, set_goal_cnt, apple_id=None, daily_new_limit=None):
         self.level_id = level_id
+        if daily_new_limit is not None:
+            self.daily_new_limit = daily_new_limit
         self.email = email
         self.google_id = google_id
         self.apple_id = apple_id

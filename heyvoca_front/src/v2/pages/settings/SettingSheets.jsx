@@ -4,7 +4,7 @@ import { useOverlay } from '../../overlay'
 import { useSettings, saveSettings } from '../../api'
 import { registerDeviceToken } from '../../api/settings'
 import { invalidateAll } from '../../api/query'
-import { isAppVersionAtLeast } from '../../../utils/osFunction'
+import { isAppVersionAtLeast, openExternalUrl } from '../../../utils/osFunction'
 import postMessageManager from '../../../utils/postMessageManager'
 import { INK, Slab } from '../home/HomeParts'
 import { u } from '../home/scale'
@@ -371,6 +371,57 @@ export function WidgetSheet({ close }) {
         ))}
       </div>
       <Note>휴대폰 홈 화면을 길게 눌러 위젯에서 ‘헤이보카’를 추가해요.<br />고른 내용이 위젯에 보여요.</Note>
+    </SheetFrame>
+  )
+}
+
+/** 라이선스 — 헤이보카가 쓰는 소리·글꼴·데이터·오픈소스의 출처와 라이선스 */
+const LICENSES = [
+  { group: '소리', items: [
+    { name: 'Zapsplat 효과음', lic: 'Zapsplat Standard License', note: 'Sound effects obtained from https://www.zapsplat.com', url: 'https://www.zapsplat.com' },
+    { name: 'VCSL 악기 샘플 (마림바·칼림바)', lic: 'CC0 1.0', url: 'https://github.com/sgossner/VCSL' },
+    { name: 'Chatterbox TTS (칭찬 음성 생성)', lic: 'MIT', url: 'https://github.com/resemble-ai/chatterbox' },
+  ] },
+  { group: '글꼴·아이콘', items: [
+    { name: 'Jua', lic: 'SIL Open Font License 1.1', url: 'https://fonts.google.com/specimen/Jua' },
+    { name: 'Pretendard', lic: 'SIL Open Font License 1.1', url: 'https://github.com/orioncactus/pretendard' },
+    { name: 'Phosphor Icons', lic: 'MIT', url: 'https://phosphoricons.com' },
+  ] },
+  { group: '사전 데이터', items: [
+    { name: 'JMdict', lic: 'CC BY-SA 4.0', note: 'Electronic Dictionary Research and Development Group', url: 'https://www.edrdg.org/edrdg/licence.html' },
+    { name: 'Tatoeba 예문', lic: 'CC BY 2.0 FR', url: 'https://tatoeba.org' },
+    { name: '국립국어원 한국어기초사전', lic: 'CC BY-SA 2.0 KR', url: 'https://krdict.korean.go.kr' },
+  ] },
+  { group: '오픈소스', items: [
+    { name: 'React · React DOM', lic: 'MIT' }, { name: 'React Router', lic: 'MIT' }, { name: 'Framer Motion', lic: 'MIT' },
+    { name: 'Firebase JS SDK', lic: 'Apache 2.0' }, { name: 'lottie-web', lic: 'MIT' }, { name: 'Rive Runtime', lic: 'MIT' },
+    { name: 'three.js', lic: 'MIT' }, { name: 'WanaKana', lic: 'MIT' }, { name: 'JSZip', lic: 'MIT' }, { name: 'sql.js', lic: 'MIT' },
+    { name: 'react-use', lic: 'Unlicense' }, { name: 'react-zoom-pan-pinch', lic: 'MIT' }, { name: 'React Native', lic: 'MIT' },
+  ] },
+]
+
+export function LicenseSheet({ close }) {
+  return (
+    <SheetFrame title="라이선스" close={close}>
+      <div className="flex flex-col overflow-y-auto" style={{ maxHeight: '62vh', gap: u(14), paddingTop: u(2), overscrollBehavior: 'contain' }}>
+        {LICENSES.map((g) => (
+          <div key={g.group}>
+            <p className="hv-title" style={{ fontSize: u(14), color: INK, marginBottom: u(6) }}>{g.group}</p>
+            <div className="flex flex-col" style={{ gap: u(2) }}>
+              {g.items.map((it) => (
+                <button key={it.name} type="button" disabled={!it.url} onClick={() => it.url && openExternalUrl(it.url)}
+                  className="flex items-start justify-between text-left" style={{ padding: `${u(6)} 0`, gap: u(10) }}>
+                  <span className="flex min-w-0 flex-col">
+                    <span className="hv-body" style={{ fontSize: u(13.5), fontWeight: 600, color: INK }}>{it.name}</span>
+                    {it.note && <span className="hv-body" style={{ fontSize: u(11.5), color: SUB, wordBreak: 'break-all' }}>{it.note}</span>}
+                  </span>
+                  <span className="hv-body shrink-0" style={{ fontSize: u(12), color: SUB }}>{it.lic}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
     </SheetFrame>
   )
 }

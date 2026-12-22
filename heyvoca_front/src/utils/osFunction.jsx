@@ -154,31 +154,27 @@ function createWebToast(message) {
   const prev = document.getElementById(TOAST_ID);
   if (prev) prev.remove();
 
-  const isDark = document.documentElement.classList.contains('dark');
-
   const toast = document.createElement('div');
   toast.id = TOAST_ID;
   toast.setAttribute('role', 'status');
   toast.setAttribute('aria-live', 'polite');
   toast.textContent = message;
+  // v2 토스트와 같은 모양(코코아색 판·크림 글자·Jua) — 로그인처럼 v2 오버레이 밖 화면에서도 똑같이 보이게
   toast.style.cssText = `
     position: fixed;
     left: 50%;
-    bottom: calc(var(--safe-area-bottom, 0px) + 88px);
-    max-width: calc(100% - 40px);
-    padding: 13px 18px;
+    bottom: calc(var(--safe-area-bottom, 0px) + 96px);
+    max-width: 88vw;
+    padding: 11px 20px;
     border-radius: 14px;
-    background: ${isDark ? '#2E2E2E' : 'var(--layout-white)'};
-    color: ${isDark ? 'var(--layout-white)' : 'var(--layout-black)'};
-    /* border 토큰(#DDDDDD)은 tailwind.config 에 리터럴로만 있어 CSS 변수가 없다 —
-       같은 값인 --layout-gray-100 으로 잰다 */
-    border: ${isDark ? 'none' : '1px solid var(--layout-gray-100)'};
-    box-shadow: ${isDark ? 'none' : '0 6px 20px rgba(0,0,0,0.10)'};
-    font-size: 14px;
-    font-weight: 600;
-    letter-spacing: -0.03em;
-    line-height: 1.45;
+    background: rgba(78, 52, 40, 0.94);
+    color: #FFF8EE;
+    box-shadow: 0 4px 14px rgba(60, 35, 20, 0.25);
+    font-family: 'Jua', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+    font-size: 16px;
+    line-height: 1.375;
     text-align: center;
+    word-break: keep-all;
     white-space: pre-line;
     z-index: 10000;
     pointer-events: none;
@@ -325,7 +321,7 @@ let appExitTimeout = null;
 function confirmExitApp() {
   if (!appExitPressed) {
     appExitPressed = true;
-    showToast('한번 더 뒤로가기를 누르면 앱이 종료됩니다.');
+    showToast('한 번 더 누르면 앱이 종료돼요');
     appExitTimeout = setTimeout(() => {
       appExitPressed = false;
     }, 3000);

@@ -10,7 +10,7 @@ import { INK } from '../home/HomeParts'
 import { u, UNIT_STYLE } from '../home/scale'
 import { RoundBtn, IcBack } from '../common/TopBar'
 import { WIDGET_KINDS, getWidgetKind } from '../../lib/widget'
-import { DailyNewSheet, NotifySheet, ThemeSheet, AccountSheet, LabSheet, LangSheet, LANGS, Flag, WidgetSheet, NewOrderSheet, NEW_ORDERS, QuizSheet, QUIZ_DIRS } from './SettingSheets'
+import { DailyNewSheet, NotifySheet, ThemeSheet, AccountSheet, LabSheet, LangSheet, LANGS, Flag, WidgetSheet, LicenseSheet, NewOrderSheet, NEW_ORDERS, QuizSheet, QUIZ_DIRS } from './SettingSheets'
 import { getNativeEnv } from '../../../utils/nativeBridge'
 import tileMusic from '../../assets/hv/settings/tile_music@2x.webp'
 import tileSpeaker from '../../assets/hv/settings/tile_speaker@2x.webp'
@@ -232,6 +232,12 @@ export default function SettingsPage({ close }) {
             onPress={sheet(AccountSheet, '계정')} last />
         </Panel>
 
+        {/* 기타 */}
+        <Panel style={{ width: u(343), marginTop: u(12) }}>
+          <SectionHead title="기타" />
+          <Row title="라이선스" sub="소리·글꼴·사전 데이터·오픈소스 출처" onPress={sheet(LicenseSheet, '라이선스')} last />
+        </Panel>
+
         <div style={{ marginTop: u(16) }}><GuideButton onPress={soon('학습 가이드는 곧 열려요')} /></div>
 
         <div className="flex-1" style={{ minHeight: u(6) }} />
@@ -240,7 +246,7 @@ export default function SettingsPage({ close }) {
         <div className="relative w-full" style={{ marginTop: u(0) }}>
           <div className="relative z-[1] mx-auto" style={{ width: u(370), marginBottom: u(-40) }}>
             <Img src={sceneProps} w={370} className="block" />
-            <span className="absolute text-center" style={{ left: u(5), width: u(64), top: u(38), fontSize: u(9.5), lineHeight: 1.25, color: 'var(--c-6A4430,#6A4430)' }}>
+            <span className="absolute text-center" style={{ left: u(5), width: u(64), top: u(38), fontSize: u(9.5), lineHeight: 1.25, color: '#6A4430' }}>
               여기는<br />보카 농장
             </span>
           </div>
@@ -255,7 +261,6 @@ export default function SettingsPage({ close }) {
               <button type="button" onClick={() => openExternalUrl('https://heyvoca.ghmate.com/terms-of-service')}>이용약관</button>
             </div>
             <span className="hv-body" style={{ marginTop: u(4), fontSize: u(13.5), color: '#6E5546' }}>{appVersion()}</span>
-            <span className="hv-body" style={{ marginTop: u(2), fontSize: u(11.5), color: '#7E6656' }}>Sound effects obtained from https://www.zapsplat.com</span>
           </div>
         </div>
       </div>

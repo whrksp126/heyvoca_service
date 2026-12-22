@@ -1,6 +1,6 @@
 # 효과음 (Zapsplat)
 
-출처: https://www.zapsplat.com — Standard License(무료). **출처 표기 필수**: 설정 화면 하단에 "Sound effects obtained from https://www.zapsplat.com" 표기(SettingsPage.jsx).
+출처: https://www.zapsplat.com — Standard License(무료). **출처 표기 필수**: 설정 > 기타 > 라이선스 시트에 "Sound effects obtained from https://www.zapsplat.com" 표기(SettingSheets.jsx LICENSES).
 Gold/Premium 으로 다시 받으면 표기를 뺄 수 있다.
 
 팩: Marimba UI Alerts, UI Kit (2026-12-17 MP3 팩 다운로드). 앞뒤 무음 자르기·9kHz 저역통과·음량 맞춤(ffmpeg loudnorm) 후 모노 128k.
