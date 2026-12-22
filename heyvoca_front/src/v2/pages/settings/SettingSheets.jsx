@@ -9,6 +9,7 @@ import postMessageManager from '../../../utils/postMessageManager'
 import { INK, Slab } from '../home/HomeParts'
 import { u } from '../home/scale'
 import { SheetFrame, Toggle, Choice } from '../common/Sheet'
+import { getIdleSetting, setIdleSetting, IDLE_MINS } from '../../lib/idleSetting'
 import { logout, withdraw } from '../../api/auth'
 
 /*
@@ -28,6 +29,28 @@ function useSave() {
 const Note = ({ children }) => <p className="hv-body text-center" style={{ marginTop: u(14), fontSize: u(12.5), lineHeight: 1.5, color: SUB }}>{children}</p>
 
 /** 하루 학습량 — 새로 심는 단어 수 */
+/** 절전 화면 — 아무것도 안 만지고 정한 시간이 지나면 화면을 어둡게 덮고 배경음을 멈춘다(누르면 바로 돌아옴) */
+export function IdleSheet({ close }) {
+  const [cfg, setCfg] = useState(getIdleSetting)
+  const set = (patch) => setCfg(setIdleSetting(patch))
+  return (
+    <SheetFrame title="절전 화면" close={close}>
+      <ToggleRow title="절전 화면 쓰기" desc="한동안 만지지 않으면 화면을 어둡게 덮고 배경음을 잠시 멈춰요. 화면을 누르면 바로 돌아와요" on={cfg.on} onChange={(v) => set({ on: v })} last />
+      <p className="hv-body" style={{ marginTop: u(12), fontSize: u(13.5), color: 'var(--c-6E5A4E,#6E5A4E)', opacity: cfg.on ? 1 : 0.5 }}>얼마나 만지지 않으면 켤까요?</p>
+      <div className="grid grid-cols-5" style={{ marginTop: u(10), gap: u(8) }}>
+        {IDLE_MINS.map((m) => (
+          <Choice key={m} selected={cfg.on && cfg.min === m} disabled={!cfg.on} onPress={() => set({ min: m })} style={{ height: u(58), justifyContent: 'center' }}>
+            <span className="flex w-full flex-col items-center">
+              <span style={{ fontSize: u(20), lineHeight: 1.1, color: INK }}>{m}<span style={{ fontSize: u(12) }}>분</span></span>
+            </span>
+          </Choice>
+        ))}
+      </div>
+      <Note>이 기기에만 적용돼요</Note>
+    </SheetFrame>
+  )
+}
+
 export function DailyNewSheet({ close }) {
   const st = useSettings().data
   const save = useSave()

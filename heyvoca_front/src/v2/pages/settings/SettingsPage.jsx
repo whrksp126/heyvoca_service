@@ -2,13 +2,14 @@ import { openExternalUrl } from '../../../utils/osFunction'
 import usePress from '../../components/usePress'
 import { useOverlay } from '../../overlay'
 import { useSettings } from '../../api'
+import { useIdleSetting } from '../../lib/idleSetting'
 import { useFeelSettings, setSetting, feel as fx } from '../../lib/feel'
 import Backdrop from '../home/Backdrop'
 import { INK } from '../home/HomeParts'
 import { u, UNIT_STYLE } from '../home/scale'
 import { RoundBtn, IcBack } from '../common/TopBar'
 import { WIDGET_KINDS, getWidgetKind } from '../../lib/widget'
-import { DailyNewSheet, NotifySheet, ThemeSheet, AccountSheet, LabSheet, SentenceLabSheet, LangSheet, LANGS, Flag, WidgetSheet, LicenseSheet, NewOrderSheet, NEW_ORDERS, QuizSheet, QUIZ_DIRS } from './SettingSheets'
+import { DailyNewSheet, NotifySheet, ThemeSheet, AccountSheet, LabSheet, SentenceLabSheet, LangSheet, LANGS, Flag, WidgetSheet, LicenseSheet, IdleSheet, NewOrderSheet, NEW_ORDERS, QuizSheet, QUIZ_DIRS } from './SettingSheets'
 import { getNativeEnv } from '../../../utils/nativeBridge'
 import tileMusic from '../../assets/hv/settings/tile_music@2x.webp'
 import tileSpeaker from '../../assets/hv/settings/tile_speaker@2x.webp'
@@ -162,6 +163,7 @@ const appVersion = () => {
 
 export default function SettingsPage({ close }) {
   const ov = useOverlay()
+  const idle = useIdleSetting()
   const st = useSettings().data
   const sheet = (C, title) => () => ov.openSheet(({ close: c }) => <C close={c} />, { title, bare: true })
   const soon = (m = '곧 열려요') => () => ov.toast(m)
@@ -188,6 +190,7 @@ export default function SettingsPage({ close }) {
           <Row title="학습 언어" value={LANGS.find((l) => l.id === (st?.learning_lang || 'en'))?.name || '영어'} extra={<Flag id={st?.learning_lang || 'en'} w={26} />} onPress={sheet(LangSheet, '학습 언어')} />
           <Row title="알림 설정" sub="학습 유도 알림 · 혜택 · 이벤트" value={st?.notify?.study || st?.notify?.marketing ? '켜짐' : '꺼짐'} onPress={sheet(NotifySheet, '알림 설정')} />
           <Row title="화면 테마" value={THEME[st?.theme] || '기본 크림'} onPress={sheet(ThemeSheet, '화면 테마')} />
+          <Row title="절전 화면" sub="한동안 안 만지면 화면을 어둡게" value={idle.on ? `${idle.min}분` : '꺼짐'} onPress={sheet(IdleSheet, '절전 화면')} />
           <Row title="홈 화면 위젯" value={WIDGET_KINDS.find((w) => w.id === getWidgetKind())?.name} onPress={sheet(WidgetSheet, '홈 화면 위젯')} last />
         </Panel>
 

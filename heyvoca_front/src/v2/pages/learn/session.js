@@ -33,7 +33,7 @@ export function rebuildFrom(queue, from, words, opts) {
     const q = it.q
     let nq = null
     if (q.type === 'mc') nq = mcQ(q.word, words, 0, dp.next())
-    else if (q.type === 'match') nq = matchQ(q.pairs, dp.matchDir())
+    else if (q.type === 'match') nq = matchQ(q.pairs, dp.matchDir(), dp.matchListen(q.pairs.length))
     else if (q.type === 'sentence') { nq = sentenceQ(q.key, dp.blank(k), 0, dp.listen(k)); k++ }
     if (!nq) return it
     return { ...it, id: id(), q: { ...q, ...nq } }
@@ -56,7 +56,7 @@ function reviewMain(words, dp, noMatch = false) {
   let i = 0
   const solo = (w) => (out.filter((q) => q.type !== 'match').length % 2 ? spellQ(w) : mcQ(w, words, 0, dp.next()))
   while (i < words.length) {
-    if (!noMatch && i === 2 && words.length - i >= 4) { out.push(matchQ(words.slice(i, i + 4), dp.matchDir())); i += 4; continue }
+    if (!noMatch && i === 2 && words.length - i >= 4) { out.push(matchQ(words.slice(i, i + 4), dp.matchDir(), dp.matchListen(4))); i += 4; continue }
     out.push(solo(words[i])); i += 1
   }
   return out

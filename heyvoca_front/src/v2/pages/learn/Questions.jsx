@@ -84,20 +84,21 @@ function useHeight() {
  * 듣기 문제 — 글자를 흐리게 가려 두고, 누르면 보여 준다(채점되면 저절로 열린다).
  * 고르는 판(Tile) 안에 있어도 이 부분을 누르면 고르기가 아니라 '보기'만 한다.
  */
-function Veil({ open, children, onOpen, className = '', style, pad = 8, labelLeft = false }) {
+function Veil({ open, children, onOpen, className = '', style, labelLeft = false }) {
   const [shown, setShown] = useState(false)
   const on = open || shown
   const stop = (e) => e.stopPropagation()
+  // 여는 자리는 '눌러서 보기' 글자와 그 둘레 조금뿐 — 나머지(가린 글자 위)를 누르면 아래 카드가 눌린다(듣기·고르기)
   return (
-    <span className={`relative inline-block max-w-full ${className}`} style={style}
-      onPointerDown={on ? undefined : stop} onPointerUp={on ? undefined : (e) => { stop(e); feel.pick(); setShown(true); onOpen?.() }}
-      onClick={on ? undefined : stop}>
-      {/* 누르는 자리 — 글자보다 넉넉하게(위아래·양옆 pad 만큼 더) */}
-      {!on && <span aria-hidden className="absolute" style={{ inset: `-${u(pad)}`, cursor: 'pointer' }} />}
+    <span className={`relative inline-block max-w-full ${className}`} style={style}>
       <span className="block" style={{ filter: on ? 'none' : `blur(${u(7)})`, opacity: on ? 1 : 0.75, transition: 'filter .25s, opacity .25s', userSelect: on ? 'auto' : 'none' }}>{children}</span>
       {!on && (
-        <span aria-label="눌러서 보기" className={`hv-body pointer-events-none absolute inset-0 flex items-center whitespace-nowrap ${labelLeft ? 'justify-start' : 'justify-center'}`} style={{ fontSize: u(12), color: 'var(--c-A08672,#A08672)', fontWeight: 700, paddingLeft: labelLeft ? u(14) : 0 }}>
-          눌러서 보기
+        <span className={`pointer-events-none absolute inset-0 flex items-center ${labelLeft ? 'justify-start' : 'justify-center'}`} style={{ paddingLeft: labelLeft ? u(6) : 0 }}>
+          <span role="button" aria-label="눌러서 보기" className="hv-body pointer-events-auto whitespace-nowrap"
+            onPointerDown={stop} onClick={stop} onPointerUp={(e) => { stop(e); feel.pick(); setShown(true); onOpen?.() }}
+            style={{ padding: `${u(5)} ${u(8)}`, fontSize: u(12), color: 'var(--c-A08672,#A08672)', fontWeight: 700, cursor: 'pointer' }}>
+            눌러서 보기
+          </span>
         </span>
       )}
     </span>
@@ -135,7 +136,7 @@ function WordCard({ w, onSpeak, tone = 'idle', listen }) {
     <BigCard tone={tone} className="flex items-center" style={{ height: u(150), padding: `0 ${u(18)} 0 ${u(20)}` }}>
       {listen && tone === 'idle' && <ListenBadge />}
       <div className={listen ? 'flex min-w-0 flex-1 items-center self-stretch' : 'min-w-0 flex-1'} style={listen ? { marginRight: u(10) } : undefined}>
-        {listen ? <Veil open={tone !== 'idle'} pad={0} labelLeft className="flex h-full w-full items-center" style={{ display: 'flex' }}><div>{body}</div></Veil> : body}
+        {listen ? <Veil open={tone !== 'idle'} labelLeft className="flex h-full w-full items-center" style={{ display: 'flex' }}><div>{body}</div></Veil> : body}
       </div>
       <RoundBtn label="발음 듣기" size={46} onPress={() => onSpeak(w)}><Img src={icSpeaker} w={26} /></RoundBtn>
     </BigCard>
@@ -239,11 +240,14 @@ export const McQuestion = forwardRef(function McQuestion({ q, graded, result, on
 
 /* ---------------- 카드 맞추기 ---------------- */
 
-function MatchCard({ tone, num, text, isWord, onPress, disabled, shake, sound, wk }) {
+function MatchCard({ tone, num, text, isWord, onPress, disabled, shake, sound, badge, wk }) {
   const [seen, setSeen] = useState(false) // 듣기 — '눌러서 보기'를 눌러 글자를 본 뒤엔 스피커 표시도 거둔다
   const stampKind = ['good', 'bad', 'pick', 'miss', 'show'].includes(tone) ? tone : null
   return (
     <Shake n={shake} data-match-w={wk}>
+      <span className="relative block">
+      {/* 듣기 카드 — 사지선다 위 카드처럼 왼쪽 위 테두리에 '듣기 문제' 띠 */}
+      {badge && <span className="hv-body pointer-events-none absolute z-[2] flex items-center" style={{ left: u(22), top: u(-9), height: u(18), padding: `0 ${u(7)}`, borderRadius: u(9), background: 'var(--c-EAF3FB,#EAF3FB)', border: `${u(1.4)} solid var(--c-A9CBEF,#A9CBEF)`, fontSize: u(10.5), color: 'var(--c-2F6FB0,#2F6FB0)', fontWeight: 700 }}>듣기 문제</span>}
       <Tile tone={tone} onPress={onPress} disabled={disabled} label={text} style={{ height: u(78) }}>
         <span className="relative flex h-full items-center justify-center text-center" style={{ padding: `0 ${u(8)}` }}>
           {num != null && <span className="hv-body absolute" style={{ left: u(8), top: u(5), fontSize: u(11.5), color: tone === 'idle' ? SUB : TONE[tone][2] }}>{num}</span>}
@@ -254,7 +258,7 @@ function MatchCard({ tone, num, text, isWord, onPress, disabled, shake, sound, w
             // 스피커는 '이 카드는 소리'라는 표시일 뿐 버튼이 아니다 — 카드를 누르면 고르면서 읽어 준다.
             return (
               <span className="flex w-full items-center" style={{ gap: u(4), paddingLeft: u(8), paddingRight: seen ? u(8) : u(4) }}>
-                <span className="min-w-0 flex-1 text-center"><Veil open={false} onOpen={() => setSeen(true)} className="max-w-full" style={{ minWidth: u(72) }} pad={2}>{label}</Veil></span>
+                <span className="min-w-0 flex-1 text-center"><Veil open={false} onOpen={() => setSeen(true)} className="max-w-full" style={{ minWidth: u(72) }}>{label}</Veil></span>
                 <AnimatePresence initial={false}>
                   {!seen && (
                     <motion.span key="spk" aria-hidden className="pointer-events-none flex shrink-0 items-center" initial={{ opacity: 1, width: 'auto' }} exit={{ opacity: 0, width: 0, transition: { duration: 0.22 } }}>
@@ -268,6 +272,7 @@ function MatchCard({ tone, num, text, isWord, onPress, disabled, shake, sound, w
         </span>
         {stampKind && <Stamp key={stampKind} kind={stampKind} />}
       </Tile>
+      </span>
     </Shake>
   )
 }
@@ -279,7 +284,8 @@ function MatchCard({ tone, num, text, isWord, onPress, disabled, shake, sound, w
  * 모두 맞히면 onDone.
  */
 export const MatchQuestion = forwardRef(function MatchQuestion({ q, graded, onDone, onSpeak, autoSpeak, onPairOk, onPair }, ref) {
-  const listen = q.dir === 'listen' // 단어 칸은 소리로만 — 맞히거나 채점되면 글자가 보인다
+  // 듣기 카드 — 카드마다 따로(q.listen 번호들). 예전 문제(dir 'listen')는 네 장 모두. 맞히거나 채점되면 글자가 보인다
+  const isListen = (k) => q.dir === 'listen' || (q.listen || []).includes(k)
   // 단어는 늘 왼쪽(번호 1~4) · 뜻은 오른쪽(번호 없음 → 맞히면 단어 번호가 붙는다)
   // 규칙: 단어 하나 + 뜻 하나를 고르면 바로 채점한다. 단어마다 기회는 한 번 —
   //  맞으면 두 칸 모두 정답, 틀리면 그 단어와 그 단어의 진짜 뜻이 오답으로 남는다(다시 풀지 않음).
@@ -357,7 +363,7 @@ export const MatchQuestion = forwardRef(function MatchQuestion({ q, graded, onDo
   const tapW = (k) => {
     const { w, m } = selRef.current
     if (graded || resRef.current[k]) return
-    if (listen || autoSpeak) onSpeak(q.pairs[k]) // 고른 단어를 읽어 준다
+    if (isListen(k) || autoSpeak) onSpeak(q.pairs[k]) // 고른 단어를 읽어 준다
     if (m != null) tryPair(k, m)
     else { feel.pick(); setSel(w === k ? null : k, null) }
   }
@@ -391,7 +397,7 @@ export const MatchQuestion = forwardRef(function MatchQuestion({ q, graded, onDo
         const mk = pairOfPos(m)
         const cells = [
           <MatchCard key={`w${k}`} wk={k} disabled={graded} tone={toneW(k)} num={k + 1} text={p.word} isWord onPress={() => tapW(k)}
-            sound={listen && !res[k]} shake={last?.w === k ? last.n : 0} />,
+            sound={isListen(k) && !res[k]} badge={isListen(k) && !res[k]} shake={last?.w === k ? last.n : 0} />,
           <MatchCard key={`m${m}`} disabled={graded} tone={toneM(m)} num={res[mk] ? mk + 1 : null} text={q.pairs[mk].meaning.split(', ').slice(0, 2).join(', ')} onPress={() => tapM(m)}
             shake={last?.m === m ? last.n : 0} />,
         ]
@@ -762,7 +768,7 @@ export const SentenceQuestion = forwardRef(function SentenceQuestion({ q, graded
     return <>{text.slice(0, i)}<b style={{ color: 'var(--c-C9663F,#C9663F)' }}>{text.slice(i, i + word.length)}</b>{text.slice(i + word.length)}</>
   }
 
-  const veil = (el) => (listen ? <Veil open={graded} className="w-full" style={{ display: 'block' }} pad={8}>{el}</Veil> : el)
+  const veil = (el) => (listen ? <Veil open={graded} className="w-full" style={{ display: "block" }}>{el}</Veil> : el)
   // 줄마다 오른쪽 끝에 스피커. 빈칸 줄은 채점 뒤에야 스피커가 나온다(문장이 완성됐을 때만 들려줌).
   const enRow = (
     <div className="flex" style={{ gap: u(8) }}>

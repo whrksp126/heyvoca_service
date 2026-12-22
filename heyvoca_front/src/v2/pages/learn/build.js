@@ -43,8 +43,8 @@ export function mcQ(w, pool = [], n = 0, dir = 'w2m') {
 }
 
 /** 카드 맞추기 — dir: 'w2m'(왼쪽 단어·오른쪽 뜻) | 'm2w'(왼쪽 뜻·오른쪽 단어) | 'listen'(단어 칸은 소리로만) */
-export function matchQ(ws, dir = 'w2m') {
-  return { type: 'match', dir, pairs: ws, meanings: shuffle(ws.map((_, k) => k), seedOf(ws.map((w) => w.word).join(''), 3)) }
+export function matchQ(ws, dir = 'w2m', listen = []) {
+  return { type: 'match', dir, listen, pairs: ws, meanings: shuffle(ws.map((_, k) => k), seedOf(ws.map((w) => w.word).join(''), 3)) }
 }
 
 /**
@@ -62,12 +62,18 @@ export function dirPicker(opts = {}) {
       if (want === 'mix') return i % 2 ? 'm2w' : 'w2m'
       return want
     },
-    // 카드 맞추기는 한 번 학습에 한두 번뿐이라 세 번째마다 규칙으로는 듣기가 거의 안 나온다 —
-    // 듣기를 켰으면 절반은 듣기(단어 칸을 가리고 스피커로), 나머지는 방향 규칙대로
+    // 카드 맞추기 — 방향은 규칙대로, 듣기는 카드마다 따로(사지선다 위 카드 하나 = 카드 맞추기 단어 카드 하나).
     matchDir() {
-      if (opts.quiz_listen !== false && (opts._listenAll || Math.random() < 0.5)) return 'listen'
       const want = opts.quiz_dir || 'mix'
       return want === 'mix' ? 'w2m' : want
+    },
+    /** 듣기로 낼 단어 카드 번호들 — 듣기를 켰으면 네 장 중 0~2장(대개 1~2장)을 무작위로 */
+    matchListen(n) {
+      if (opts.quiz_listen === false) return []
+      const idx = Array.from({ length: n }, (_, i) => i)
+      if (opts._listenAll) return idx
+      const cnt = [0, 1, 1, 2, 2][Math.floor(Math.random() * 5)]
+      return shuffle(idx, Math.floor(Math.random() * 1e6)).slice(0, cnt)
     },
     // 문장 완성도 듣기를 켜면 세 문제에 한 번은 보이는 쪽 문장을 가려 두고 소리로 맞힌다
     listen(i) { return opts.quiz_listen !== false && (i % 3 === 2 || !!opts._listenAll) },

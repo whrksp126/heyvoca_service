@@ -4,13 +4,13 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { bgm } from '../../lib/feel'
 import { u, UNIT_STYLE } from '../home/scale'
 import heyHello from '../../assets/hv/dict/hey_hello@2x.webp'
+import { getIdleSetting } from '../../lib/idleSetting'
 
 /**
  * 절전 화면 — 일정 시간 아무 입력이 없으면 화면을 어둡게 덮고 배경음을 멈춘다(게임의 화면 보호 모드).
  * 아무 곳이나 누르거나 키를 누르면 바로 원래 화면으로 돌아오고 배경음도 다시 켠다.
  * 앱이 뒤로 가 있는 동안(document.hidden)은 시간을 세지 않는다.
  */
-const IDLE_MS = 2 * 60 * 1000
 const EVENTS = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll']
 
 export default function IdleSaver() {
@@ -22,6 +22,9 @@ export default function IdleSaver() {
     const arm = () => {
       clearTimeout(timer.current)
       if (document.hidden) return
+      const cfg = getIdleSetting() // 설정 > 일반 > 절전 화면(끄기·시간)
+      if (!cfg.on) return
+      const IDLE_MS = cfg.min * 60 * 1000
       timer.current = setTimeout(() => {
         wasPlaying.current = !!bgm.isPlaying?.()
         if (wasPlaying.current) bgm.stop()
@@ -32,11 +35,13 @@ export default function IdleSaver() {
     const onVis = () => arm()
     EVENTS.forEach((e) => window.addEventListener(e, onAct, { passive: true, capture: true }))
     document.addEventListener('visibilitychange', onVis)
+    window.addEventListener('hv-idle-setting', onVis)
     arm()
     return () => {
       clearTimeout(timer.current)
       EVENTS.forEach((e) => window.removeEventListener(e, onAct, { capture: true }))
       document.removeEventListener('visibilitychange', onVis)
+      window.removeEventListener('hv-idle-setting', onVis)
     }
   }, [])
 
