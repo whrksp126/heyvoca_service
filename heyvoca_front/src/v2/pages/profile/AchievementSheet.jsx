@@ -4,7 +4,7 @@ import { v1Get } from '../../api/client'
 import { SheetFrame } from '../common/Sheet'
 import { INK, outlined } from '../home/HomeParts'
 import { u } from '../home/scale'
-import gemImg from '../../assets/hv/icons/gem@2x.webp'
+import gemImg from '../../assets/hv/profile/ic_gem@2x.webp'
 
 const badgeUrls = import.meta.glob('../../assets/hv/profile/badge_*@2x.webp', { eager: true, query: '?url', import: 'default' })
 const badgeSrc = (c) => badgeUrls[`../../assets/hv/profile/badge_${c}@2x.webp`]

@@ -7,7 +7,7 @@ import { SheetFrame } from '../common/Sheet'
 import icSettings from '../../assets/hv/icons/settings@2x.webp'
 import Backdrop from '../home/Backdrop'
 import { INK, Slab, outlined } from '../home/HomeParts'
-import { u, UNIT_STYLE } from '../home/scale'
+import { u, UNIT_STYLE, padTop, padBot } from '../home/scale'
 import { RoundBtn, IcBack } from '../common/TopBar'
 import BuySheet from '../shop/BuySheet'
 import { coverSrc } from './covers'
@@ -190,7 +190,7 @@ export default function BookWordsPage({ source, id, close }) {
     <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: INK }}>
       <Backdrop />
       {/* 머리글 */}
-      <div className="relative mx-auto w-full shrink-0" style={{ maxWidth: u(560), padding: `calc(env(safe-area-inset-top) + ${u(56)}) ${u(23)} 0` }}>
+      <div className="relative mx-auto w-full shrink-0" style={{ maxWidth: u(560), padding: `${padTop(56)} ${u(23)} 0` }}>
         <div className="relative flex items-center">
           <RoundBtn label="뒤로" onPress={close}><IcBack /></RoundBtn>
           <h1 className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap" style={{ fontSize: u(21), color: INK }}>{source === 'shop' ? '단어장 살펴보기' : '내 단어장'}</h1>
@@ -244,7 +244,7 @@ export default function BookWordsPage({ source, id, close }) {
 
       {/* 아래 고정 — 구매 */}
       {source === 'shop' && d && (
-        <div className="relative flex shrink-0 justify-center" style={{ padding: `${u(10)} 0 calc(env(safe-area-inset-bottom) + ${u(18)})`, background: 'linear-gradient(to bottom, rgba(var(--hv-page-rgb),0), var(--hv-page) 30%)' }}>
+        <div className="relative flex shrink-0 justify-center" style={{ padding: `${u(10)} 0 ${padBot(18)}`, background: 'linear-gradient(to bottom, rgba(var(--hv-page-rgb),0), var(--hv-page) 30%)' }}>
           {d.bought ? (
             <div className="flex items-center justify-center" style={{ width: u(343), height: u(56), borderRadius: u(18), background: 'var(--c-E6EFE9,#E6EFE9)', border: `${u(2)} solid var(--c-C6DACD,#C6DACD)`, fontSize: u(18), color: 'var(--c-7C9A88,#7C9A88)' }}>내 단어장에 있어요</div>
           ) : (

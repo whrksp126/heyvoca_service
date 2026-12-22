@@ -8,7 +8,7 @@ import { speakWord, speakText, wordSay, meaningSay, prefetchSay } from '../../li
 import { feel } from '../../lib/feel'
 import Backdrop from '../home/Backdrop'
 import { INK, Slab, outlined } from '../home/HomeParts'
-import { u, UNIT_STYLE } from '../home/scale'
+import { u, UNIT_STYLE, padTop, padBot } from '../home/scale'
 import { RoundBtn, BROWN } from '../common/TopBar'
 import { SheetFrame } from '../common/Sheet'
 import { newDirector, reviewDirector, sentenceDirector, rebuildFrom } from './session'
@@ -22,7 +22,7 @@ import { FeelToggles } from '../settings/SettingsPage'
 import { GuideSlide, InfoSlide, guideCta } from './Slides'
 import { McQuestion, MatchQuestion, SpellQuestion, SentenceQuestion, Keypad, KanaKeypad } from './Questions'
 import { DUMMY_NEW, DUMMY_REVIEW } from './dummy'
-import { completeStudy, getNewCandidates, recordAnswer, startStudy } from '../../api/study'
+import { completeStudy, getNewCandidates, recordAnswer, recordsFlushed, startStudy } from '../../api/study'
 import { getHome } from '../../api/home'
 import { invalidateQuery } from '../../api'
 import { getSettings } from '../../api/settings'
@@ -184,7 +184,7 @@ function SquareBtn({ label, icon, onPress, badge }) {
   )
 }
 
-/** 힌트를 다 썼을 때 — 힌트 돋보기 사기(보석 2개) */
+/** 힌트를 다 썼을 때 — 힌트 돋보기 사기(보석 3개) */
 function HintBuySheet({ close, gems, onBuy }) {
   const [busy, setBusy] = useState(false)
   return (
@@ -194,9 +194,9 @@ function HintBuySheet({ close, gems, onBuy }) {
           <Slab label="닫기" face="var(--c-FFFDF8,#FFFDF8)" edge="var(--c-D6C2A4,#D6C2A4)" base="var(--c-E6D5BA,#E6D5BA)" depth={5} radius={16} onPress={close} style={{ width: u(120), height: u(52) }}>
             <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: 'var(--c-7A6253,#7A6253)' }}>닫기</span>
           </Slab>
-          <Slab label="보석 2개로 사기" face="var(--c-FD9F76,#FD9F76)" edge="var(--c-D17552,#D17552)" base="var(--c-E98660,#E98660)" depth={5} radius={16}
+          <Slab label="보석 3개로 사기" face="var(--c-FD9F76,#FD9F76)" edge="var(--c-D17552,#D17552)" base="var(--c-E98660,#E98660)" depth={5} radius={16}
             onPress={async () => { if (busy) return; setBusy(true); try { await onBuy() } finally { setBusy(false) } }} style={{ width: u(190), height: u(52) }}>
-            <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...outlined('var(--c-C9663F,#C9663F)', 4) }}>보석 2개로 사기</span>
+            <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...outlined('var(--c-C9663F,#C9663F)', 4) }}>보석 3개로 사기</span>
           </Slab>
         </div>
       )}>
@@ -221,9 +221,9 @@ function CountBadge({ n }) {
   )
 }
 
-/** 20콤보 이상에서 틀렸을 때 — 콤보 방패로 지키기(없으면 보석 10개로 사서 바로 쓰기) · 그냥 끊기 */
+/** 20콤보 이상에서 틀렸을 때 — 콤보 방패로 지키기(없으면 보석 50개로 사서 바로 쓰기) · 그냥 끊기 */
 const COMBO_SAVE_MIN = 20
-const COMBO_SHIELD_PRICE = 10
+const COMBO_SHIELD_PRICE = 50
 function ComboSaveSheet({ n, owned, onSave, onGiveUp }) {
   const [busy, setBusy] = useState(false)
   const has = owned > 0
@@ -401,7 +401,7 @@ function PickWords({ data, onStart, onClose }) {
   return (
     <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: INK }}>
       <Backdrop />
-      <div className="relative mx-auto w-full shrink-0" style={{ maxWidth: u(560), padding: `calc(env(safe-area-inset-top) + ${u(52)}) ${u(23)} 0` }}>
+      <div className="relative mx-auto w-full shrink-0" style={{ maxWidth: u(560), padding: `${padTop(52)} ${u(23)} 0` }}>
         <div className="relative flex items-center justify-center">
           <span className="absolute left-0"><RoundBtn label="닫기" size={36} onPress={onClose}><IcClose /></RoundBtn></span>
           <h1 style={{ fontSize: u(22) }}>배울 단어 고르기</h1>
@@ -430,7 +430,7 @@ function PickWords({ data, onStart, onClose }) {
           })}
         </div>
       </div>
-      <div className="relative mx-auto flex shrink-0" style={{ width: u(343), padding: `${u(8)} 0 calc(env(safe-area-inset-bottom) + ${u(22)})` }}>
+      <div className="relative mx-auto flex shrink-0" style={{ width: u(343), padding: `${u(8)} 0 ${padBot(22)}` }}>
         <MainBtn label={sel.length ? `${sel.length}개 배우기` : '단어를 골라 주세요'} on={sel.length > 0} arrow onPress={() => onStart(sel)} />
       </div>
     </div>
@@ -735,6 +735,7 @@ export default function LearnScreen() {
     const save = async () => {
       try {
         if (MOCK_ON) { setStreak(n); close(); ov.toast(`${n} 콤보를 지켰어요!`); return }
+        await recordsFlushed()
         if (!(itemsRef.current?.combo > 0)) {
           const g = itemsRef.current?.gems
           if (g != null && g < COMBO_SHIELD_PRICE) { openCharge(`콤보를 지키려면 보석 ${COMBO_SHIELD_PRICE}개가 필요해요`, save); return }
@@ -777,7 +778,7 @@ export default function LearnScreen() {
       }
       // 언어별 전역 콤보 — 단어 학습·실전 예문의 첫 풀이(main)만(서버 v2 combo 와 같은 규칙).
       // 화면에는 안내 슬라이드(5, 그다음 10마다)와 20 이상에서 끊길 때 지키기 시트로만 드러난다.
-      if (mode !== 'new' && item.role === 'main') {
+      if (mode === 'review' && item.role === 'main') {
         const prev = streak
         let n = prev
         list.forEach((x) => { n = x.ok ? n + 1 : 0 })
@@ -785,7 +786,15 @@ export default function LearnScreen() {
         let hit = 0
         for (let m = prev + 1; m <= n; m += 1) if (m === 5 || m % 10 === 0) hit = m
         comboHit.current = hit
-        if (n < prev && prev >= COMBO_SAVE_MIN) setTimeout(() => openComboSave(prev), 650)
+        // 끊겼는지는 서버가 정한다(오늘 이미 기록한 단어는 콤보에 안 들어감) — 기록이 닿은 뒤 서버 상태로 확인
+        if (n < prev && prev >= COMBO_SAVE_MIN && !MOCK_ON) {
+          const t0 = Date.now()
+          Promise.resolve(recordsFlushed()).then(() => getItems()).then((it) => {
+            const risk = it?.streak?.at_risk
+            if (risk) setTimeout(() => openComboSave(risk), Math.max(0, 650 - (Date.now() - t0)))
+            else { setItems(it); setStreak(it?.streak?.current ?? 0) }
+          }).catch(() => {})
+        } else if (n < prev && prev >= COMBO_SAVE_MIN) setTimeout(() => openComboSave(prev), 650)
       }
       setAnswers((a) => [...a, { ...r, hint: hintUsed.current, role: item.role }])
     }
@@ -839,7 +848,7 @@ export default function LearnScreen() {
             setItems(await getItems())
             close(); feel.purchase(); ov.toast('힌트 돋보기를 샀어요!')
           } catch (e) {
-            if (gemShort(e)) openCharge('힌트 돋보기를 사려면 보석 2개가 필요해요', buy)
+            if (gemShort(e)) openCharge('힌트 돋보기를 사려면 보석 3개가 필요해요', buy)
             else { feel.denied(); ov.toast('힌트 돋보기를 사지 못했어요') }
           }
         }
@@ -961,7 +970,7 @@ export default function LearnScreen() {
       <Backdrop />
 
       {/* 위 고정 — 닫기 · 진행 · 더보기 */}
-      <div className="relative mx-auto w-full shrink-0" style={{ maxWidth: u(560), padding: `calc(env(safe-area-inset-top) + ${u(52)}) ${u(23)} 0` }}>
+      <div className="relative mx-auto w-full shrink-0" style={{ maxWidth: u(560), padding: `${padTop(52)} ${u(23)} 0` }}>
         <motion.div className="relative flex items-center justify-between" initial={{ opacity: 0, y: -14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: 'easeOut' }}>
           <RoundBtn label="닫기" size={36} onPress={askLeave}><IcClose /></RoundBtn>
           <div className="relative flex items-center" style={{ height: u(32), padding: `0 ${u(14)}`, gap: u(4), borderRadius: u(16), background: 'var(--c-F3E6D2,#F3E6D2)', border: `${u(1.5)} solid var(--c-E6D5BC,#E6D5BC)` }}>
@@ -1004,7 +1013,7 @@ export default function LearnScreen() {
           <FeedbackZone fb={fb} />
 
           {/* 아래 — (모르겠어요 · 힌트 | 토끼) · 채점/다음 */}
-          <div className="relative z-[1] mx-auto flex shrink-0 items-end" style={{ width: u(343), gap: u(10), padding: `${u(6)} 0 ${showKeys ? u(12) : `calc(env(safe-area-inset-bottom) + ${u(22)})`}` }}>
+          <div className="relative z-[1] mx-auto flex shrink-0 items-end" style={{ width: u(343), gap: u(10), padding: `${u(6)} 0 ${showKeys ? u(12) : `${padBot(22)}`}` }}>
             {isQ && <LeftSlot fb={fb} onUnknown={unknown} onHint={hint} buttons={isQ} noHint={!!q?.pretest} hintLeft={hintLeft} locked={covered && q?.type === 'mc' && !graded} />}
             <MainBtn label={mainLabel} on={mainOn} arrow={graded || item.kind === 'guide'} onPress={mainPress} />
           </div>

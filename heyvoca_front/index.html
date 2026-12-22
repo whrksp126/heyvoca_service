@@ -69,14 +69,13 @@
           }
         }
         boot.insertAdjacentHTML('afterbegin', '<svg class="pat" aria-hidden="true" viewBox="0 0 ' + w + ' ' + h + '">' + out.join('') + '</svg>');
-        // 앱 코드를 받는 동안 — 꾸민 문구 없이 실제로 받는 파일 이름과 개수를 보여 준다
+        // 앱 코드를 받는 동안 — 실제 단계 문구와 받은 파일 수만 보여 준다
         var el = document.getElementById('hv-boot-msg'), det = document.getElementById('hv-boot-det'), n = 0;
         if (el) el.textContent = '앱 코드 받는 중';
-        if (window.PerformanceObserver && det) {
+        if (window.PerformanceObserver && el) {
           var obs = new PerformanceObserver(function (list) {
             var es = list.getEntries(); n += es.length;
-            var nm = ''; try { nm = decodeURIComponent(new URL(es[es.length - 1].name).pathname.split('/').pop() || ''); } catch (e2) {}
-            det.textContent = '받은 파일 ' + n + '개' + (nm ? ' · ' + nm : '');
+            el.textContent = '앱 코드 받는 중 · ' + n + '개';
           });
           try { obs.observe({ type: 'resource', buffered: true }); window.__hvBootObs = obs; } catch (e3) {}
         }

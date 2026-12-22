@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import usePress from '../../components/usePress'
 import { feel, sfx, vibe } from '../../lib/feel'
 import { INK } from '../home/HomeParts'
-import { u, UNIT_STYLE } from '../home/scale'
+import { u, UNIT_STYLE, padBot } from '../home/scale'
 import { createPortal } from 'react-dom'
 import { RoundBtn } from '../common/TopBar'
 import { TONES as TONE, Stamp, Shake } from './fx'
@@ -927,7 +927,7 @@ export function Keypad({ onType, onBack }) {
   }
   const rows = sym ? SYMS : ROWS
   return (
-    <div className="w-full" style={{ background: 'var(--c-F4E9D8,#F4E9D8)', borderTop: `${u(1.5)} solid ${LINE}`, padding: `${u(8)} ${u(5)} calc(env(safe-area-inset-bottom) + ${u(PAD_BOTTOM)})` }}>
+    <div className="w-full" style={{ background: 'var(--c-F4E9D8,#F4E9D8)', borderTop: `${u(1.5)} solid ${LINE}`, padding: `${u(8)} ${u(5)} ${padBot(PAD_BOTTOM)}` }}>
       <div className="mx-auto flex flex-col" style={{ maxWidth: u(430), gap: u(8) }}>
         <div className="flex" style={{ gap: u(4) }}>
           {NUMS.split('').map((ch) => <Key key={ch} label={ch} h={36} fs={17} tone="dark" pop onPress={() => onType(ch)} />)}
@@ -1044,7 +1044,7 @@ export function KanaKeypad({ onType, onReplace, onBack, getLast }) {
 
   const side = (label, onPress, children, repeat) => <Key label={label} onPress={onPress} h={46} tone="dark" repeat={repeat}>{children}</Key>
   return (
-    <div className="w-full" style={{ background: 'var(--c-F4E9D8,#F4E9D8)', borderTop: `${u(1.5)} solid ${LINE}`, padding: `${u(8)} ${u(8)} calc(env(safe-area-inset-bottom) + ${u(PAD_BOTTOM)})` }}>
+    <div className="w-full" style={{ background: 'var(--c-F4E9D8,#F4E9D8)', borderTop: `${u(1.5)} solid ${LINE}`, padding: `${u(8)} ${u(8)} ${padBot(PAD_BOTTOM)}` }}>
       <div className="mx-auto flex flex-col" style={{ maxWidth: u(380), gap: u(7) }}>
         <div className="flex" style={{ gap: u(4) }}>
           {NUMS.split('').map((ch) => <Key key={ch} label={ch} h={34} fs={16} tone="dark" onPress={() => flick(ch)} />)}

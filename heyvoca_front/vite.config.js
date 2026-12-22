@@ -92,6 +92,14 @@ export default defineConfig({
       interval: 300,
     },
   },
+  // dev 서버(dev-heyvoca-front)는 묶은 빌드를 vite preview 로 내보낸다(docker-compose.dev.yml) — 개발 서버처럼
+  // 파일 수백 개를 따로 받지 않아, 앱이 화면을 정리했다가 다시 불러와도 prod 처럼 1~2초에 뜬다(2026-12-22 QA).
+  preview: {
+    host: '0.0.0.0',
+    port: 3000,
+    strictPort: true,
+    allowedHosts,
+  },
   build: {
     outDir: 'dist',
   },

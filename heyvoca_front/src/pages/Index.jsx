@@ -182,11 +182,11 @@ const Index = () => {
   else if (dataReady) message = '준비 완료';
   else if (pendingIdx < steps.length - 1) message = steps[pendingIdx].msg;
   else message = st.labels.length ? `${st.labels[0]} 받는 중${st.labels.length > 1 ? ` (남은 ${st.labels.length}개)` : ''}` : assetLine() || '화면 준비 중';
-  const side = message.startsWith('앱 화면') || message.startsWith('화면 그림') || message.startsWith('글꼴') ? '' : assetLine();
-  const detail = [side, res.n ? `받은 파일 ${res.n}개${res.last ? ` · ${res.last}` : ''}` : ''].filter(Boolean).join('  ·  ');
+  // 문구 하나 + 받은 파일 수만(파일 이름까지는 보이지 않는다) — 숫자가 오르는 것으로 진행을 느끼게
+  if (!dataReady && res.n && !/\d/.test(message)) message = `${message} · ${res.n}개`;
 
   // 웹 로딩 스플래시 — 로고 · 진행 바 · 지금 단계(그림 연출 없음)
-  return <Splash message={message} detail={detail} />;
+  return <Splash message={message} />;
 };
 
 export default Index;

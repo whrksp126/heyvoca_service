@@ -7,8 +7,9 @@ import { useOverlay } from '../../overlay'
 import { feel } from '../../lib/feel'
 import Backdrop from '../home/Backdrop'
 import { INK, Slab, outlined } from '../home/HomeParts'
-import { u, UNIT_STYLE } from '../home/scale'
+import { u, UNIT_STYLE, padTop, padBot } from '../home/scale'
 import { RoundBtn, IcBack } from '../common/TopBar'
+import { showNotice } from '../common/notice'
 import icCamera from '../../assets/hv/dict/ic_camera@2x.webp'
 import heyLook from '../../assets/hv/dict/hey_look@2x.webp'
 
@@ -60,6 +61,14 @@ export default function OcrPage({ close, learning = 'en', onPick }) {
         } catch { setMatched([]) } finally { setBusy(false) }
       }),
       postMessageManager.waitFor('ocrCancel', () => setPhase((p) => (p === 'wait' ? (payload ? 'result' : 'choose') : p))),
+      // 카메라·사진 권한이 꺼져 있을 때 — 앱이 알려 주면 설정 앱으로 바로 가는 안내를 띄운다
+      postMessageManager.waitFor('ocrPermission', async (m) => {
+        postMessageManager.sendMessageToReactNative('ocrPermissionAck', {})
+        const what = m?.data?.source === 'library' ? '사진' : '카메라'
+        setPhase(payload ? 'result' : 'choose')
+        const go = await showNotice({ title: `${what} 권한이 필요해요`, body: `사진으로 단어를 찾으려면 ${what} 접근을 허용해 주세요.\n설정에서 ${what}를 켜고 돌아오면 바로 쓸 수 있어요.`, ok: '설정 열기', cancel: '닫기' })
+        if (go) postMessageManager.sendMessageToReactNative('openAppSettings', {})
+      }),
       postMessageManager.waitFor('ocrError', (m) => { ov.toast(m?.data?.message || '사진에서 글자를 읽지 못했어요'); setPhase(payload ? 'result' : 'choose') }),
     ]
     return () => offs.forEach((f) => f())
@@ -105,7 +114,7 @@ export default function OcrPage({ close, learning = 'en', onPick }) {
   return (
     <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: INK }}>
       <Backdrop />
-      <div className="relative mx-auto w-full shrink-0" style={{ maxWidth: u(560), padding: `calc(env(safe-area-inset-top) + ${u(56)}) ${u(23)} 0` }}>
+      <div className="relative mx-auto w-full shrink-0" style={{ maxWidth: u(560), padding: `${padTop(56)} ${u(23)} 0` }}>
         <div className="relative flex items-center">
           <RoundBtn label="뒤로" onPress={close}><IcBack /></RoundBtn>
           <h1 className="absolute left-1/2 -translate-x-1/2" style={{ fontSize: u(22) }}>사진으로 찾기</h1>
@@ -157,7 +166,7 @@ export default function OcrPage({ close, learning = 'en', onPick }) {
             <span style={{ fontSize: u(16) }}>찾은 단어 <span className="hv-body" style={{ fontSize: u(13), color: SUB }}>{busy ? '' : `${matched.length}개`}</span></span>
             <button type="button" onClick={() => { feel.tap(); setPhase('choose'); setPayload(null) }} className="hv-body" style={{ fontSize: u(13.5), color: SUB, textDecoration: 'underline' }}>다시 찍기</button>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto" style={{ width: u(343), marginTop: u(8), paddingBottom: `calc(env(safe-area-inset-bottom) + ${u(20)})`, scrollbarWidth: 'none' }}>
+          <div className="min-h-0 flex-1 overflow-y-auto" style={{ width: u(343), marginTop: u(8), paddingBottom: `${padBot(20)}`, scrollbarWidth: 'none' }}>
             {busy && <span className="hv-body block text-center" style={{ marginTop: u(24), fontSize: u(14), color: SUB }}>사전에서 찾는 중…</span>}
             {!busy && matched.length === 0 && <span className="hv-body block text-center break-keep" style={{ marginTop: u(24), fontSize: u(14), color: SUB }}>사전에 있는 단어를 찾지 못했어요. 글자가 잘 보이게 다시 찍어 보세요</span>}
             {!busy && matched.length > 0 && (

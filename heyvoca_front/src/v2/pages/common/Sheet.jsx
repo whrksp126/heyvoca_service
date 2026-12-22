@@ -1,6 +1,6 @@
 import usePress from '../../components/usePress'
 import { INK } from '../home/HomeParts'
-import { u, UNIT_STYLE } from '../home/scale'
+import { u, UNIT_STYLE, padBot } from '../home/scale'
 import { RoundBtn } from './TopBar'
 
 const EDGE = 'var(--c-CDB89C,#CDB89C)'
@@ -24,8 +24,8 @@ export function SheetFrame({ title, close, children, footer, maxHeight = '82dvh'
             {close && <span className="absolute" style={{ right: u(16) }}><RoundBtn label="닫기" size={30} onPress={close}><IcClose /></RoundBtn></span>}
           </div>
         )}
-        <div className="min-h-0 overflow-y-auto" style={{ padding: `${u(4)} ${u(20)} ${footer ? u(8) : `calc(env(safe-area-inset-bottom) + ${u(22)})`}` }}>{children}</div>
-        {footer && <div className="shrink-0" style={{ padding: `${u(8)} ${u(20)} calc(env(safe-area-inset-bottom) + ${u(18)})` }}>{footer}</div>}
+        <div className="min-h-0 overflow-y-auto" style={{ padding: `${u(4)} ${u(20)} ${footer ? u(8) : `${padBot(22)}`}` }}>{children}</div>
+        {footer && <div className="shrink-0" style={{ padding: `${u(8)} ${u(20)} ${padBot(18)}` }}>{footer}</div>}
       </div>
     </div>
   )

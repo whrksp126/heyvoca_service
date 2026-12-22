@@ -54,7 +54,9 @@ export default function GemSheet({ close, reason, onCharged }) {
     })
     postMessageManager.setupIAPPurchaseError((d) => {
       clear()
-      setSt({ phase: 'error', msg: typeof d?.data === 'string' && d.data ? d.data : '스토어에서 결제가 취소됐어요.' })
+      const m = typeof d?.data === 'string' ? d.data : d?.data?.message
+      const cancelled = /cancel/i.test(String(d?.data?.error || d?.data?.code || ''))
+      setSt({ phase: 'error', msg: !cancelled && m ? m : '스토어에서 결제가 취소됐어요.' })
     })
     return () => { clear(); postMessageManager.removeIAPPurchaseSuccess(); postMessageManager.removeIAPPurchaseError() }
   }, [])

@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { feel, useCountUp } from '../../lib/feel'
 import Backdrop from '../home/Backdrop'
 import { INK, Slab, outlined } from '../home/HomeParts'
-import { u, UNIT_STYLE } from '../home/scale'
+import { u, UNIT_STYLE, padTop, padBot } from '../home/scale'
 import { Confetti, TONES, unitPx } from './fx'
 import SpriteActor from '../common/SpriteActor'
 import icSprout from '../../assets/hv/learn/ic_sprout@2x.webp'
@@ -87,7 +87,7 @@ function Cheer({ perfect, title, summary, onContinue, gem }) {
   return (
     <motion.div className="absolute inset-0 flex flex-col items-center overflow-hidden" onClick={() => { if (canGo) { feel.tap(); onContinue() } }}
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.18 } }} transition={{ duration: 0.22 }}
-      style={{ background: 'rgba(38,26,16,.74)', padding: `calc(env(safe-area-inset-top) + ${u(70)}) 0 calc(env(safe-area-inset-bottom) + ${u(26)})` }}>
+      style={{ background: 'rgba(38,26,16,.74)', padding: `${padTop(70)} 0 ${padBot(26)}` }}>
       <Confetti count={perfect ? 40 : 26} seed={3} />
       {hasGem && <GemFly before={gem.before} n={gem.n} start={gemGo} onDone={() => setCanGo(true)} />}
 
@@ -160,7 +160,7 @@ function FarmWater({ before, after, days, prevDays, onContinue }) {
   return (
     <motion.div className="absolute inset-0 flex flex-col items-center overflow-hidden" onClick={() => { if (canGo) { feel.tap(); onContinue() } }}
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.18 } }}
-      style={{ background: 'var(--hv-page)', padding: `calc(env(safe-area-inset-top) + ${u(76)}) 0 calc(env(safe-area-inset-bottom) + ${u(26)})` }}>
+      style={{ background: 'var(--hv-page)', padding: `${padTop(76)} 0 ${padBot(26)}` }}>
       <Backdrop />
       <motion.p className="relative" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: [0.4, 1.15, 1], opacity: 1 }} transition={{ duration: 0.35 }}
         style={{ fontSize: u(30), ...outlined('var(--c-E8742E,#E8742E)', 7) }}>
@@ -241,7 +241,7 @@ function GemFly({ before, n, start, onDone }) {
     <>
       {/* 왼쪽 위 — 내 보석 칸(왼쪽에서 나왔다가 다시 들어간다) */}
       <motion.div ref={boxRef} className="absolute z-[6] flex items-center" initial={{ x: '-140%' }} animate={{ x: boxIn ? 0 : '-140%' }} transition={{ type: 'spring', damping: 20, stiffness: 260 }}
-        style={{ left: u(16), top: `calc(env(safe-area-inset-top) + ${u(50)})`, height: u(42), padding: `0 ${u(16)} 0 ${u(8)}`, gap: u(6), borderRadius: u(21), background: 'var(--c-FFFDF8,#FFFDF8)', border: `${u(2)} solid var(--c-A9CBEF,#A9CBEF)`, boxShadow: `0 ${u(3)} 0 var(--c-8DB4DF,#8DB4DF)` }}>
+        style={{ left: u(16), top: `${padTop(50)}`, height: u(42), padding: `0 ${u(16)} 0 ${u(8)}`, gap: u(6), borderRadius: u(21), background: 'var(--c-FFFDF8,#FFFDF8)', border: `${u(2)} solid var(--c-A9CBEF,#A9CBEF)`, boxShadow: `0 ${u(3)} 0 var(--c-8DB4DF,#8DB4DF)` }}>
         <motion.img key={shown} src={gemIcon} alt="" style={{ width: u(28) }} initial={{ scale: shown === before ? 1 : 1.55 }} animate={{ scale: 1 }} transition={{ type: 'spring', damping: 9, stiffness: 420 }} />
         <span className="font-hv" style={{ fontSize: u(21), color: 'var(--c-2F6FB0,#2F6FB0)', minWidth: u(30) }}>{shown}</span>
       </motion.div>
@@ -283,7 +283,7 @@ function AchieveSlide({ a, onContinue }) {
   return (
     <motion.div className="absolute inset-0 flex flex-col items-center overflow-hidden" onClick={() => { if (canGo) { feel.tap(); onContinue() } }}
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.18 } }}
-      style={{ background: 'rgba(38,26,16,.78)', padding: `calc(env(safe-area-inset-top) + ${u(80)}) 0 calc(env(safe-area-inset-bottom) + ${u(26)})` }}>
+      style={{ background: 'rgba(38,26,16,.78)', padding: `${padTop(80)} 0 ${padBot(26)}` }}>
       <motion.h1 className="relative z-[4]" initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: [0.3, 1.18, 0.96, 1], opacity: 1 }} transition={{ duration: 0.38, times: [0, 0.55, 0.8, 1] }}
         style={{ fontSize: u(42), lineHeight: 1, ...outlined('var(--c-8E5CC4,#8E5CC4)', 8) }}>업적 달성!</motion.h1>
       <div className="relative flex min-h-0 w-full flex-1 items-center justify-center">
@@ -380,7 +380,7 @@ function Words({ mode, answers, seconds, onHome, onNext, known, learned }) {
     <motion.div className="absolute inset-0 flex flex-col overflow-hidden" style={{ background: 'var(--hv-page)' }}
       initial={{ x: '100%' }} animate={{ x: 0 }} transition={{ type: 'spring', damping: 30, stiffness: 300 }}>
       <Backdrop />
-      <div className="relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto" style={{ scrollbarWidth: 'none', padding: `calc(env(safe-area-inset-top) + ${u(54)}) 0 ${u(12)}` }}>
+      <div className="relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto" style={{ scrollbarWidth: 'none', padding: `${padTop(54)} 0 ${u(12)}` }}>
         <h1 style={{ fontSize: u(30), lineHeight: 1, ...outlined('var(--c-E07A3A,#E07A3A)', 6.5) }}>학습 결과</h1>
 
         <div className="flex" style={{ width: u(343), gap: u(9), marginTop: u(20) }}>
@@ -418,7 +418,7 @@ function Words({ mode, answers, seconds, onHome, onNext, known, learned }) {
         </motion.div>
       </div>
 
-      <div className="relative mx-auto flex shrink-0" style={{ width: u(343), gap: u(10), padding: `${u(8)} 0 calc(env(safe-area-inset-bottom) + ${u(22)})`, minHeight: u(86) }}>
+      <div className="relative mx-auto flex shrink-0" style={{ width: u(343), gap: u(10), padding: `${u(8)} 0 ${padBot(22)}`, minHeight: u(86) }}>
         {showBtns && (
           <>
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>

@@ -4,7 +4,7 @@ import { useOverlay } from '../../overlay'
 import { useShop } from '../../api'
 import Backdrop from '../home/Backdrop'
 import { INK, Slab, outlined } from '../home/HomeParts'
-import { u, UNIT_STYLE } from '../home/scale'
+import { u, UNIT_STYLE, padTop, padBot } from '../home/scale'
 import { RoundBtn, IcBack } from '../common/TopBar'
 import header from '../../assets/hv/shop/header@2x.webp'
 import gem from '../../assets/hv/profile/ic_gem@2x.webp'
@@ -252,15 +252,15 @@ export default function ShopPage({ close, initialTab = 'books' }) {
     <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: INK }}>
       <Backdrop />
       {/* 고정 버튼 뒤 옅은 바탕 — 스크롤된 내용이 버튼과 겹쳐 보이지 않게 */}
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-[2]" style={{ height: `calc(env(safe-area-inset-top) + ${u(118)})`, background: 'linear-gradient(to bottom, var(--hv-page) 72%, rgba(var(--hv-page-rgb),0))' }} />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-[2]" style={{ height: `${padTop(118)}`, background: 'linear-gradient(to bottom, var(--hv-page) 72%, rgba(var(--hv-page-rgb),0))' }} />
       {/* 뒤로 · 보석 — 고정, 아래 내용만 스크롤 */}
-      <div className="absolute inset-x-0 z-[3] mx-auto flex items-center justify-between" style={{ top: `calc(env(safe-area-inset-top) + ${u(56)})`, maxWidth: u(560), padding: `0 ${u(23)}` }}>
+      <div className="absolute inset-x-0 z-[3] mx-auto flex items-center justify-between" style={{ top: `${padTop(56)}`, maxWidth: u(560), padding: `0 ${u(23)}` }}>
         <RoundBtn label="뒤로" onPress={close}><IcBack /></RoundBtn>
         <GemChip n={shop?.gems} onPlus={() => ov.openSheet(({ close: c }) => <GemSheet close={c} />, { title: '보석 충전', bare: true })} />
       </div>
       <div className="absolute inset-0 overflow-y-auto overflow-x-hidden">
       <div className="relative mx-auto flex flex-col items-center"
-        style={{ paddingTop: `calc(env(safe-area-inset-top) + ${u(52)})`, paddingBottom: `calc(env(safe-area-inset-bottom) + ${u(28)})` }}>
+        style={{ paddingTop: `${padTop(52)}`, paddingBottom: `${padBot(28)}` }}>
 
         {/* 처마 + 간판 */}
         <div className="relative" style={{ width: u(330), marginTop: u(22) }}>

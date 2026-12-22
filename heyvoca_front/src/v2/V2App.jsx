@@ -17,6 +17,8 @@ import { useSettings } from './api/settings'
 import { installStableViewport } from './lib/stableViewport'
 
 installStableViewport()
+// Android 앱은 웹뷰를 내비 바 위에서 끝낸다 — 새 웹뷰가 알려 주는 아래 safe-area 를 또 더하면 키보드·버튼 아래가 빈다
+if (typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)) document.documentElement.style.setProperty('--hv-sab', '0px')
 
 /** 스플래시 미리보기(/v2/splash?p=0.6) — 실제 스플래시는 첫 화면(pages/Index.jsx)에서 나온다 */
 let resumeChecked = false // 페이지가 새로 열릴 때 한 번만

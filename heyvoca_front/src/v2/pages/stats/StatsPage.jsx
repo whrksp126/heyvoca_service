@@ -5,7 +5,7 @@ import usePress from '../../components/usePress'
 import { useOverlay } from '../../overlay'
 import Backdrop from '../home/Backdrop'
 import { INK, Slab, outlined } from '../home/HomeParts'
-import { u, UNIT_STYLE } from '../home/scale'
+import { u, UNIT_STYLE, padTop, padBot } from '../home/scale'
 import { RoundBtn, IcBack } from '../common/TopBar'
 import { SheetFrame } from '../common/Sheet'
 import { useStats, statsPage } from '../../api/stats'
@@ -129,7 +129,7 @@ function ListPage({ title, close, children, footer }) {
   return (
     <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: INK }}>
       <Backdrop />
-      <div className="relative mx-auto w-full shrink-0" style={{ maxWidth: u(560), padding: `calc(env(safe-area-inset-top) + ${u(56)}) ${u(23)} ${u(14)}` }}>
+      <div className="relative mx-auto w-full shrink-0" style={{ maxWidth: u(560), padding: `${padTop(56)} ${u(23)} ${u(14)}` }}>
         <div className="relative flex items-center">
           <RoundBtn label="뒤로" onPress={close}><IcBack /></RoundBtn>
           <h1 className="absolute left-1/2 -translate-x-1/2" style={{ fontSize: u(22) }}>{title}</h1>
@@ -138,7 +138,7 @@ function ListPage({ title, close, children, footer }) {
       <div className="relative min-h-0 flex-1 overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
         <div className="mx-auto" style={{ width: u(343), paddingBottom: u(20) }}>{children}</div>
       </div>
-      {footer && <div className="relative mx-auto shrink-0" style={{ width: u(343), padding: `${u(8)} 0 calc(env(safe-area-inset-bottom) + ${u(20)})` }}>{footer}</div>}
+      {footer && <div className="relative mx-auto shrink-0" style={{ width: u(343), padding: `${u(8)} 0 ${padBot(20)}` }}>{footer}</div>}
     </div>
   )
 }
@@ -676,14 +676,14 @@ export default function StatsPage({ close }) {
     <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: INK }}>
       <Backdrop />
       {/* 머리글 — 고정, 아래 내용만 스크롤 */}
-      <div className="relative mx-auto w-full shrink-0" style={{ maxWidth: u(560), padding: `calc(env(safe-area-inset-top) + ${u(56)}) ${u(23)} ${u(6)}` }}>
+      <div className="relative mx-auto w-full shrink-0" style={{ maxWidth: u(560), padding: `${padTop(56)} ${u(23)} ${u(6)}` }}>
         <div className="relative flex items-center">
           <RoundBtn label="뒤로" onPress={close}><IcBack /></RoundBtn>
           <h1 className="absolute left-1/2 -translate-x-1/2" style={{ fontSize: u(22) }}>보카 통계</h1>
         </div>
       </div>
       <div className="relative min-h-0 w-full flex-1 overflow-y-auto overflow-x-hidden">
-        <div className="mx-auto flex flex-col items-center" style={{ paddingTop: u(14), paddingBottom: `calc(env(safe-area-inset-bottom) + ${u(28)})` }}>
+        <div className="mx-auto flex flex-col items-center" style={{ paddingTop: u(14), paddingBottom: `${padBot(28)}` }}>
           <WeekPanel onOpen={openWeek} />
           <div style={{ marginTop: u(58) }}><ReviewPanel onWeak={openWeak} onMaster={openMaster} onStudied={openStudied} onAll={openReviewAll} onStudy={study} /></div>
           <div style={{ marginTop: u(16) }}><TimelinePanel onOpen={openSession} onAll={openTimelineAll} /></div>

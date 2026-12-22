@@ -6,7 +6,7 @@ import { useIdleSetting } from '../../lib/idleSetting'
 import { useFeelSettings, setSetting, feel as fx } from '../../lib/feel'
 import Backdrop from '../home/Backdrop'
 import { INK } from '../home/HomeParts'
-import { u, UNIT_STYLE } from '../home/scale'
+import { u, UNIT_STYLE, padTop, padBot } from '../home/scale'
 import { RoundBtn, IcBack } from '../common/TopBar'
 import { WIDGET_KINDS, getWidgetKind } from '../../lib/widget'
 import { DailyNewSheet, NotifySheet, ThemeSheet, AccountSheet, LabSheet, SentenceLabSheet, LangSheet, LANGS, Flag, WidgetSheet, LicenseSheet, IdleSheet, NewOrderSheet, NEW_ORDERS, QuizSheet, QUIZ_DIRS } from './SettingSheets'
@@ -172,7 +172,7 @@ export default function SettingsPage({ close }) {
     <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: INK }}>
       <Backdrop />
       {/* 머리글 — 고정, 아래 내용만 스크롤 */}
-      <div className="relative mx-auto w-full shrink-0" style={{ maxWidth: u(560), padding: `calc(env(safe-area-inset-top) + ${u(56)}) ${u(23)} ${u(6)}` }}>
+      <div className="relative mx-auto w-full shrink-0" style={{ maxWidth: u(560), padding: `${padTop(56)} ${u(23)} ${u(6)}` }}>
         <div className="relative flex items-center">
           <RoundBtn label="뒤로" onPress={close}><IcBack /></RoundBtn>
           <h1 className="absolute left-1/2 -translate-x-1/2" style={{ fontSize: u(22), color: INK }}>설정</h1>
@@ -239,7 +239,7 @@ export default function SettingsPage({ close }) {
           </div>
           <div aria-hidden style={{ height: u(34), backgroundImage: `url(${groundEdge})`, backgroundRepeat: 'repeat-x', backgroundSize: `auto ${u(34)}`, backgroundPosition: 'center bottom' }} />
           <div className="relative flex flex-col items-center"
-            style={{ backgroundColor: SAND, backgroundImage: `url(${groundTile})`, backgroundRepeat: 'repeat', backgroundSize: `${u(300)} auto`, backgroundPosition: 'center top', paddingTop: u(10), paddingBottom: `calc(env(safe-area-inset-bottom) + ${u(14)})` }}>
+            style={{ backgroundColor: SAND, backgroundImage: `url(${groundTile})`, backgroundRepeat: 'repeat', backgroundSize: `${u(300)} auto`, backgroundPosition: 'center top', paddingTop: u(10), paddingBottom: `${padBot(14)}` }}>
             <div className="hv-body flex items-center" style={{ gap: u(10), fontSize: u(14.5), fontWeight: 500, color: '#5B4338' }}>
               <button type="button" onClick={() => openExternalUrl('mailto:ceo@ghmate.com?subject=%5B%ED%97%A4%EC%9D%B4%EB%B3%B4%EC%B9%B4%5D%20%EB%AC%B8%EC%9D%98')}>고객지원</button>
               <span style={{ color: '#B8976A' }}>|</span>

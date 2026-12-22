@@ -6,10 +6,10 @@ import { useHome, useShop, invalidateQuery } from '../../api'
 import { openWeekGift } from '../../api/home'
 import { feel } from '../../lib/feel'
 import FarmScene from './FarmScene'
-import gem from '../../assets/hv/icons/gem@2x.webp'
+import gem from '../../assets/hv/profile/ic_gem@2x.webp'
 import Backdrop from '../home/Backdrop'
 import { Slab, outlined, INK } from '../home/HomeParts'
-import { u, UNIT_STYLE } from '../home/scale'
+import { u, UNIT_STYLE, padTop, padBot } from '../home/scale'
 import { RoundBtn, IcBack, BROWN } from '../common/TopBar'
 import flameCheck from '../../assets/hv/streak/flame_check@2x.webp'
 import flame from '../../assets/hv/streak/flame@2x.webp'
@@ -209,7 +209,7 @@ export default function StreakSheet({ streak: initial, close }) {
     <div className="relative min-h-full w-full overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: INK }}>
       <Backdrop />
       <div className="relative mx-auto flex min-h-[100dvh] flex-col items-center"
-        style={{ paddingTop: `calc(env(safe-area-inset-top) + ${u(70)})`, paddingBottom: `calc(env(safe-area-inset-bottom) + ${u(40)})` }}>
+        style={{ paddingTop: `${padTop(70)}`, paddingBottom: `${padBot(40)}` }}>
 
         {/* 머리글 */}
         <div className="relative w-full" style={{ maxWidth: u(560), padding: `0 ${u(23)}` }}>

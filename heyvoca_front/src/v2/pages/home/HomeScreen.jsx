@@ -12,7 +12,7 @@ import StreakSheet from '../streak/StreakSheet'
 import Backdrop from './Backdrop'
 import { useNotifPrompt } from './NotifPrompt'
 import { Header, DailyCard, StreakCard, StatsCard, GiftBadge, BigButton, Slab } from './HomeParts'
-import { u, UNIT_STYLE } from './scale'
+import { u, UNIT_STYLE, padTop, padBot } from './scale'
 import { MOCK_HOME } from './mock'
 import logo from '../../assets/hv/home/logo@2x.webp'
 import checklist from '../../assets/hv/home/checklist@2x.webp'
@@ -83,13 +83,13 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
   }, [])
 
   return (
-    <div className="relative min-h-full w-full overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: 'var(--c-5B3A30,#5B3A30)' }}>
+    <div className="relative w-full overflow-hidden font-hv" style={{ height: 'var(--hv-vh, 100dvh)', ...UNIT_STYLE, background: 'var(--hv-page)', color: 'var(--c-5B3A30,#5B3A30)' }}>
       <Backdrop />
       <div
-        className="relative mx-auto flex min-h-[100dvh] flex-col items-center"
+        className="relative mx-auto flex h-full flex-col items-center"
         style={{
-          paddingTop: `calc(env(safe-area-inset-top) + ${u(40)})`,
-          paddingBottom: `calc(env(safe-area-inset-bottom) + ${u(34)})`,
+          paddingTop: `${padTop(40)}`,
+          paddingBottom: `${padBot(34)}`,
         }}
       >
         {/* 헤더: 폭만 화면을 따라 넓어진다 */}
@@ -107,18 +107,19 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
         </div>
 
         {/* 로고 영역 — 남는 세로 공간 */}
-        <div className="relative flex w-full flex-1 items-center justify-center" style={{ minHeight: u(270), width: u(356) }}>
+        {/* 화면이 짧으면 로고만 줄어든다 — 홈은 스크롤 없이 한 화면 */}
+        <div className="relative flex min-h-0 w-full flex-1 items-center justify-center" style={{ width: u(356) }}>
           {h.gift?.ends_at && (
             <div className="absolute" style={{ top: u(10), right: u(8) }}>
               <GiftBadge endsAt={h.gift.ends_at} onPress={openStreak} />
             </div>
           )}
-          <div className="relative" style={{ width: u(222), marginTop: u(14) }}>
+          <div className="relative flex h-full max-h-full items-center justify-center" style={{ width: u(222), maxHeight: u(300), paddingTop: u(14), paddingBottom: u(10) }}>
             <motion.img
               src={logo}
               alt="HeyVoca"
               draggable={false}
-              className="pointer-events-none block select-none"
+              className="pointer-events-none block max-h-full select-none object-contain"
               style={{ width: u(222) }}
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}

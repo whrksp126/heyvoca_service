@@ -3,7 +3,7 @@ import usePress from '../../components/usePress'
 import { useOverlay } from '../../overlay'
 import { saveAvatar } from '../../api'
 import { INK } from '../home/HomeParts'
-import { u, UNIT_STYLE } from '../home/scale'
+import { u, UNIT_STYLE, padBot } from '../home/scale'
 import { RoundBtn, BROWN } from '../common/TopBar'
 import { AVATARS, FRAMES, COSTUMES, lookOf } from './avatars'
 import AvatarFrame, { AvatarLook } from './AvatarFrame'
@@ -92,7 +92,7 @@ export default function AvatarSheet({ avatar, frame, costume, close }) {
           {items.map((it) => <Tile key={it.key} label={it.label} selected={it.selected} onPress={it.onPress}>{it.node}</Tile>)}
         </div>
 
-        <div aria-hidden style={{ height: `calc(env(safe-area-inset-bottom) + ${u(12)})` }} />
+        <div aria-hidden style={{ height: `${padBot(12)}` }} />
       </div>
     </div>
   )

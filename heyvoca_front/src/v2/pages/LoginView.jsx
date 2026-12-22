@@ -4,7 +4,7 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { pushStatusBarOverride } from '../../utils/statusBarManager'
 import Backdrop from './home/Backdrop'
 import { Slab } from './home/HomeParts'
-import { u, UNIT_STYLE } from './home/scale'
+import { u, UNIT_STYLE, padBot } from './home/scale'
 import wordmark from '../assets/hv/entry/wordmark@2x.webp'
 import hero from '../assets/hv/entry/login_hero@2x.webp'
 import googleLogo from '../../assets/images/google_logo.png'
@@ -46,7 +46,7 @@ export default function LoginView({ onGoogle, onApple, showApple, children }) {
 
       <div style={{ flex: 1 }} />
 
-      <motion.div className="relative flex flex-col items-center" style={{ width: u(320), gap: u(12), marginBottom: `calc(env(safe-area-inset-bottom) + ${u(28)})` }}
+      <motion.div className="relative flex flex-col items-center" style={{ width: u(320), gap: u(12), marginBottom: `${padBot(28)}` }}
         initial={still ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, type: 'spring', damping: 20, stiffness: 220 }}>
         <Slab label="Google로 계속하기" face="var(--c-FFFDF8,#FFFDF8)" edge="var(--c-D6C2A4,#D6C2A4)" base="var(--c-E6D5BA,#E6D5BA)" depth={5} radius={18} onPress={onGoogle} style={{ width: '100%', height: u(60) }}>
           <span className="flex h-full items-center justify-center" style={{ gap: u(10) }}>

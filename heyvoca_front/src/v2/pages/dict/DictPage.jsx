@@ -14,7 +14,7 @@ import { MOCK_ON } from '../../api/mock'
 import { speakWord } from '../../lib/tts'
 import Backdrop from '../home/Backdrop'
 import { INK, Slab, outlined } from '../home/HomeParts'
-import { u, UNIT_STYLE } from '../home/scale'
+import { u, UNIT_STYLE, padTop, padBot } from '../home/scale'
 import { RoundBtn, IcBack } from '../common/TopBar'
 import heyHello from '../../assets/hv/dict/hey_hello@2x.webp'
 import heyLook from '../../assets/hv/dict/hey_look@2x.webp'
@@ -285,7 +285,7 @@ function ExamplesSheet({ d, onSpeak, close }) {
             </RoundBtn>
           </span>
         </div>
-        <div className="min-h-0 overflow-y-auto" style={{ padding: `0 ${u(20)} calc(env(safe-area-inset-bottom) + ${u(20)})` }}>
+        <div className="min-h-0 overflow-y-auto" style={{ padding: `0 ${u(20)} ${padBot(20)}` }}>
           {d.examples.map((e, k) => <ExampleRow key={k} e={e} word={d.word} onSpeak={onSpeak} last={k === d.examples.length - 1} />)}
         </div>
       </div>
@@ -489,7 +489,7 @@ export default function DictPage({ close, initialWord = '' }) {
     <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: INK }}>
       <Backdrop />
       {/* 머리글 */}
-      <div className="relative mx-auto w-full shrink-0" style={{ maxWidth: u(560), padding: `calc(env(safe-area-inset-top) + ${u(56)}) ${u(23)} 0` }}>
+      <div className="relative mx-auto w-full shrink-0" style={{ maxWidth: u(560), padding: `${padTop(56)} ${u(23)} 0` }}>
         <div className="relative flex items-center">
           <RoundBtn label="뒤로" onPress={close}><IcBack /></RoundBtn>
           <h1 className="absolute left-1/2 -translate-x-1/2" style={{ fontSize: u(22), color: INK }}>단어 사전</h1>
@@ -505,7 +505,7 @@ export default function DictPage({ close, initialWord = '' }) {
       </div>
 
       {/* 검색창 */}
-      <div className="relative flex shrink-0 justify-center" style={{ padding: `${u(8)} 0 calc(env(safe-area-inset-bottom) + ${u(18)})` }}>
+      <div className="relative flex shrink-0 justify-center" style={{ padding: `${u(8)} 0 ${padBot(18)}` }}>
         <SearchBar value={q} onChange={change} onSubmit={submit} onClear={clear} inputRef={inputRef} onFocusChange={(f) => setTimeout(() => setFocused(f), f ? 0 : 120)} placeholder={ja ? '일본어·한국어로 찾아보세요' : '영어·한국어로 찾아보세요'}
           onCamera={() => ov.openFullSheet(({ close: c }) => <OcrPage close={c} learning={ja ? 'ja' : 'en'} onPick={pick} />, { title: '사진으로 찾기', bare: true })}
           onMic={() => ov.openSheet(({ close: c }) => <SpeechSheet close={c} learning={ja ? 'ja' : 'en'} onPick={pick} />, { title: '말로 찾기', bare: true })} />

@@ -3,7 +3,7 @@ import '../styles/themes.css'
 import { useReducedMotion } from 'framer-motion'
 import { pushStatusBarOverride } from '../../utils/statusBarManager'
 import Backdrop from './home/Backdrop'
-import { u, UNIT_STYLE } from './home/scale'
+import { u, UNIT_STYLE, padBot } from './home/scale'
 import '../styles/tokens.css'
 
 const INK = 'var(--c-5B3A30,#5B3A30)'
@@ -32,7 +32,7 @@ export default function Splash({ message = '', detail = '' }) {
       <div style={{ flex: 1 }} />
 
       {/* 진행 바 — 채워지는 바가 아니라 '진행 중'을 보여 주는 움직이는 바 + 지금 하는 일(짧게 자주 바뀐다) */}
-      <div className="relative flex flex-col items-stretch" style={{ width: u(280), marginBottom: `calc(env(safe-area-inset-bottom) + ${u(64)})` }}>
+      <div className="relative flex flex-col items-stretch" style={{ width: u(280), marginBottom: `${padBot(64)}` }}>
         <div className="flex items-end" style={{ marginBottom: u(8), height: u(18) }}>
           <span key={message.replace(/[\d/()]|남은|개/g, '')} className="hv-body break-keep hv-splash-msg" style={{ fontSize: u(14), fontWeight: 600, color: INK }}>{message}</span>
         </div>

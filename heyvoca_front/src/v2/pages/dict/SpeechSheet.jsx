@@ -3,7 +3,7 @@ import postMessageManager from '../../../utils/postMessageManager'
 import { getNativeEnv } from '../../../utils/nativeBridge'
 import { feel } from '../../lib/feel'
 import { INK, Slab, outlined } from '../home/HomeParts'
-import { u, UNIT_STYLE } from '../home/scale'
+import { u, UNIT_STYLE, padBot } from '../home/scale'
 import { RoundBtn } from '../common/TopBar'
 import icMic from '../../assets/hv/dict/ic_mic@2x.webp'
 
@@ -97,7 +97,7 @@ export default function SpeechSheet({ learning = 'en', onPick, close }) {
   const listening = state === 'listening'
   return (
     <div className="font-hv" style={{ ...UNIT_STYLE, color: INK }}>
-      <div className="mx-auto flex flex-col items-center" style={{ maxWidth: u(560), background: 'var(--c-FFFBF0,#FFFBF0)', border: `${u(2)} solid ${EDGE}`, borderBottom: 'none', borderRadius: `${u(24)} ${u(24)} 0 0`, padding: `0 ${u(20)} calc(env(safe-area-inset-bottom) + ${u(22)})` }}>
+      <div className="mx-auto flex flex-col items-center" style={{ maxWidth: u(560), background: 'var(--c-FFFBF0,#FFFBF0)', border: `${u(2)} solid ${EDGE}`, borderBottom: 'none', borderRadius: `${u(24)} ${u(24)} 0 0`, padding: `0 ${u(20)} ${padBot(22)}` }}>
         <div className="mx-auto shrink-0 rounded-full" style={{ marginTop: u(8), width: u(44), height: u(5), background: 'var(--c-E2D4BE,#E2D4BE)' }} />
         <div className="relative flex w-full shrink-0 items-center justify-center" style={{ height: u(46) }}>
           <h2 style={{ fontSize: u(19) }}>말로 찾기</h2>

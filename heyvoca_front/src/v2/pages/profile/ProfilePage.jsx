@@ -6,7 +6,7 @@ import { saveNickname } from '../../api/profile'
 import { SheetFrame } from '../common/Sheet'
 import Backdrop from '../home/Backdrop'
 import { INK, Slab, outlined } from '../home/HomeParts'
-import { u, UNIT_STYLE } from '../home/scale'
+import { u, UNIT_STYLE, padTop, padBot } from '../home/scale'
 import { RoundBtn, IcBack } from '../common/TopBar'
 import AvatarSheet, { AvatarFrame } from './AvatarSheet'
 import AchievementSheet from './AchievementSheet'
@@ -181,7 +181,7 @@ export default function ProfilePage({ close }) {
     <div className="relative min-h-full w-full overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: INK }}>
       <Backdrop />
       <div className="relative mx-auto flex min-h-[100dvh] flex-col items-center"
-        style={{ paddingTop: `calc(env(safe-area-inset-top) + ${u(56)})`, paddingBottom: `calc(env(safe-area-inset-bottom) + ${u(28)})` }}>
+        style={{ paddingTop: `${padTop(56)}`, paddingBottom: `${padBot(28)}` }}>
 
         {/* 머리글 */}
         <div className="relative w-full" style={{ maxWidth: u(560), padding: `0 ${u(23)}` }}>
