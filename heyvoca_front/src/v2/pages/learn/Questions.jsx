@@ -111,18 +111,6 @@ function ListenBadge() {
   )
 }
 
-/** 작은 스피커 — 고르는 판 안에서도 누르면 듣기만 한다 */
-function MiniSpeaker({ onPress, size = 30 }) {
-  const stop = (e) => e.stopPropagation()
-  return (
-    <span role="button" aria-label="듣기" className="flex shrink-0 items-center justify-center rounded-full"
-      onPointerDown={stop} onClick={stop} onPointerUp={(e) => { stop(e); onPress() }}
-      style={{ width: u(size), height: u(size), background: 'var(--c-FFFFFF,#FFFFFF)', border: `${u(1.5)} solid var(--c-E6D5BC,#E6D5BC)`, boxShadow: `0 ${u(2)} 0 var(--c-EADFCD,#EADFCD)`, cursor: 'pointer' }}>
-      <Img src={icSpeaker} w={size * 0.6} />
-    </span>
-  )
-}
-
 /** 신규 단어 확인 띠 — 'NEW · 이 단어 아시나요?' */
 function NewBadge() {
   return (
@@ -251,7 +239,8 @@ export const McQuestion = forwardRef(function McQuestion({ q, graded, result, on
 
 /* ---------------- 카드 맞추기 ---------------- */
 
-function MatchCard({ tone, num, text, isWord, onPress, disabled, shake, sound, onSound, wk }) {
+function MatchCard({ tone, num, text, isWord, onPress, disabled, shake, sound, wk }) {
+  const [seen, setSeen] = useState(false) // 듣기 — '눌러서 보기'를 눌러 글자를 본 뒤엔 스피커 표시도 거둔다
   const stampKind = ['good', 'bad', 'pick', 'miss', 'show'].includes(tone) ? tone : null
   return (
     <Shake n={shake} data-match-w={wk}>
@@ -261,11 +250,18 @@ function MatchCard({ tone, num, text, isWord, onPress, disabled, shake, sound, o
           {(() => {
             const label = <span className={isWord ? 'font-hv break-words' : 'hv-body break-keep'} style={{ fontSize: u(isWord ? (text.length > 11 ? 15 : 17) : 14.5), lineHeight: 1.3, color: tone === 'idle' ? INK : TONE[tone][2] }}>{text}</span>
             if (!sound) return label
-            // 듣기 — 왼쪽 스피커(듣기만) + 가린 단어(누르면 보임). 판의 나머지를 누르면 고른다.
+            // 듣기 — 가린 단어(딱 '눌러서 보기' 자리만 누르면 보임) + 오른쪽 스피커 표시.
+            // 스피커는 '이 카드는 소리'라는 표시일 뿐 버튼이 아니다 — 카드를 누르면 고르면서 읽어 준다.
             return (
-              <span className="flex w-full items-center" style={{ gap: u(6), paddingLeft: u(10) }}>
-                <MiniSpeaker onPress={onSound} />
-                <span className="min-w-0 flex-1 text-center"><Veil open={false} className="w-full" style={{ display: 'block' }} pad={10}>{label}</Veil></span>
+              <span className="flex w-full items-center" style={{ gap: u(4), paddingLeft: u(8), paddingRight: seen ? u(8) : u(4) }}>
+                <span className="min-w-0 flex-1 text-center"><Veil open={false} onOpen={() => setSeen(true)} className="max-w-full" style={{ minWidth: u(72) }} pad={2}>{label}</Veil></span>
+                <AnimatePresence initial={false}>
+                  {!seen && (
+                    <motion.span key="spk" aria-hidden className="pointer-events-none flex shrink-0 items-center" initial={{ opacity: 1, width: 'auto' }} exit={{ opacity: 0, width: 0, transition: { duration: 0.22 } }}>
+                      <Img src={icSpeaker} w={22} />
+                    </motion.span>
+                  )}
+                </AnimatePresence>
               </span>
             )
           })()}
@@ -345,7 +341,7 @@ export const MatchQuestion = forwardRef(function MatchQuestion({ q, graded, onDo
   const tryPair = (w, m) => {
     setSel(null, null)
     if (pairOfPos(m) === w) {
-      feel.match()
+      feel.correct() // 사지선다 정답과 같은 소리(한 짝 = 한 문제)
       onPairOk?.(q.pairs[w], w)
       onPair?.(true)
       settle({ ...resRef.current, [w]: 'good' })
@@ -395,7 +391,7 @@ export const MatchQuestion = forwardRef(function MatchQuestion({ q, graded, onDo
         const mk = pairOfPos(m)
         const cells = [
           <MatchCard key={`w${k}`} wk={k} disabled={graded} tone={toneW(k)} num={k + 1} text={p.word} isWord onPress={() => tapW(k)}
-            sound={listen && !res[k]} onSound={() => onSpeak(q.pairs[k])} shake={last?.w === k ? last.n : 0} />,
+            sound={listen && !res[k]} shake={last?.w === k ? last.n : 0} />,
           <MatchCard key={`m${m}`} disabled={graded} tone={toneM(m)} num={res[mk] ? mk + 1 : null} text={q.pairs[mk].meaning.split(', ').slice(0, 2).join(', ')} onPress={() => tapM(m)}
             shake={last?.m === m ? last.n : 0} />,
         ]

@@ -18,7 +18,7 @@
     html.boot #hv-boot { display: flex; }
     #hv-boot .sp { flex: 1; }
     #hv-boot .wm { width: calc(var(--u) * 230); }
-    #hv-boot .bn { height: calc(var(--u) * 180); margin-top: calc(var(--u) * 26); }
+    #hv-boot .bn { height: calc(var(--u) * 180); }
     #hv-boot .bar { width: calc(var(--u) * 280); margin-bottom: calc(env(safe-area-inset-bottom) + var(--u) * 64); display: flex; flex-direction: column; }
     #hv-boot .row { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: calc(var(--u) * 8); font-weight: 600; }
     #hv-boot .msg { font-size: calc(var(--u) * 14); }
@@ -36,7 +36,6 @@
 <body>
   <div id="hv-boot" aria-hidden="true">
     <div class="sp"></div>
-    <img class="wm" src="/hv/wordmark.webp" alt="" />
     <div class="bn hv-walk"></div>
     <div class="sp"></div>
     <div class="bar"><div class="row"><span class="msg">로그인 상태를 확인하는 중</span><span class="pct">6%</span></div><div class="tr"><div class="fl"></div></div><div class="gap"></div></div>

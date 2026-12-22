@@ -6,7 +6,7 @@ import { useUser } from '../context/UserContext';
 import { useVocabulary } from '../context/VocabularyContext';
 import Splash from '../v2/pages/Splash';
 import postMessageManager from '../utils/postMessageManager';
-import { prefetchV2 } from '../v2/api/prefetch';
+import { prefetchV2, prefetchV2Assets } from '../v2/api/prefetch';
 import '../index.css';
 
 const GRACE_DELAY = 420; // 바가 100% 찬 뒤 네비게이트 전 대기(ms)
@@ -76,6 +76,18 @@ const Index = () => {
     prefetchV2(plat).finally(() => { if (alive) setV2Ready(true); });
     return () => { alive = false; };
   }, [isV2, isLoginChecked, isLogin]);
+
+  // 화면 코드·그림·글꼴은 로그인 확인과 동시에 받기 시작한다(데이터만 로그인 뒤에)
+  useEffect(() => { if (isV2) prefetchV2Assets(); }, [isV2]);
+
+  // 로그인 확인이 길어질 때 — 바가 멈춰 보이지 않게 조금씩 차오르고, 문구도 바꿔 기다리는 이유를 알려 준다
+  const [checkMs, setCheckMs] = useState(0);
+  useEffect(() => {
+    if (isLoginChecked) return;
+    const t0 = Date.now();
+    const id = setInterval(() => setCheckMs(Date.now() - t0), 250);
+    return () => clearInterval(id);
+  }, [isLoginChecked]);
 
   // --- 로딩 steps 정의 (로그인 상태일 때만 의미 있음) ---
   const steps = [
@@ -169,9 +181,10 @@ const Index = () => {
   let step;
 
   if (!isLoginChecked) {
-    // 로그인 상태 확인 중
-    progress = 0.06;
-    message = '로그인 상태를 확인하는 중';
+    // 로그인 상태 확인 중 — 서버 응답을 기다리는 동안 1단계 몫(1/total) 안에서 천천히 차오른다
+    const cap = 1 / total - 0.02;
+    progress = 0.03 + (cap - 0.03) * (1 - Math.exp(-checkMs / 2500));
+    message = checkMs < 1800 ? '로그인 상태를 확인하는 중' : checkMs < 5000 ? '내 계정을 안전하게 확인하는 중' : '서버와 연결하는 중이에요. 조금만 기다려 주세요';
     step = 1;
   } else if (!isLogin) {
     // 비로그인 → /login 이동 중이므로 바를 약간만 채워 둠

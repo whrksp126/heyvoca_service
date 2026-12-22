@@ -11,7 +11,7 @@ const SUB = 'var(--c-9C8574,#9C8574)'
 
 /**
  * 웹 데이터 로딩 스플래시 — 앱 시작 스플래시(회사 로고 그리기)가 끝난 뒤 이어서 나온다.
- * 그림 연출 없이 로고 · 진행 바 · 지금 단계만 보여 준다.
+ * 걷는 토끼 · 진행 바 · 지금 단계만 보여 준다(로고는 2026-12-22 뺐다).
  *   progress 0~1, message: 지금 하는 일, step/total: 몇 번째 단계인지(없으면 숨김)
  */
 export default function Splash({ progress = 0, message = '', step, total }) {
@@ -28,8 +28,7 @@ export default function Splash({ progress = 0, message = '', step, total }) {
       <div style={{ flex: 1 }} />
 
       {/* index.html 의 첫 화면(#hv-boot)과 같은 자리·크기 — 번들이 뜨기 전부터 같은 그림이 이어진다 */}
-      <img src="/hv/wordmark.webp" alt="HeyVoca" draggable={false} className="pointer-events-none relative select-none" style={{ width: u(230) }} />
-      <div aria-hidden className={`pointer-events-none relative hv-walk ${still ? 'hv-still' : ''}`} style={{ height: u(180), marginTop: u(26) }} />
+      <div aria-hidden className={`pointer-events-none relative hv-walk ${still ? 'hv-still' : ''}`} style={{ height: u(180) }} />
 
       <div style={{ flex: 1 }} />
 

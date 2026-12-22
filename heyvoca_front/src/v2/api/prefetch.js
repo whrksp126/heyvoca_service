@@ -31,6 +31,13 @@ function preloadFonts() {
   try { return document.fonts?.load ? Promise.allSettled([document.fonts.load('16px Jua'), document.fonts.load('700 16px Pretendard')]) : Promise.resolve() } catch { return Promise.resolve() }
 }
 
+/** 로그인과 상관없는 것(화면 코드·그림·글꼴) — 로그인 확인을 기다리지 않고 웹 로딩이 시작되자마자 받는다 */
+let assetsJob = null
+export function prefetchV2Assets() {
+  if (!assetsJob) assetsJob = Promise.allSettled([import('../V2App').then(preloadFonts).catch(() => {}), preloadImages()])
+  return assetsJob
+}
+
 /** 모두 끝나거나 상한(6초)이 지나면 풀린다. 실패는 무시(화면이 열릴 때 다시 불러온다). */
 export function prefetchV2(platform = 'android') {
   const jobs = [
@@ -44,8 +51,7 @@ export function prefetchV2(platform = 'android') {
     prefetchQuery(['v2', 'books'], () => v2Fetch('/books')),
     prefetchQuery(['v2', 'shop-gems', platform], () => v2Fetch('/shop/gems', 'GET', { platform })),
     // 화면 코드(지연 로딩 조각)도 미리
-    import('../V2App').then(preloadFonts).catch(() => {}), // 글꼴은 v2 CSS(@font-face)가 붙은 뒤에
-    preloadImages(),
+    prefetchV2Assets(), // 이미 시작했으면 그 작업을 그대로 기다린다
   ]
   return Promise.race([Promise.allSettled(jobs), new Promise((r) => setTimeout(r, LIMIT_MS))])
 }
