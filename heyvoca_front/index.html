@@ -29,7 +29,7 @@
     @keyframes hv-ind { 0% { left: -40%; } 100% { left: 102%; } }
     #hv-boot .pat { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
     #hv-boot > :not(.pat) { position: relative; }
-    #hv-boot .gap { height: calc(var(--u) * 42); }
+    #hv-boot .gap { height: calc(var(--u) * 42); padding-top: calc(var(--u) * 8); font-size: calc(var(--u) * 11.5); color: #9C8574; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: Pretendard, system-ui, sans-serif; }
     /* 걷기 — 6프레임 스프라이트(가로 띠)를 한 칸씩 넘긴다(게임 걷기 동작) */
     .hv-walk { aspect-ratio: 278 / 440; background: url(/hv/loading_walk.webp) 0 0 / 600% 100% no-repeat; animation: hv-walk .66s steps(6) infinite; }
     @keyframes hv-walk { from { background-position-x: 0%; } to { background-position-x: 120%; } }
@@ -42,7 +42,7 @@
     <div class="sp"></div>
     <div class="bn hv-walk"></div>
     <div class="sp"></div>
-    <div class="bar"><div class="row"><span class="msg" id="hv-boot-msg">헤이보카를 깨우는 중</span></div><div class="tr"><div class="fl"></div></div><div class="gap"></div></div>
+    <div class="bar"><div class="row"><span class="msg" id="hv-boot-msg">앱 코드 받는 중</span></div><div class="tr"><div class="fl"></div></div><div class="gap"><span id="hv-boot-det"></span></div></div>
   </div>
   <script>
     // 바탕 무늬 — src/v2/pages/home/Backdrop.jsx 의 buildItems 와 같은 계산(같은 시드)이라 React 화면으로 넘어가도 무늬가 그대로다
@@ -69,10 +69,17 @@
           }
         }
         boot.insertAdjacentHTML('afterbegin', '<svg class="pat" aria-hidden="true" viewBox="0 0 ' + w + ' ' + h + '">' + out.join('') + '</svg>');
-        // 앱 코드를 받는 동안 — 무엇을 하는지 짧게 돌아가며 보여 준다(멈춘 것처럼 보이지 않게)
-        var M = ['헤이보카를 깨우는 중', '화면 조각을 모으는 중', '글꼴을 챙기는 중', '버튼을 반짝반짝 닦는 중', '단어 상자를 여는 중', '그림을 펼치는 중', '토끼가 신발 끈을 묶는 중', '소리를 조율하는 중'];
-        var i = 0, el = document.getElementById('hv-boot-msg');
-        window.__hvBootMsg = setInterval(function () { i = (i + 1) % M.length; if (el) el.textContent = M[i]; }, 1100);
+        // 앱 코드를 받는 동안 — 꾸민 문구 없이 실제로 받는 파일 이름과 개수를 보여 준다
+        var el = document.getElementById('hv-boot-msg'), det = document.getElementById('hv-boot-det'), n = 0;
+        if (el) el.textContent = '앱 코드 받는 중';
+        if (window.PerformanceObserver && det) {
+          var obs = new PerformanceObserver(function (list) {
+            var es = list.getEntries(); n += es.length;
+            var nm = ''; try { nm = decodeURIComponent(new URL(es[es.length - 1].name).pathname.split('/').pop() || ''); } catch (e2) {}
+            det.textContent = '받은 파일 ' + n + '개' + (nm ? ' · ' + nm : '');
+          });
+          try { obs.observe({ type: 'resource', buffered: true }); window.__hvBootObs = obs; } catch (e3) {}
+        }
       } catch (e) {}
     })();
   </script>

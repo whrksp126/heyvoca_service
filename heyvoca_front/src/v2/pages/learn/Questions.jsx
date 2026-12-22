@@ -258,7 +258,7 @@ function MatchCard({ tone, num, text, isWord, onPress, disabled, shake, sound, b
             // 스피커는 '이 카드는 소리'라는 표시일 뿐 버튼이 아니다 — 카드를 누르면 고르면서 읽어 준다.
             return (
               <span className="flex w-full items-center" style={{ gap: u(4), paddingLeft: u(8), paddingRight: seen ? u(8) : u(4) }}>
-                <span className="min-w-0 flex-1 text-center"><Veil open={false} onOpen={() => setSeen(true)} className="max-w-full" style={{ minWidth: u(72) }}>{label}</Veil></span>
+                <span className={`min-w-0 flex-1 ${seen ? 'text-center' : 'text-left'}`}><Veil open={false} labelLeft onOpen={() => setSeen(true)} className="max-w-full" style={{ minWidth: u(72) }}>{label}</Veil></span>
                 <AnimatePresence initial={false}>
                   {!seen && (
                     <motion.span key="spk" aria-hidden className="pointer-events-none flex shrink-0 items-center" initial={{ opacity: 1, width: 'auto' }} exit={{ opacity: 0, width: 0, transition: { duration: 0.22 } }}>
@@ -850,16 +850,39 @@ const PAD_BOTTOM = 30 // 휴대폰 기본 키보드처럼 아래에 여유를 �
 // 키 손맛 — 누를 때마다 진동. 글자를 넣는 키는 놓이는 소리(place)가 따로 나고, 기능 키(fn)는 '톡' 소리를 낸다
 const keyFeel = (fn) => { vibe.key(); if (fn) sfx.tap() }
 
-function Key({ label, onPress, wide, children, h = 42, tone, fs = 19, grow, fn }) {
+// 지우기처럼 꾹 누르면 이어서 반복하는 키 — 0.45초 뒤부터 반복, 점점 빨라진다(휴대폰 기본 키보드처럼)
+function useRepeat(onPress) {
+  const t = useRef(null)
+  const stop = () => { clearTimeout(t.current); t.current = null }
+  const start = () => {
+    stop()
+    let n = 0
+    const tick = () => { n += 1; vibe.key(); onPress(); t.current = setTimeout(tick, n < 6 ? 95 : n < 16 ? 60 : 35) }
+    t.current = setTimeout(tick, 450)
+  }
+  useEffect(() => stop, [])
+  return { start, stop }
+}
+
+function Key({ label, onPress, wide, children, h = 42, tone, fs = 19, grow, fn, repeat, pop }) {
   const [down, setDown] = useState(false)
+  const rp = useRepeat(onPress)
   const bg = tone === 'dark' ? 'var(--c-E8D9C2,#E8D9C2)' : tone === 'on' ? 'var(--c-FFE1CC,#FFE1CC)' : CARD
+  const up = () => { setDown(false); rp.stop() }
   return (
     <button type="button" aria-label={label}
-      onPointerDown={(e) => { e.preventDefault(); setDown(true); keyFeel(fn); onPress() }}
-      onPointerUp={() => setDown(false)} onPointerLeave={() => setDown(false)} onPointerCancel={() => setDown(false)}
+      onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); setDown(true); keyFeel(fn); onPress(); if (repeat) rp.start() }}
+      onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onContextMenu={(e) => e.preventDefault()}
       className="relative flex min-w-0 select-none touch-manipulation items-center justify-center font-hv"
-      style={{ flex: grow ?? (wide ? 1.55 : 1), height: u(h), borderRadius: u(9), background: down ? 'var(--c-F3E6D2,#F3E6D2)' : bg, border: `${u(1.5)} solid var(--c-DCCBB2,#DCCBB2)`, boxShadow: down ? 'none' : `0 ${u(3)} 0 var(--c-DCCBB2,#DCCBB2)`, transform: down ? `translateY(${u(2)})` : 'none', fontSize: u(fs), color: INK }}>
+      style={{ flex: grow ?? (wide ? 1.55 : 1), height: u(h), borderRadius: u(9), background: down ? 'var(--c-F3E6D2,#F3E6D2)' : bg, border: `${u(1.5)} solid var(--c-DCCBB2,#DCCBB2)`, boxShadow: down ? 'none' : `0 ${u(3)} 0 var(--c-DCCBB2,#DCCBB2)`, transform: down ? `translateY(${u(2)})` : 'none', fontSize: u(fs), color: INK, WebkitTouchCallout: 'none' }}>
       {children ?? label}
+      {/* 글자 키 — 누르는 동안 손가락 위로 글자 풍선(휴대폰 기본 키보드처럼) */}
+      {pop && down && (
+        <span aria-hidden className="pointer-events-none absolute left-1/2 z-[5] flex items-center justify-center font-hv"
+          style={{ bottom: '100%', transform: 'translateX(-50%)', marginBottom: u(4), minWidth: u(40), height: u(48), padding: `0 ${u(6)}`, borderRadius: u(10), background: CARD, border: `${u(1.5)} solid var(--c-DCCBB2,#DCCBB2)`, boxShadow: `0 ${u(4)} ${u(8)} rgba(80,50,20,.18)`, fontSize: u(26), color: INK }}>
+          {label}
+        </span>
+      )}
     </button>
   )
 }
@@ -907,7 +930,7 @@ export function Keypad({ onType, onBack }) {
     <div className="w-full" style={{ background: 'var(--c-F4E9D8,#F4E9D8)', borderTop: `${u(1.5)} solid ${LINE}`, padding: `${u(8)} ${u(5)} calc(env(safe-area-inset-bottom) + ${u(PAD_BOTTOM)})` }}>
       <div className="mx-auto flex flex-col" style={{ maxWidth: u(430), gap: u(8) }}>
         <div className="flex" style={{ gap: u(4) }}>
-          {NUMS.split('').map((ch) => <Key key={ch} label={ch} h={36} fs={17} tone="dark" onPress={() => onType(ch)} />)}
+          {NUMS.split('').map((ch) => <Key key={ch} label={ch} h={36} fs={17} tone="dark" pop onPress={() => onType(ch)} />)}
         </div>
         {rows.map((row, r) => (
           <div key={row} className="flex" style={{ gap: u(4), padding: r === 1 && !sym ? `0 ${u(15)}` : 0 }}>
@@ -916,9 +939,9 @@ export function Keypad({ onType, onBack }) {
               : <Key label="대문자" wide tone={shift ? 'on' : 'dark'} fn onPress={pressShift}><IcShift on={shift > 0} lock={shift === 2} /></Key>)}
             {row.split('').map((ch) => {
               const shown = !sym && shift > 0 ? ch.toUpperCase() : ch
-              return <Key key={ch} label={shown} onPress={() => typeCh(ch)} />
+              return <Key key={ch} label={shown} pop onPress={() => typeCh(ch)} />
             })}
-            {r === 2 && <Key label="지우기" wide tone="dark" onPress={onBack}><IcBack /></Key>}
+            {r === 2 && <Key label="지우기" wide tone="dark" repeat onPress={onBack}><IcBack /></Key>}
           </div>
         ))}
         <div className="flex" style={{ gap: u(4) }}>
@@ -1019,7 +1042,7 @@ export function KanaKeypad({ onType, onReplace, onBack, getLast }) {
     return () => window.removeEventListener('keydown', h)
   }, [onType, onBack])
 
-  const side = (label, onPress, children) => <Key label={label} onPress={onPress} h={46} tone="dark">{children}</Key>
+  const side = (label, onPress, children, repeat) => <Key label={label} onPress={onPress} h={46} tone="dark" repeat={repeat}>{children}</Key>
   return (
     <div className="w-full" style={{ background: 'var(--c-F4E9D8,#F4E9D8)', borderTop: `${u(1.5)} solid ${LINE}`, padding: `${u(8)} ${u(8)} calc(env(safe-area-inset-bottom) + ${u(PAD_BOTTOM)})` }}>
       <div className="mx-auto flex flex-col" style={{ maxWidth: u(380), gap: u(7) }}>
@@ -1032,7 +1055,7 @@ export function KanaKeypad({ onType, onReplace, onBack, getLast }) {
               ? <KanaKey key={k} row={k} onTap={() => press(k)} onFlick={flick} />
               : <span key={`e${c}`} className="flex-1" />))}
             <div className="flex" style={{ flex: 1 }}>
-              {r === 0 && side('지우기', back, <IcBack />)}
+              {r === 0 && side('지우기', back, <IcBack />, true)}
               {r === 1 && side('탁점·반탁점·작은 글자', mark, <span style={{ fontSize: u(15) }}>゛゜小</span>)}
               {r === 2 && side('장음', () => flick('ー'), 'ー')}
               {r === 3 && side('띄어쓰기', () => flick(' '), <span className="hv-body" style={{ fontSize: u(12), color: 'var(--c-A08672,#A08672)' }}>空白</span>)}

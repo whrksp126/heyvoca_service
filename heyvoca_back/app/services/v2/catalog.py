@@ -194,6 +194,7 @@ def delete_book(user_id, book_id):
     status, body = _call(delete_user_voca_book, 'DELETE', '/user-voca-book/delete', json_body={'id': str(book.id)})
     if status >= 300:
         raise CatalogError('delete_failed', body.get('message') or '단어장을 지우지 못했어요.', status)
+    _fresh_pool(user_id)
     return my_books(user_id)
 
 
@@ -310,6 +311,7 @@ def dict_add(user_id, w, book_id=None):
                          json_body={'vocaList': [item]}, vocaBookId=str(book.id))
     if status >= 300:
         raise CatalogError('add_failed', body.get('message') or '단어장에 넣지 못했어요.', status)
+    _fresh_pool(user_id)
     return {'ok': True, 'book': {'id': str(book.id), 'title': book.name}, 'mine': _mine(user_id, obj.get('vocaId'))}
 
 
@@ -474,14 +476,24 @@ def shop_book(user_id, book_id):
     }
 
 
+def _fresh_pool(user_id):
+    # 추천 풀은 30초 캐시된다 — 단어장을 사거나 만든 직후 바로 새 단어 학습에 들어가면
+    # 옛 풀(새 단어 0개)을 읽어 '배울 단어가 없어요'가 떴다. 산 즉시 비운다.
+    from app.services.recommend.pool import invalidate_pool_cache
+    invalidate_pool_cache(user_id)
+
+
 def buy(user_id, body):
     kind = body.get('kind')
     if kind == 'book':
-        return _buy_book(user_id, body.get('id'))
+        out = _buy_book(user_id, body.get('id'))
+        _fresh_pool(user_id)
+        return out
     if kind == 'item':
         return _buy_item(user_id, body.get('id'), body.get('qty', 1))
     if kind == 'empty_book':
         made = create_book(user_id, body.get('title') or '나만의 단어장')
+        _fresh_pool(user_id)
         return {'gems': _gems(user_id), 'book_id': made['id']}
     raise CatalogError('invalid_kind', '살 수 없는 상품이에요.')
 

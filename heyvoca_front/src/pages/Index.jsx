@@ -6,7 +6,7 @@ import { useUser } from '../context/UserContext';
 import { useVocabulary } from '../context/VocabularyContext';
 import Splash from '../v2/pages/Splash';
 import postMessageManager from '../utils/postMessageManager';
-import { prefetchV2, prefetchV2Assets } from '../v2/api/prefetch';
+import { loadStatus, prefetchV2, prefetchV2Assets } from '../v2/api/prefetch';
 import '../index.css';
 
 const GRACE_DELAY = 420; // 바가 100% 찬 뒤 네비게이트 전 대기(ms)
@@ -80,23 +80,39 @@ const Index = () => {
   // 화면 코드·그림·글꼴은 로그인 확인과 동시에 받기 시작한다(데이터만 로그인 뒤에)
   useEffect(() => { if (isV2) prefetchV2Assets(); }, [isV2]);
 
-  // 문구 돌리기 — 1.1초마다 다음 문구(단계가 바뀌면 그 단계의 첫 문구부터)
-  const [tick, setTick] = useState(0);
+  // 진행 상태 다시 읽기 — 0.25초마다(문구는 꾸미지 않고 지금 실제로 하는 일을 그대로 보여 준다)
+  const [, setTick] = useState(0);
   useEffect(() => {
-    try { clearInterval(window.__hvBootMsg); } catch { /* noop */ }
-    const id = setInterval(() => setTick((t) => t + 1), 1100);
+    try { clearInterval(window.__hvBootMsg); window.__hvBootObs?.disconnect(); } catch { /* noop */ }
+    const id = setInterval(() => setTick((t) => t + 1), 250);
     return () => clearInterval(id);
   }, []);
 
-  // --- 로딩 단계 — 단계마다 짧은 문구 몇 개를 돌려 가며 보여 준다(무엇을 하는지 보이게, 멈춘 것처럼 보이지 않게) ---
+  // 실제로 받은 파일 — 브라우저가 기록하는 내려받기 목록(PerformanceObserver)에서 마지막 파일 이름과 개수
+  const [res, setRes] = useState({ n: 0, last: '' });
+  useEffect(() => {
+    if (typeof PerformanceObserver === 'undefined') return undefined;
+    let n = 0;
+    const name = (u) => { try { return decodeURIComponent(new URL(u).pathname.split('/').pop() || '').replace(/\?.*$/, ''); } catch { return ''; } };
+    const obs = new PerformanceObserver((list) => {
+      const es = list.getEntries();
+      n += es.length;
+      const last = name(es[es.length - 1]?.name || '');
+      setRes({ n, last });
+    });
+    try { obs.observe({ type: 'resource', buffered: true }); } catch { return undefined; }
+    return () => obs.disconnect();
+  }, []);
+
+  // --- 로딩 단계 — 실제로 기다리는 데이터 이름 ---
   const steps = [
-    { done: !isUserProfileLoading && !!userProfile && !!userProfile.id, msgs: ['내 정보를 불러오는 중', '프로필을 꺼내는 중', '보석 주머니를 세는 중'] },
-    { done: !isVocaBooksLoading, msgs: ['단어장을 펼치는 중', '책갈피를 찾는 중'] },
-    { done: !isUserDictionaryLoading, msgs: ['내 사전을 정리하는 중', '외운 단어를 세는 중'] },
-    { done: !isRecentStudyLoading, msgs: ['최근 학습 기록을 살피는 중', '어제 공부한 단어를 떠올리는 중'] },
-    { done: !isBookStoreLoading, msgs: ['상점 문을 여는 중', '새 단어장을 진열하는 중'] },
-    { done: !isAchievementCriteriaLoading, msgs: ['업적 배지를 닦는 중', '연속 기록을 확인하는 중'] },
-    { done: v2Ready, msgs: ['화면을 준비하는 중', '그림과 글꼴을 챙기는 중', '토끼가 신발 끈을 묶는 중', '버튼을 반짝반짝 닦는 중', '소리를 조율하는 중', '거의 다 됐어요'] },
+    { done: !isUserProfileLoading && !!userProfile && !!userProfile.id, msg: '내 정보 받는 중' },
+    { done: !isVocaBooksLoading, msg: '단어장 목록 받는 중' },
+    { done: !isUserDictionaryLoading, msg: '내 단어 기록 받는 중' },
+    { done: !isRecentStudyLoading, msg: '최근 학습 기록 받는 중' },
+    { done: !isBookStoreLoading, msg: '서점 단어장 목록 받는 중' },
+    { done: !isAchievementCriteriaLoading, msg: '업적 기준 받는 중' },
+    { done: v2Ready, msg: '' },
   ];
 
   const doneCount = steps.filter(s => s.done).length;
@@ -151,17 +167,26 @@ const Index = () => {
     }
   }, [isLogin, isLoginChecked, isUserProfileLoading, userProfile, brokenSessionTriggered, performLogout, navigate]);
 
-  // --- 지금 문구 ---
-  const LOGIN_MSGS = ['로그인 상태를 확인하는 중', '내 계정을 안전하게 확인하는 중', '서버와 인사하는 중'];
+  // --- 지금 문구 — 실제 단계 이름 + 아래 줄에 지금 받는 것 ---
   const pendingIdx = steps.findIndex(s => !s.done);
-  const phase = !isLoginChecked || !isLogin ? -1 : dataReady ? 99 : pendingIdx;
-  const [phaseAt, setPhaseAt] = useState({ phase, tick: 0 });
-  if (phaseAt.phase !== phase) setPhaseAt({ phase, tick });
-  const pool = phase === -1 ? LOGIN_MSGS : phase === 99 ? ['준비 완료'] : steps[phase]?.msgs || ['준비하는 중'];
-  const message = pool[(tick - phaseAt.tick) % pool.length];
+  const st = loadStatus();
+  const assetLine = () => {
+    if (st.code === 'run') return '앱 화면 코드 받는 중';
+    if (st.img.total && st.img.done < st.img.total) return `화면 그림 받는 중 ${st.img.done}/${st.img.total}`;
+    if (st.font === 'run') return '글꼴 받는 중';
+    return '';
+  };
+  let message;
+  if (!isLoginChecked) message = '로그인 상태 확인 중';
+  else if (!isLogin) message = '로그인 화면으로 가는 중';
+  else if (dataReady) message = '준비 완료';
+  else if (pendingIdx < steps.length - 1) message = steps[pendingIdx].msg;
+  else message = st.labels.length ? `${st.labels[0]} 받는 중${st.labels.length > 1 ? ` (남은 ${st.labels.length}개)` : ''}` : assetLine() || '화면 준비 중';
+  const side = message.startsWith('앱 화면') || message.startsWith('화면 그림') || message.startsWith('글꼴') ? '' : assetLine();
+  const detail = [side, res.n ? `받은 파일 ${res.n}개${res.last ? ` · ${res.last}` : ''}` : ''].filter(Boolean).join('  ·  ');
 
   // 웹 로딩 스플래시 — 로고 · 진행 바 · 지금 단계(그림 연출 없음)
-  return <Splash message={message} />;
+  return <Splash message={message} detail={detail} />;
 };
 
 export default Index;
