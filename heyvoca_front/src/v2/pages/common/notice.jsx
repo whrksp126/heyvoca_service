@@ -25,6 +25,14 @@ function Notice({ title, body, ok = '확인', cancel, dismissible = true, onDone
   const [result, setResult] = useState(undefined)
   const done = (v) => { if (!open) return; setResult(v); setOpen(false) }
   useEffect(() => { feel.modalOpen() }, [])
+  // 하드웨어 뒤로가기 — 열린 알림 시트를 먼저 닫는다(뒤 화면이 같이 뒤로 가지 않게). onBackPressed 가 맨 위 것을 부른다.
+  useEffect(() => {
+    if (!open) return undefined
+    const stack = (window.__hvNotices = window.__hvNotices || [])
+    const back = () => { if (dismissible) done(false) }
+    stack.push(back)
+    return () => { const i = stack.indexOf(back); if (i >= 0) stack.splice(i, 1) }
+  })
   const footer = (
     <div className="flex justify-center" style={{ gap: u(10) }}>
       {cancel && <Btn label={cancel} tone="sub" onPress={() => done(false)} />}

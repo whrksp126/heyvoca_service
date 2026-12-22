@@ -36,6 +36,7 @@ function BackBridge() {
   useEffect(() => {
     const prev = window.onBackPressed
     const handler = (opts = {}) => {
+      if (window.__hvNotices?.length) { if (opts?.direction !== 'horizontal') window.__hvNotices[window.__hvNotices.length - 1](); return }
       const { ov: o, loc: l, navigate: nav } = st.current
       const horizontal = opts?.direction === 'horizontal'
       const depth = o.depth()

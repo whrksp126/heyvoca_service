@@ -27,6 +27,7 @@ export const useAppOAuthError = (onError) => {
 
   useEffect(() => {
     postMessageManager.setupAppOAuthError(({ code }) => {
+      window.__hvOAuthErrAt = Date.now(); // 로그인 창을 닫은 뒤로가기가 로그인 화면까지 넘기지 않게(osFunction onBackPressed)
       try { onErrorRef.current?.(code); } catch (e) { /* 화면 상태 해제 실패는 무시 */ }
       showRef.current(code);
     });

@@ -30,9 +30,10 @@ import Result from './Result'
 
 const SUB = 'var(--c-8C7466,#8C7466)'
 import SpriteActor, { preloadSprites } from '../common/SpriteActor'
-import heySearch from '../../assets/hv/dict/hey_search@2x.webp'
-import heyWave from '../../assets/hv/dict/hey_wave@2x.webp'
-import heyPuzzled from '../../assets/hv/dict/hey_puzzled@2x.webp'
+// 대기 화면 토끼 — 새 마스코트(탐험 모자) 화풍의 한 장짜리 그림
+import heySearch from '../../assets/hv/dict/hey_look@2x.webp'
+import heyWave from '../../assets/hv/entry/login_hero@2x.webp'
+import heyPuzzled from '../../assets/hv/dict/hey_huh@2x.webp'
 // 움직이는 토끼(스프라이트)는 정답·오답 피드백과 학습 결과에만 — 대기·빈 화면·그만두기는 겹치지 않는 그림 한 장
 const STILL = { search: heySearch, wave: heyWave, puzzled: heyPuzzled }
 import icUnknown from '../../assets/hv/learn/ic_unknown@2x.webp'

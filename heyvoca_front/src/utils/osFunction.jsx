@@ -339,6 +339,24 @@ export function onBackPressed(options = {}) {
   const horizontal = options.direction === 'horizontal';
   const currentPath = AppHistory.getCurrentPath();
 
+  // 로그인 창을 뒤로가기로 닫은 직후 따라 들어오는 뒤로가기는 무시(방금 뜬 '로그인을 취소했어요' 시트·로그인 화면 유지)
+  const onLogin = /^\/login\/?$/.test((typeof window !== 'undefined' && window.location.pathname) || '') || /^\/login\/?$/.test(currentPath || '');
+  if (onLogin && Date.now() - (window.__hvOAuthErrAt || 0) < 1500) return;
+
+  // 새 스타일 알림 시트(showNotice)가 떠 있으면 그것만 닫는다
+  if (window.__hvNotices && window.__hvNotices.length) {
+    if (!horizontal) window.__hvNotices[window.__hvNotices.length - 1]();
+    return;
+  }
+
+  // 로그인 화면 — 이전 화면으로 돌아가지 않는다(구글 로그인 창을 뒤로가기로 닫을 때 뒤 화면까지 넘어가던 문제).
+  // 로그인 취소 직후 따라 들어오는 뒤로가기는 무시하고, 그 밖에는 두 번 눌러 종료.
+  if (onLogin) {
+    if (horizontal) return;
+    confirmExitApp();
+    return;
+  }
+
   const hasBottomSheet =
     window.newBottomSheetContext && window.newBottomSheetContext.stack.length > 0;
 
