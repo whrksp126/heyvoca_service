@@ -68,6 +68,8 @@ function base(all) {
   let retryStarted = false
   return {
     pool,
+    save: () => ({ pool: [...pool.entries()], round, retryStarted }),
+    load(x) { if (!x) return; pool.clear(); (x.pool || []).forEach(([k, v]) => pool.set(k, v)); round = x.round || 0; retryStarted = !!x.retryStarted },
     // hit: 이번 채점으로 넘어선 전역 콤보 축하 기준(5·10·20…, 없으면 0) — 화면이 계산해 넘긴다
     common(item, r, hit) {
       const out = []
@@ -101,6 +103,8 @@ export function reviewDirector(words, opts) {
       return b.common(item, r, hit)
     },
     end: () => b.retryTail(),
+    snap: () => ({ b: b.save() }),
+    revive(x) { b.load(x?.b) },
   }
 }
 
@@ -118,6 +122,8 @@ export function sentenceDirector(words, opts) {
       return b.common(item, r, hit)
     },
     end: () => b.retryTail(),
+    snap: () => ({ b: b.save() }),
+    revive(x) { b.load(x?.b) },
   }
 }
 
@@ -156,5 +162,7 @@ export function newDirector(words, opts) {
       return b.common(item, r, hit)
     },
     end: () => b.retryTail(),
+    snap: () => ({ b: b.save(), known, learned }),
+    revive(x) { b.load(x?.b); known.splice(0, known.length, ...(x?.known || [])); learned.splice(0, learned.length, ...(x?.learned || [])) },
   }
 }

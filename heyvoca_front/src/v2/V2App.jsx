@@ -7,6 +7,7 @@ import { setDefaultStatusBarStyle } from '../utils/statusBarManager'
 import DevPreview from './pages/DevPreview'
 import Home from './pages/Home'
 import Study from './pages/learn/LearnScreen'
+import { peekSnap } from './pages/learn/learnSnap'
 import Splash from './pages/Splash'
 import { OverlayProvider, useOverlay } from './overlay'
 import { runBackHandler } from './lib/back'
@@ -18,6 +19,8 @@ import { installStableViewport } from './lib/stableViewport'
 installStableViewport()
 
 /** 스플래시 미리보기(/v2/splash?p=0.6) — 실제 스플래시는 첫 화면(pages/Index.jsx)에서 나온다 */
+let resumeChecked = false // 페이지가 새로 열릴 때 한 번만
+
 function SplashPreview() {
   const [params] = useSearchParams()
   return <Splash progress={+(params.get("p") ?? 0.43)} message="단어장을 불러오는 중" step={3} total={7} />
@@ -91,6 +94,8 @@ function ThemeSync() {
 
 /** v2 앱 루트 — 기존 Provider/Context 와 무관한 별도 트리. 라우트 /v2/* (하단 탭 없음) */
 export default function V2App() {
+  const location = useLocation()
+  const navigate = useNavigate()
   const [params] = useSearchParams()
 
   // /v2?hv2=1 로 들어오면 개발 플래그를 켠다 → 이후 로그인하면 /v2 로 진입
@@ -143,6 +148,15 @@ export default function V2App() {
       bgm.stop?.()
     }
   }, [])
+
+  // 화면이 오래 꺼져 OS 가 앱을 정리했다가 다시 켜진 경우 — 하던 학습이 있으면 홈 대신 그 학습으로 바로 돌아간다
+  useEffect(() => {
+    if (resumeChecked) return
+    resumeChecked = true
+    if (location.pathname !== '/v2') return
+    const s = peekSnap()
+    if (s) navigate(`/v2/study?mode=${s.mode === 'new' ? 'plant' : s.mode}`, { replace: false })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="hv-root hv-app-root h-full w-full overflow-y-auto overflow-x-hidden font-hv">

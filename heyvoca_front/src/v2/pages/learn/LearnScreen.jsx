@@ -1,3 +1,4 @@
+import { saveSnap, clearSnap, peekSnap } from './learnSnap'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -513,7 +514,10 @@ export default function LearnScreen() {
   const dirRef = useRef(null)
   const sidRef = useRef(null)
   const optsRef = useRef({}) // 학습 설정 — 문제 방향·듣기 문제·자동 읽기
+  const wordsRef = useRef(null)
+  const makeDir = (words) => (mode === 'new' ? newDirector(words, optsRef.current) : mode === 'sentence' ? sentenceDirector(words, optsRef.current) : reviewDirector(words, optsRef.current))
   const build = (words) => {
+    wordsRef.current = words
     const dir = mode === 'new' ? newDirector(words, optsRef.current) : mode === 'sentence' ? sentenceDirector(words, optsRef.current) : reviewDirector(words, optsRef.current)
     dirRef.current = dir
     const want = params.get('q')
@@ -575,6 +579,28 @@ export default function LearnScreen() {
       try { const st = await getSettings(); optsRef.current = { ...(st?.study || {}), recall: mode === 'review' && !!(st?.lab?.recall_first || recall) } } catch { optsRef.current = { recall } }
       if (import.meta.env.DEV && params.get('recall') === '1') optsRef.current.recall = true // 확인용: 먼저 떠올려 보기 켜기
       if (import.meta.env.DEV && params.get('listen') === 'all') optsRef.current._listenAll = true // 확인용: 모든 문제를 듣기로
+      // 화면이 꺼진 사이 앱이 정리돼 다시 켜졌다면 — 하던 학습을 그 문제부터 이어 간다
+      const snap = !force && !ids && !location.state?.focus && !location.state?.ids ? peekSnap(mode) : null
+      if (snap && !(snap.uid && me.data?.id && snap.uid !== me.data.id)) {
+        focusUsed.current = true
+        optsRef.current = { ...optsRef.current, ...(snap.opts || {}) }
+        wordsRef.current = snap.words
+        const dir = makeDir(snap.words)
+        dir.revive(snap.dir)
+        dirRef.current = dir
+        sidRef.current = snap.sid || null
+        setAnswers(snap.answers || []); setRun(snap.run || 0); runRef.current = snap.run || 0
+        setDoneN(snap.doneN || 0); doneIds.current = new Set(snap.doneIds || [])
+        chainOk.current = snap.chain || {}
+        getItems().then((it) => { setItems(it); if (mode !== 'new') setStreak(it?.streak?.status === 'AT_RISK' ? 0 : it?.streak?.current || 0) }).catch(() => {})
+        setSlides({ queue: snap.queue, pos: Math.min(snap.pos || 0, snap.queue.length - 1) })
+        startAt0.current = Date.now() - (snap.elapsed || 0); qAt.current = Date.now()
+        setFarm(null); homeBefore.current = null
+        getHome().then((h) => { homeBefore.current = h?.streak || null }).catch(() => {})
+        setPhase('play')
+        return
+      }
+      clearSnap()
       // 설정 '매번 직접 고르기' — 먼저 고르는 화면
       if (mode === 'new' && !ids && optsRef.current.new_order === 'pick') {
         const c = await getNewCandidates()
@@ -616,6 +642,15 @@ export default function LearnScreen() {
     }
   }, [mode]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { start(false) }, [start])
+  // 슬라이드가 바뀔 때마다 지금 상태를 보관(앱이 정리돼도 이어 하기)
+  useEffect(() => {
+    if (phase !== 'play' || !dirRef.current?.snap || !queue.length || !wordsRef.current) return
+    saveSnap({
+      v: 1, mode, uid: me.data?.id || null, sid: sidRef.current, words: wordsRef.current, opts: optsRef.current,
+      dir: dirRef.current.snap(), queue, pos, answers, run: runRef.current, doneN, doneIds: [...doneIds.current],
+      chain: chainOk.current, elapsed: Date.now() - startAt0.current,
+    })
+  }, [phase, queue, pos, answers]) // eslint-disable-line react-hooks/exhaustive-deps
   // 학습 중에는 새 빌드 감지 새로고침(buildVersion)을 미룬다 — 백그라운드에 다녀와도 학습이 이어지게
   useEffect(() => beginStudySession(), [])
   useEffect(() => { preloadSprites() }, [])
@@ -646,6 +681,7 @@ export default function LearnScreen() {
   }
 
   const finish = async () => {
+    clearSnap()
     setSeconds(Math.round((Date.now() - startAt0.current) / 1000))
     setPhase('done')
     let r = null
@@ -672,6 +708,7 @@ export default function LearnScreen() {
   }
 
   const leave = useCallback(() => {
+    clearSnap()
     if (location.state?.fromHome) navigate(-1)
     else navigate('/v2', { replace: true })
   }, [location.state, navigate])
