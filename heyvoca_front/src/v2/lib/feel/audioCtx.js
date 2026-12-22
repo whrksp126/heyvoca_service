@@ -1,14 +1,12 @@
-// 효과음·BGM 이 공유하는 AudioContext (사용자 제스처 후 resume).
-let ctx = null
+// 효과음·BGM·TTS 가 모두 같은 AudioContext 를 쓴다(utils/audio). 앱 복귀 후 무음 복구도 거기서 한다.
+import { getAudioCtx, onAudioCtxReset } from '../../../utils/audio'
+
+export { onAudioCtxReset }
 
 export function getCtx() {
   if (typeof window === 'undefined') return null
-  if (!ctx) {
-    const AC = window.AudioContext || window.webkitAudioContext
-    if (!AC) return null
-    ctx = new AC()
-  }
-  if (ctx.state === 'suspended') ctx.resume().catch(() => {})
+  const ctx = getAudioCtx()
+  if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {})
   return ctx
 }
 

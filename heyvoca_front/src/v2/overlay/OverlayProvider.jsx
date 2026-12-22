@@ -37,7 +37,10 @@ export default function OverlayProvider({ children }) {
         if (!closing.current.length) waiting.current.splice(0).forEach((f) => f())
         return
       }
-      if (stackRef.current.length) removeTop()
+      const top = stackRef.current[stackRef.current.length - 1]
+      // 닫으면 안 되는 시트(콤보 지키기 등) — 뒤로가기를 되돌리고 그대로 둔다
+      if (top && top.options?.dismissible === false) { window.history.pushState({ hvOverlay: top.id }, ''); return }
+      if (top) removeTop()
     }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)

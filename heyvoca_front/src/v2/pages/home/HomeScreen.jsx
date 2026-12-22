@@ -9,6 +9,8 @@ import DictPage from '../dict/DictPage'
 import StatsPage from '../stats/StatsPage'
 import { useMe, useSettings } from '../../api'
 import StreakSheet from '../streak/StreakSheet'
+import { playShieldFx, preloadShieldFx } from '../common/ShieldFx'
+import { feel } from '../../lib/feel'
 import Backdrop from './Backdrop'
 import { useNotifPrompt } from './NotifPrompt'
 import { Header, DailyCard, StreakCard, StatsCard, GiftBadge, BigButton, Slab } from './HomeParts'
@@ -51,6 +53,21 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
   const h = home || MOCK_HOME
   // 홈 화면 위젯(앱) — 연속 기록이 바뀔 때마다 보낸다
   useEffect(() => { if (home) pushWidget(home) }, [home?.streak?.days, home?.streak?.studied_today]) // eslint-disable-line react-hooks/exhaustive-deps
+  // 보호권이 빈 날을 대신 채웠으면(서버가 자동 사용) — 홈에 처음 들어올 때 방패가 불꽃을 지키는 장면을 한 번 보여 준다
+  useEffect(() => {
+    const days = home?.streak?.farm?.days
+    if (!Array.isArray(days)) return
+    const KEY = 'hv2:shieldSeen'
+    let seen = []
+    try { seen = JSON.parse(localStorage.getItem(KEY) || '[]') } catch { /* noop */ }
+    const recent = Date.now() - 3 * 86400000
+    const fresh = days.filter((d) => d.state === 'protected' && !seen.includes(d.date) && new Date(`${d.date}T23:59:59`).getTime() >= recent)
+    if (!fresh.length) return
+    try { localStorage.setItem(KEY, JSON.stringify([...seen, ...fresh.map((d) => d.date)].slice(-30))) } catch { /* noop */ }
+    preloadShieldFx()
+    const t = setTimeout(() => { feel.shield(); playShieldFx('streak', '보호권이 불꽃을 지켰어요!') }, 700)
+    return () => clearTimeout(t)
+  }, [home?.streak?.farm?.days]) // eslint-disable-line react-hooks/exhaustive-deps
   // 한 번도 배운 단어가 없으면 단어 학습(복습)은 잠근다 — 신규 단어 학습부터
   const reviewReady = h.review_ready !== false
   // 설정 '실전 예문 학습'을 끄면 홈의 동그란 버튼을 숨긴다

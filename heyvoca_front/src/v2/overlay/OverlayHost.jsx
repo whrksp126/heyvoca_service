@@ -35,7 +35,7 @@ function Sheet({ item, onClose, covered = false }) {
   if (bare) {
     return (
       <div className={`absolute inset-0 flex items-end justify-center transition-colors duration-200 ${covered ? 'pointer-events-none bg-transparent' : 'pointer-events-auto bg-[rgba(60,40,25,.45)]'}`}
-        onPointerDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
+        onPointerDown={(e) => { if (e.target === e.currentTarget && item.options.dismissible !== false) onClose() }}>
         <motion.div role="dialog" aria-modal="true" aria-label={title} className="w-full"
           initial={{ y: '100%' }} animate={{ y: covered ? '105%' : 0 }} transition={{ type: 'spring', damping: 30, stiffness: 380 }}>
           {render(item.content, onClose)}

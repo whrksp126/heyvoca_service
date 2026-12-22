@@ -91,7 +91,7 @@ function Veil({ open, children, onOpen, className = '', style, labelLeft = false
   // 여는 자리는 '눌러서 보기' 글자와 그 둘레 조금뿐 — 나머지(가린 글자 위)를 누르면 아래 카드가 눌린다(듣기·고르기)
   return (
     <span className={`relative inline-block max-w-full ${className}`} style={style}>
-      <span className="block" style={{ filter: on ? 'none' : `blur(${u(7)})`, opacity: on ? 1 : 0.75, transition: 'filter .25s, opacity .25s', userSelect: on ? 'auto' : 'none' }}>{children}</span>
+      <span className="block" style={{ filter: on ? 'none' : `blur(${u(13)})`, opacity: on ? 1 : 0.3, transition: 'filter .25s, opacity .25s', userSelect: on ? 'auto' : 'none' }}>{children}</span>
       {!on && (
         <span className={`pointer-events-none absolute inset-0 flex items-center ${labelLeft ? 'justify-start' : 'justify-center'}`} style={{ paddingLeft: labelLeft ? u(6) : 0 }}>
           <span role="button" aria-label="눌러서 보기" className="hv-body pointer-events-auto whitespace-nowrap"
@@ -257,11 +257,11 @@ function MatchCard({ tone, num, text, isWord, onPress, disabled, shake, sound, b
             // 듣기 — 가린 단어(딱 '눌러서 보기' 자리만 누르면 보임) + 오른쪽 스피커 표시.
             // 스피커는 '이 카드는 소리'라는 표시일 뿐 버튼이 아니다 — 카드를 누르면 고르면서 읽어 준다.
             return (
-              <span className="flex w-full items-center" style={{ gap: u(4), paddingLeft: u(8), paddingRight: seen ? u(8) : u(4) }}>
-                <span className={`min-w-0 flex-1 ${seen ? 'text-center' : 'text-left'}`}><Veil open={false} labelLeft onOpen={() => setSeen(true)} className="max-w-full" style={{ minWidth: u(72) }}>{label}</Veil></span>
+              <span className="relative block w-full text-center">
+                <Veil open={false} labelLeft onOpen={() => setSeen(true)} className="w-full" style={{ display: 'block' }}><span className="block" style={{ padding: `0 ${u(24)}` }}>{label}</span></Veil>
                 <AnimatePresence initial={false}>
                   {!seen && (
-                    <motion.span key="spk" aria-hidden className="pointer-events-none flex shrink-0 items-center" initial={{ opacity: 1, width: 'auto' }} exit={{ opacity: 0, width: 0, transition: { duration: 0.22 } }}>
+                    <motion.span key="spk" aria-hidden className="pointer-events-none absolute flex items-center" style={{ right: 0, top: '50%', marginTop: u(-11) }} initial={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.22 } }}>
                       <Img src={icSpeaker} w={22} />
                     </motion.span>
                   )}

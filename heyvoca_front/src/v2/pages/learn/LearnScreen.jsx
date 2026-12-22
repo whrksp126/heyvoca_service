@@ -10,7 +10,9 @@ import Backdrop from '../home/Backdrop'
 import { INK, Slab, outlined } from '../home/HomeParts'
 import { u, UNIT_STYLE, padTop, padBot, COL } from '../home/scale'
 import { RoundBtn, BROWN } from '../common/TopBar'
-import { SheetFrame } from '../common/Sheet'
+import { SheetFrame, CountChip } from '../common/Sheet'
+import { playShieldFx, preloadShieldFx } from '../common/ShieldFx'
+import gemIc from '../../assets/hv/profile/ic_gem@2x.webp'
 import { newDirector, reviewDirector, sentenceDirector, rebuildFrom } from './session'
 import { canSentence } from './build'
 import { getItems, spendItem, forfeitCombo } from '../../api/items'
@@ -211,40 +213,71 @@ function HintBuySheet({ close, gems, onBuy }) {
   )
 }
 
-/** 아이템 그림 오른쪽 아래 — 동그라미 안 보유 개수 */
-function CountBadge({ n }) {
-  return (
-    <span aria-label={`보유 ${n}개`} className="absolute flex items-center justify-center rounded-full tabular-nums"
-      style={{ right: u(-4), bottom: u(2), minWidth: u(30), height: u(30), padding: `0 ${u(7)}`, background: n > 0 ? 'var(--c-F08A3C,#F08A3C)' : 'var(--c-BFB2A3,#BFB2A3)', border: `${u(2.5)} solid var(--c-FFFFFF,#FFFFFF)`, boxShadow: `0 ${u(2)} 0 rgba(120,80,40,.25)`, fontSize: u(15), color: '#fff', fontWeight: 800 }}>
-      {n}
-    </span>
-  )
-}
-
-/** 20콤보 이상에서 틀렸을 때 — 콤보 방패로 지키기(없으면 보석 50개로 사서 바로 쓰기) · 그냥 끊기 */
+/** 20콤보 이상에서 틀렸을 때 — 콤보 방패로 지키기 · 그냥 끊기. 둘 중 하나로만 닫힌다(배경·뒤로가기로 안 닫힘) */
 const COMBO_SAVE_MIN = 20
 const COMBO_SHIELD_PRICE = 50
-function ComboSaveSheet({ n, owned, onSave, onGiveUp }) {
+
+function ComboSaveSheet({ n, owned: initOwned, onSave, onGiveUp, openBuy, toast }) {
   const [busy, setBusy] = useState(false)
+  const [owned, setOwned] = useState(initOwned)
   const has = owned > 0
-  const label = has ? '콤보 방패 쓰기' : `보석 ${COMBO_SHIELD_PRICE}개로 지키기`
   const run = (fn) => async () => { if (busy) return; setBusy(true); try { await fn() } finally { setBusy(false) } }
+  const save = () => { if (!has) { feel.denied(); toast('콤보 방패를 먼저 채워 주세요'); return } run(onSave)() }
   return (
-    <SheetFrame title={`${n} 콤보가 끊기려 해요!`} close={run(onGiveUp)}
+    <SheetFrame title={`${n} 콤보가 끊기려 해요!`}
+      right={<CountChip icon={icComboShield} n={owned} label="콤보 방패 사기" onPress={() => openBuy((k) => setOwned((x) => k ?? x + 1))} />}
       footer={(
         <div className="flex justify-center" style={{ gap: u(10) }}>
           <Slab label="그냥 끊기" face="var(--c-FFFDF8,#FFFDF8)" edge="var(--c-D6C2A4,#D6C2A4)" base="var(--c-E6D5BA,#E6D5BA)" depth={5} radius={16} onPress={run(onGiveUp)} style={{ width: u(120), height: u(52) }}>
             <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: 'var(--c-7A6253,#7A6253)' }}>그냥 끊기</span>
           </Slab>
-          <Slab label={label} face="var(--c-FD9F76,#FD9F76)" edge="var(--c-D17552,#D17552)" base="var(--c-E98660,#E98660)" depth={5} radius={16} onPress={run(onSave)} style={{ width: u(190), height: u(52) }}>
-            <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...outlined('var(--c-C9663F,#C9663F)', 4) }}>{label}</span>
-          </Slab>
+          <MainSlab label="지키기" on={has} onPress={save} width={190} />
         </div>
       )}>
       <div className="flex justify-center" style={{ padding: `${u(6)} 0 ${u(10)}` }}>
-        <span className="relative inline-block">
-          <Img src={icComboShield} w={96} />
-          <CountBadge n={owned} />
+        <Img src={icComboShield} w={96} />
+      </div>
+    </SheetFrame>
+  )
+}
+
+/** 주황 주 버튼 — 꺼져 있어도 눌리면(onPress) 안내를 띄울 수 있게 늘 누를 수 있다 */
+function MainSlab({ label, on, onPress, width }) {
+  const T = on
+    ? { face: 'var(--c-FD9F76,#FD9F76)', edge: 'var(--c-D17552,#D17552)', base: 'var(--c-E98660,#E98660)' }
+    : { face: 'var(--c-EAE1D5,#EAE1D5)', edge: 'var(--c-D3C5B3,#D3C5B3)', base: 'var(--c-DDD0BF,#DDD0BF)' }
+  return (
+    <Slab label={label} face={T.face} edge={T.edge} base={T.base} depth={on ? 5 : 3} radius={16} onPress={onPress} style={{ width: u(width), height: u(52) }}>
+      <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...(on ? outlined('var(--c-C9663F,#C9663F)', 4) : { color: 'var(--c-B3A497,#B3A497)' }) }}>{label}</span>
+    </Slab>
+  )
+}
+
+/** 콤보 방패 사기 — 오른쪽 위 보석 칩(+ 누르면 보석 충전). 보석이 모자라면 구매하기가 꺼진다 */
+function ItemBuySheet({ name, icon, price, gems: initGems, close, onCharge, onBought, toast }) {
+  const [gems, setGems] = useState(initGems)
+  const [busy, setBusy] = useState(false)
+  const ok = gems == null || gems >= price
+  const buy = async () => {
+    if (!ok) { feel.denied(); toast('보석을 먼저 충전해 주세요'); return }
+    if (busy) return
+    setBusy(true)
+    try { await onBought(); close() } catch (e) { setBusy(false); feel.denied(); toast(/not_enough_gems/.test(String(e?.message)) ? '보석을 먼저 충전해 주세요' : '사지 못했어요. 잠시 뒤 다시 해 주세요') }
+  }
+  return (
+    <SheetFrame title={name} right={<CountChip icon={gemIc} n={gems} label="보석 충전" onPress={() => onCharge(setGems)} />}
+      footer={(
+        <div className="flex justify-center" style={{ gap: u(10) }}>
+          <Slab label="취소" face="var(--c-FFFDF8,#FFFDF8)" edge="var(--c-D6C2A4,#D6C2A4)" base="var(--c-E6D5BA,#E6D5BA)" depth={5} radius={16} onPress={close} style={{ width: u(120), height: u(52) }}>
+            <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: 'var(--c-7A6253,#7A6253)' }}>취소</span>
+          </Slab>
+          <MainSlab label="구매하기" on={ok} onPress={buy} width={190} />
+        </div>
+      )}>
+      <div className="flex flex-col items-center" style={{ padding: `${u(6)} 0 ${u(8)}` }}>
+        <Img src={icon} w={88} />
+        <span className="hv-body flex items-center" style={{ marginTop: u(8), gap: u(4), fontSize: u(16), color: 'var(--c-6E5A4E,#6E5A4E)' }}>
+          <Img src={gemIc} w={18} />{price}
         </span>
       </div>
     </SheetFrame>
@@ -309,7 +342,6 @@ function ConfirmLeave({ close, onLeave }) {
       )}>
       <div className="flex flex-col items-center text-center" style={{ padding: `${u(4)} 0 ${u(6)}` }}>
         <img src={heyPuzzled} alt="" draggable={false} className="pointer-events-none select-none object-contain" style={{ height: u(124), width: 'auto' }} />
-        <p className="hv-body break-keep" style={{ marginTop: u(10), fontSize: u(14.5), lineHeight: 1.5, color: SUB }}>지금까지 푼 문제는 기록돼요.<br />남은 문제는 이어서 풀 수 없어요.</p>
       </div>
     </SheetFrame>
   )
@@ -569,6 +601,8 @@ export default function LearnScreen() {
   const [items, setItems] = useState(null) // 학습 아이템 — { combo, hint, free_hint, gems }
   const itemsRef = useRef(null)
   itemsRef.current = items
+  // 확인용(개발 서버만): ?combo=25 → 콤보 지키기 시트를 바로 연다
+  useEffect(() => { if (!import.meta.env.DEV || !params.get('combo')) return undefined; const t = setTimeout(() => openComboSave(+params.get('combo')), 1800); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const focusUsed = useRef(false)
   const comboHit = useRef(0) // 이번 채점으로 넘어선 콤보 축하 기준(5·10·20…) — 다음 슬라이드 앞에 안내
   const firstIdRef = useRef(null)
@@ -731,16 +765,25 @@ export default function LearnScreen() {
     <GemSheet close={close} reason={reason} onCharged={(total) => { setItems((x) => (x ? { ...x, gems: total } : x)); setTimeout(then, 320) }} />
   ), { title: '보석 충전', bare: true })
 
-  const openComboSave = (n) => ov.openSheet(({ close }) => {
+  // 콤보 방패 사기(보석 칩 + → 보석 충전) — 콤보 시트 위에 쌓이고, 사면 닫혀 콤보 시트로 돌아간다
+  const openComboBuy = (onDone) => ov.openSheet(({ close }) => (
+    <ItemBuySheet name="콤보 방패" icon={icComboShield} price={COMBO_SHIELD_PRICE} gems={itemsRef.current?.gems} close={close} toast={ov.toast}
+      onCharge={(setGems) => openCharge(null, () => setGems(itemsRef.current?.gems))}
+      onBought={async () => {
+        if (MOCK_ON) { onDone(); feel.purchase(); return }
+        await buyShop({ kind: 'item', id: 'combo', qty: 1 })
+        feel.purchase()
+        const it = await getItems().catch(() => null)
+        if (it) setItems(it)
+        onDone(it?.combo)
+      }} />
+  ), { title: '콤보 방패', bare: true })
+
+  const openComboSave = (n) => { preloadShieldFx(); ov.openSheet(({ close }) => {
     const save = async () => {
       try {
-        if (MOCK_ON) { setStreak(n); close(); ov.toast(`${n} 콤보를 지켰어요!`); return }
+        if (MOCK_ON) { setStreak(n); close(); feel.shield(); playShieldFx('combo', `${n} 콤보를 지켰어요!`); return }
         await recordsFlushed()
-        if (!(itemsRef.current?.combo > 0)) {
-          const g = itemsRef.current?.gems
-          if (g != null && g < COMBO_SHIELD_PRICE) { openCharge(`콤보를 지키려면 보석 ${COMBO_SHIELD_PRICE}개가 필요해요`, save); return }
-          await buyShop({ kind: 'item', id: 'combo', qty: 1 })
-        }
         // 방금 틀린 기록이 서버에 닿은 뒤 되살린다(AT_RISK 가 된 다음)
         let it
         for (let i = 0; i < 3; i += 1) {
@@ -748,15 +791,14 @@ export default function LearnScreen() {
         }
         setItems(it)
         setStreak(it?.streak?.current ?? n)
-        close(); feel.shield(); ov.toast(`콤보 방패가 ${n} 콤보를 지켰어요!`)
+        close(); feel.shield(); playShieldFx('combo', `${n} 콤보를 지켰어요!`)
       } catch (e) {
-        if (gemShort(e)) openCharge(`콤보를 지키려면 보석 ${COMBO_SHIELD_PRICE}개가 필요해요`, save)
-        else ov.toast('콤보를 지키지 못했어요. 잠시 뒤 다시 해 주세요')
+        ov.toast('콤보를 지키지 못했어요. 잠시 뒤 다시 해 주세요')
       }
     }
-    return <ComboSaveSheet n={n} owned={itemsRef.current?.combo || 0} onSave={save}
+    return <ComboSaveSheet n={n} owned={itemsRef.current?.combo || 0} onSave={save} openBuy={openComboBuy} toast={ov.toast}
       onGiveUp={async () => { close(); if (!MOCK_ON) forfeitCombo().then(setItems).catch(() => {}) }} />
-  }, { title: '콤보 지키기', bare: true })
+  }, { title: '콤보 지키기', bare: true, dismissible: false }) }
 
   // 채점 확정 — 소리·진동·콤보·기록을 한곳에서. '아는지 확인'은 기록·콤보에 넣지 않는다.
   const settle = (r) => {

@@ -13,7 +13,7 @@ const IcClose = () => (
  * 크림 바텀시트 틀 — 손잡이 · 가운데 제목 · 오른쪽 닫기 · 본문(넘치면 스크롤) · 아래 고정 영역.
  * openSheet(..., { bare: true }) 안에 넣어 쓴다.
  */
-export function SheetFrame({ title, close, children, footer, maxHeight = '82dvh' }) {
+export function SheetFrame({ title, close, children, footer, maxHeight = '82dvh', right }) {
   return (
     <div className="font-hv" style={{ ...UNIT_STYLE, color: INK }}>
       <div className="mx-auto flex flex-col overflow-hidden" style={{ maxWidth: u(560), maxHeight, background: 'var(--c-FFFBF0,#FFFBF0)', border: `${u(2)} solid ${EDGE}`, borderBottom: 'none', borderRadius: `${u(24)} ${u(24)} 0 0` }}>
@@ -21,7 +21,9 @@ export function SheetFrame({ title, close, children, footer, maxHeight = '82dvh'
         {title != null && (
           <div className="relative flex shrink-0 items-center justify-center" style={{ height: u(46) }}>
             <h2 style={{ fontSize: u(19) }}>{title}</h2>
-            {close && <span className="absolute" style={{ right: u(16) }}><RoundBtn label="닫기" size={30} onPress={close}><IcClose /></RoundBtn></span>}
+            {right
+              ? <span className="absolute" style={{ right: u(14) }}>{right}</span>
+              : close && <span className="absolute" style={{ right: u(16) }}><RoundBtn label="닫기" size={30} onPress={close}><IcClose /></RoundBtn></span>}
           </div>
         )}
         <div className="min-h-0 overflow-y-auto" style={{ padding: `${u(4)} ${u(20)} ${footer ? u(8) : `${padBot(22)}`}` }}>{children}</div>
@@ -57,6 +59,22 @@ export function Choice({ selected, onPress, children, disabled, style }) {
           <svg viewBox="0 0 12 10" style={{ width: u(10), height: u(9) }}><path d="M1.5 5.2 L4.6 8 L10.5 1.6" stroke="var(--c-FFFFFF,#FFFFFF)" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </span>
       )}
+    </button>
+  )
+}
+
+/** 시트 오른쪽 위 — [그림] 개수 [+] 한 덩어리 버튼(상점 보석 칩과 같은 모양). 누르면 충전·구매로 간다 */
+export function CountChip({ icon, n, onPress, label = '충전하기' }) {
+  const { pressed, handlers } = usePress(onPress, { minMs: 80 })
+  return (
+    <button type="button" aria-label={label} {...handlers}
+      className="flex select-none touch-manipulation items-center rounded-full transition-transform duration-[80ms]"
+      style={{ height: u(32), padding: `0 ${u(4)} 0 ${u(8)}`, gap: u(4), background: 'var(--c-FFFDF8,#FFFDF8)', boxShadow: `0 ${u(2)} ${u(6)} rgba(120,90,60,.16)`, transform: pressed ? 'scale(.94)' : 'none' }}>
+      <img src={icon} alt="" draggable={false} className="pointer-events-none object-contain" style={{ width: u(20), height: u(20) }} />
+      <span className="tabular-nums" style={{ minWidth: u(22), fontSize: u(16), color: INK, textAlign: 'center' }}>{n ?? '–'}</span>
+      <span className="flex items-center justify-center rounded-full" style={{ width: u(24), height: u(24), background: 'var(--c-F59A8E,#F59A8E)' }}>
+        <svg viewBox="0 0 12 12" aria-hidden style={{ width: u(11), height: u(11) }}><path d="M6 1.5 V10.5 M1.5 6 H10.5" stroke="var(--c-FFFFFF,#FFFFFF)" strokeWidth="2.4" strokeLinecap="round" /></svg>
+      </span>
     </button>
   )
 }

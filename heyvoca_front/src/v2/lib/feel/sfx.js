@@ -9,7 +9,7 @@ let master = null
 function out() {
   const c = getCtx()
   if (!c) return null
-  if (!master) {
+  if (!master || master.context !== c) {
     master = c.createGain()
     master.gain.value = MASTER
     master.connect(c.destination)

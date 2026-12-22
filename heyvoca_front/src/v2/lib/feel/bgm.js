@@ -1,7 +1,7 @@
 // v2 BGM — 마림바·칼림바 루프(실제 악기 사운드폰트로 연주한 파일, scripts/hv-sounds/bgm_render.py).
 // 파일을 받지 못하면 아래 합성 루프로 대신한다. 싱글턴이라 화면·모달이 바뀌어도 끊기지 않는다.
 // 앱이 가려지면(visibilitychange) 정지, 복귀 시 재생. 끄면 페이드 없이 즉시 정지.
-import { getCtx, tone } from './audioCtx'
+import { getCtx, tone, onAudioCtxReset } from './audioCtx'
 import { getSettings, subscribeSettings } from './settings'
 import loopUrl from '../../../assets/sounds/bgm/bgm_marimba.m4a?url'
 
@@ -75,7 +75,7 @@ let userStarted = false
 function getBus() {
   const c = getCtx()
   if (!c) return null
-  if (!bus) {
+  if (!bus || bus.context !== c) {
     bus = c.createGain()
     bus.gain.value = VOLUME
     bus.connect(c.destination)
@@ -206,3 +206,15 @@ if (typeof document !== 'undefined') {
     }
   })
 }
+
+// 앱 복귀 후 컨텍스트를 새로 만들면(utils/audio) 옛 컨텍스트에 붙은 루프를 새 컨텍스트에서 다시 튼다.
+onAudioCtxReset(() => {
+  const was = playing
+  if (fileSrc) { try { fileSrc.stop() } catch { /* noop */ } fileSrc = null }
+  if (timer) clearInterval(timer)
+  timer = null
+  bus = null
+  playing = false
+  if (was && userStarted && getSettings().music && !document.hidden) startInternal()
+  else if (userStarted && getSettings().music && !document.hidden) { hiddenPaused = false; startInternal() }
+})
