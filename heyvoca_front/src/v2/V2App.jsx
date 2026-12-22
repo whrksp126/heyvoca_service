@@ -13,6 +13,8 @@ import { OverlayProvider, useOverlay } from './overlay'
 import { runBackHandler } from './lib/back'
 import { bgm, unlockAudio } from './lib/feel'
 import { getCtx } from './lib/feel/audioCtx'
+import { nativeAudioOn } from './lib/feel/nativeAudio'
+import { preloadFeelNative } from './lib/feel/nativePreload'
 import { useSettings } from './api/settings'
 import { installStableViewport } from './lib/stableViewport'
 
@@ -137,6 +139,10 @@ export default function V2App() {
     }
     window.addEventListener('pointerdown', start, true)
     window.addEventListener('keydown', start, true)
+    // 새 앱 — 소리를 앱이 튼다. 로딩 화면을 거치지 않고 들어왔으면 여기서 넘기고, 웹으로 틀던 배경음은 앱으로 옮긴다
+    if (nativeAudioOn()) {
+      preloadFeelNative().then(() => { if (bgm.isPlaying() && !bgm.isNative()) { bgm.stop(); bgm.start() } })
+    }
     // 앱(웹뷰)은 터치 없이 소리 재생이 허용돼 있다(mediaPlaybackRequiresUserAction=false) → 바로 시작.
     // 그래도 막혀 있으면(오디오가 깨어나지 않으면) 위 첫 터치 대기로 넘어간다.
     if (typeof window !== 'undefined' && window.ReactNativeWebView) {

@@ -4,9 +4,13 @@
 import { getCtx, tone, onAudioCtxReset } from './audioCtx'
 import { getSettings, subscribeSettings } from './settings'
 import loopUrl from '../../../assets/sounds/bgm/bgm_marimba.m4a?url'
+import { nativeHas, sendAudio } from './nativeAudio'
 
 // 파일은 같은 루프 두 바퀴(29.09초). [L/2, 3L/2] 를 반복하면 인코더 앞 무음과 상관없이 이음매가 없다.
 const FILE_LOOP_SEC = 32 * 60 / 132
+export const BGM_URL = loopUrl
+export const BGM_LOOP = [FILE_LOOP_SEC / 2, FILE_LOOP_SEC * 1.5]
+let nativeOn = false // 앱이 틀고 있음(앱이 배경·복귀 때 스스로 멈추고 다시 튼다)
 const FILE_GAIN = 0.32
 let fileBuf = null
 let fileState = 'idle' // idle | loading | ready | failed
@@ -153,8 +157,14 @@ function stopSynth() {
 }
 
 function startInternal() {
+  if (playing) return
+  if (nativeHas('bgm')) {
+    playing = true; nativeOn = true
+    sendAudio('audio_bgm', { action: 'start', key: 'bgm', gain: FILE_GAIN })
+    return
+  }
   const c = getCtx()
-  if (!c || playing) return
+  if (!c) return
   playing = true
   if (startFile()) return
   loadFile()
@@ -164,6 +174,7 @@ function startInternal() {
 
 function stopInternal() {
   playing = false
+  if (nativeOn) { nativeOn = false; sendAudio('audio_bgm', { action: 'stop' }) }
   if (fileSrc) { try { fileSrc.stop() } catch { /* 이미 멈춤 */ } fileSrc = null }
   if (timer) clearInterval(timer)
   timer = null
@@ -185,6 +196,7 @@ export const bgm = {
     stopInternal()
   },
   isPlaying: () => playing,
+  isNative: () => nativeOn,
 }
 
 // 설정 토글 → 즉시 반영
@@ -197,7 +209,7 @@ subscribeSettings((s) => {
 // 앱이 가려지면 정지, 복귀 시 재생
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
-    if (!userStarted) return
+    if (!userStarted || nativeOn) return
     if (document.hidden) {
       if (playing) { hiddenPaused = true; stopInternal() }
     } else if (hiddenPaused && getSettings().music) {
@@ -209,6 +221,7 @@ if (typeof document !== 'undefined') {
 
 // 앱 복귀 후 컨텍스트를 새로 만들면(utils/audio) 옛 컨텍스트에 붙은 루프를 새 컨텍스트에서 다시 튼다.
 onAudioCtxReset(() => {
+  if (nativeOn) return
   const was = playing
   if (fileSrc) { try { fileSrc.stop() } catch { /* noop */ } fileSrc = null }
   if (timer) clearInterval(timer)

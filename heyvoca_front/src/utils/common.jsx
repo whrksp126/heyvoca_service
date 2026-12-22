@@ -1,5 +1,6 @@
 import { SUPPORTED_TTS_LANGS } from './lang';
 import { getAudioCtx } from './audio';
+import { nativeAudioOn, sendAudio, onAudioEvent } from '../v2/lib/feel/nativeAudio';
 
 export const backendUrl = import.meta.env.VITE_BACKEND_URL;
 export const nodeEnv = import.meta.env.VITE_ENV;
@@ -505,6 +506,65 @@ const audibleEndForUrl = async (audioUrl, key) => {
   }
 };
 
+// ── 앱 네이티브 발음 재생 ──────────────────────────────────────────────
+// 웹이 받아 둔 mp3(blob)를 base64 로 앱에 넘기고, 앱이 재생·끝을 알려 준다(audio_tts_event).
+const nativeB64 = new Map(); // key -> base64 (FIFO)
+const hashKey = (str) => { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return `t${(h >>> 0).toString(36)}${str.length}`; };
+const blobB64 = async (audioUrl, key) => {
+  if (nativeB64.has(key)) return nativeB64.get(key);
+  const blob = await (await fetch(audioUrl)).blob();
+  const b64 = await new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(String(fr.result).split(',')[1] || '');
+    fr.onerror = reject;
+    fr.readAsDataURL(blob);
+  });
+  if (nativeB64.size >= 120) nativeB64.delete(nativeB64.keys().next().value);
+  nativeB64.set(key, b64);
+  return b64;
+};
+const playViaNative = async (audioUrl, key, rate, onMeta, requestId) => {
+  let data;
+  try { data = await blobB64(audioUrl, key); } catch (e) { return null; }
+  if (requestId !== currentRequestId) return true;
+  if (!data) return null;
+  const id = `tts${requestId}`;
+  return new Promise((resolve) => {
+    let started = false;
+    let done = false;
+    let startTimer = null;
+    let watchdog = null;
+    const finish = (v) => {
+      if (done) return;
+      done = true;
+      off();
+      if (startTimer) clearTimeout(startTimer);
+      if (watchdog) clearTimeout(watchdog);
+      if (currentCleanup === cleanup) currentCleanup = null;
+      if (currentAudioResolve === resolve) currentAudioResolve = null;
+      resolve(v);
+    };
+    const cleanup = () => { sendAudio('audio_tts_stop', { id }); finish(true); };
+    const off = onAudioEvent((type, p) => {
+      if (type !== 'audio_tts_event' || p.id !== id) return;
+      if (p.kind === 'start') {
+        started = true;
+        const dur = Number(p.duration);
+        if (Number.isFinite(dur) && dur > 0) {
+          if (typeof onMeta === 'function') { try { onMeta(dur); } catch (e) { /* noop */ } }
+          watchdog = setTimeout(() => finish(true), (dur / (rate || 1) + 1.2) * 1000);
+        }
+      } else if (p.kind === 'end') finish(true);
+      else if (p.kind === 'error') finish(started ? true : null);
+    });
+    currentCleanup = cleanup;
+    currentAudioResolve = resolve;
+    // 앱이 2.5초 안에 시작을 알리지 않으면 웹 재생으로 넘긴다
+    startTimer = setTimeout(() => { if (!started) finish(null); }, 2500);
+    sendAudio('audio_tts', { id, key: hashKey(key), data, rate: rate || 1 });
+  });
+};
+
 // 공유 AudioContext 로 재생. 성공적으로 시작해 끝(또는 중단)나면 true 로 resolve,
 // 컨텍스트 사용 불가/디코드 실패면 null(→ 호출부가 HTMLAudio 폴백).
 // endAtAudible — 파일 끝 대신 소리가 끝나는 지점(audibleEndOf)에서 끝낸다(opt-in, getTextSound 참고).
@@ -602,6 +662,13 @@ export const getTextSound = async (text, lang, onMeta, rate = 1, opts = {}) => {
     }
 
     const playRate = Number.isFinite(rate) && rate > 0 ? rate : 1;
+
+    // 0순위: 앱 네이티브 재생(새 앱) — 앱에 다녀와도 첫 터치 없이 소리가 난다. 앱이 응답하지 않으면 아래 웹 재생으로.
+    if (nativeAudioOn()) {
+      const played = await playViaNative(audioUrl, key, playRate, onMeta, requestId);
+      if (played !== null) return;
+      if (requestId !== currentRequestId) return;
+    }
 
     // 1순위: Web Audio(공유 AudioContext). Android WebView 에서 HTMLMediaElement 재생이 세션 도중
     // 통째로 멈추는(currentTime 정지) 사례가 있어 기본 경로로 쓴다. iOS 는 무음 스위치 정책 때문에
@@ -702,6 +769,7 @@ export const getTextSound = async (text, lang, onMeta, rate = 1, opts = {}) => {
 
 export const stopCurrentSound = () => {
   runPreemptHooks();
+  if (nativeAudioOn()) sendAudio('audio_tts_stop', {});
   if (currentCleanup) {
     currentCleanup();
     currentCleanup = null;

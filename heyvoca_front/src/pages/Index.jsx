@@ -7,6 +7,8 @@ import { useVocabulary } from '../context/VocabularyContext';
 import Splash from '../v2/pages/Splash';
 import postMessageManager from '../utils/postMessageManager';
 import { loadStatus, prefetchV2, prefetchV2Assets } from '../v2/api/prefetch';
+import { nativeAudioOn } from '../v2/lib/feel/nativeAudio';
+import { preloadFeelNative } from '../v2/lib/feel/nativePreload';
 import '../index.css';
 
 const GRACE_DELAY = 420; // 바가 100% 찬 뒤 네비게이트 전 대기(ms)
@@ -77,6 +79,16 @@ const Index = () => {
     return () => { alive = false; };
   }, [isV2, isLoginChecked, isLogin]);
 
+  // 효과음·배경음을 앱(네이티브)에 넘겨 받아 두게 한다 — 홈에 들어가자마자 터치 없이 소리가 나게.
+  // 예전 앱·브라우저는 바로 통과. 앱이 늦어도 6초 뒤엔 넘어간다(그때는 웹 재생).
+  const [soundReady, setSoundReady] = useState(() => !(isV2 && nativeAudioOn()));
+  useEffect(() => {
+    if (soundReady) return undefined;
+    const t = setTimeout(() => setSoundReady(true), 6000);
+    preloadFeelNative().finally(() => setSoundReady(true));
+    return () => clearTimeout(t);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   // 화면 코드·그림·글꼴은 로그인 확인과 동시에 받기 시작한다(데이터만 로그인 뒤에)
   useEffect(() => { if (isV2) prefetchV2Assets(); }, [isV2]);
 
@@ -112,6 +124,7 @@ const Index = () => {
     { done: !isRecentStudyLoading, msg: '최근 학습 기록 받는 중' },
     { done: !isBookStoreLoading, msg: '서점 단어장 목록 받는 중' },
     { done: !isAchievementCriteriaLoading, msg: '업적 기준 받는 중' },
+    { done: soundReady, msg: '소리 준비 중' },
     { done: v2Ready, msg: '' },
   ];
 
