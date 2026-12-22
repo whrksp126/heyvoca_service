@@ -79,6 +79,9 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
     if (openOnMount === 'shop') openShop()
     if (openOnMount === 'stats') openStats()
     if (openOnMount === 'dict') openDict(w)
+    else if (!openOnMount && !openSettingsOnMount) {
+      try { if (localStorage.getItem('hv2:resumeOcr')) openDict() } catch { /* noop */ }
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

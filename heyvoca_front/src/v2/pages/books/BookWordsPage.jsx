@@ -7,7 +7,7 @@ import { SheetFrame } from '../common/Sheet'
 import icSettings from '../../assets/hv/icons/settings@2x.webp'
 import Backdrop from '../home/Backdrop'
 import { INK, Slab, outlined } from '../home/HomeParts'
-import { u, UNIT_STYLE, padTop, padBot } from '../home/scale'
+import { u, UNIT_STYLE, padTop, padBot, COL } from '../home/scale'
 import { RoundBtn, IcBack } from '../common/TopBar'
 import BuySheet from '../shop/BuySheet'
 import { coverSrc } from './covers'
@@ -201,7 +201,7 @@ export default function BookWordsPage({ source, id, close }) {
       </div>
 
       <div className="relative min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex flex-col" style={{ width: u(343), padding: `${u(18)} 0 ${u(20)}` }}>
+        <div className="mx-auto flex flex-col" style={{ width: COL, padding: `${u(18)} 0 ${u(20)}` }}>
           {/* 단어장 정보 */}
           <Panel>
             <div className="flex items-center" style={{ padding: `${u(14)} ${u(14)} ${u(14)} ${u(12)}`, gap: u(12) }}>
@@ -246,9 +246,9 @@ export default function BookWordsPage({ source, id, close }) {
       {source === 'shop' && d && (
         <div className="relative flex shrink-0 justify-center" style={{ padding: `${u(10)} 0 ${padBot(18)}`, background: 'linear-gradient(to bottom, rgba(var(--hv-page-rgb),0), var(--hv-page) 30%)' }}>
           {d.bought ? (
-            <div className="flex items-center justify-center" style={{ width: u(343), height: u(56), borderRadius: u(18), background: 'var(--c-E6EFE9,#E6EFE9)', border: `${u(2)} solid var(--c-C6DACD,#C6DACD)`, fontSize: u(18), color: 'var(--c-7C9A88,#7C9A88)' }}>내 단어장에 있어요</div>
+            <div className="flex items-center justify-center" style={{ width: COL, height: u(56), borderRadius: u(18), background: 'var(--c-E6EFE9,#E6EFE9)', border: `${u(2)} solid var(--c-C6DACD,#C6DACD)`, fontSize: u(18), color: 'var(--c-7C9A88,#7C9A88)' }}>내 단어장에 있어요</div>
           ) : (
-            <Slab label="구매하기" face="var(--c-FDB660,#FDB660)" edge="var(--c-D98C34,#D98C34)" base="var(--c-E9A04B,#E9A04B)" depth={6} radius={18} onPress={buy} style={{ width: u(343), height: u(60) }}>
+            <Slab label="구매하기" face="var(--c-FDB660,#FDB660)" edge="var(--c-D98C34,#D98C34)" base="var(--c-E9A04B,#E9A04B)" depth={6} radius={18} onPress={buy} style={{ width: COL, height: u(60) }}>
               <span className="flex h-full items-center justify-center" style={{ gap: u(8), fontSize: u(21), ...outlined('var(--c-C77B26,#C77B26)', 5) }}>
                 <span className="flex items-center" style={{ gap: u(3) }}><Img src={gem} w={22} /><span>{d.price}</span></span>구매하기
               </span>

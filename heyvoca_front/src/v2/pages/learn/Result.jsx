@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { feel, useCountUp } from '../../lib/feel'
 import Backdrop from '../home/Backdrop'
 import { INK, Slab, outlined } from '../home/HomeParts'
-import { u, UNIT_STYLE, padTop, padBot } from '../home/scale'
+import { u, UNIT_STYLE, padTop, padBot, COL } from '../home/scale'
 import { Confetti, TONES, unitPx } from './fx'
 import SpriteActor from '../common/SpriteActor'
 import icSprout from '../../assets/hv/learn/ic_sprout@2x.webp'
@@ -380,10 +380,10 @@ function Words({ mode, answers, seconds, onHome, onNext, known, learned }) {
     <motion.div className="absolute inset-0 flex flex-col overflow-hidden" style={{ background: 'var(--hv-page)' }}
       initial={{ x: '100%' }} animate={{ x: 0 }} transition={{ type: 'spring', damping: 30, stiffness: 300 }}>
       <Backdrop />
-      <div className="relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto" style={{ scrollbarWidth: 'none', padding: `${padTop(54)} 0 ${u(12)}` }}>
+      <div className="relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto" style={{ scrollbarWidth: 'none', padding: `${padTop(54)} 0 calc(${padBot(22)} + ${u(96)})` }}>
         <h1 style={{ fontSize: u(30), lineHeight: 1, ...outlined('var(--c-E07A3A,#E07A3A)', 6.5) }}>학습 결과</h1>
 
-        <div className="flex" style={{ width: u(343), gap: u(9), marginTop: u(20) }}>
+        <div className="flex" style={{ width: COL, gap: u(9), marginTop: u(20) }}>
           {isNew ? (
             <>
               <Stat label="새로 배운 단어" value={learned.length} delay={0.2} />
@@ -399,7 +399,7 @@ function Words({ mode, answers, seconds, onHome, onNext, known, learned }) {
         </div>
 
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.42 }}
-          style={{ width: u(343), marginTop: u(14), borderRadius: u(18), background: 'var(--c-FFFDF8,#FFFDF8)', border: `${u(2)} solid var(--c-E3D3BC,#E3D3BC)`, boxShadow: `0 ${u(3)} 0 var(--c-E9DCC8,#E9DCC8)`, padding: `${u(12)} ${u(14)} ${u(4)}` }}>
+          style={{ width: COL, marginTop: u(14), borderRadius: u(18), background: 'var(--c-FFFDF8,#FFFDF8)', border: `${u(2)} solid var(--c-E3D3BC,#E3D3BC)`, boxShadow: `0 ${u(3)} 0 var(--c-E9DCC8,#E9DCC8)`, padding: `${u(12)} ${u(14)} ${u(4)}` }}>
           <div className="flex items-center justify-between" style={{ marginBottom: u(4) }}>
             <span style={{ fontSize: u(16) }}>{isNew ? '오늘 배운 새 단어' : '오늘 만난 단어'}</span>
             <span className="hv-body" style={{ fontSize: u(12.5), color: SUB }}>{isNew ? `${words.length}개` : `${words.filter((x) => x.ok).length} / ${words.length}`}</span>
@@ -418,7 +418,9 @@ function Words({ mode, answers, seconds, onHome, onNext, known, learned }) {
         </motion.div>
       </div>
 
-      <div className="relative mx-auto flex shrink-0" style={{ width: u(343), gap: u(10), padding: `${u(8)} 0 ${padBot(22)}`, minHeight: u(86) }}>
+      {/* 버튼 줄은 목록 위에 떠 있다 — 위쪽을 투명하게 풀어 단어가 버튼 아래로 살짝 비쳐 흘러가게(잘린 느낌 X) */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0" style={{ height: `calc(${padBot(22)} + ${u(118)})`, background: 'linear-gradient(to bottom, rgba(var(--hv-page-rgb),0) 0%, var(--hv-page) 46%)' }} />
+      <div className="absolute inset-x-0 bottom-0 mx-auto flex" style={{ width: COL, gap: u(10), padding: `${u(8)} 0 ${padBot(22)}`, minHeight: u(86) }}>
         {showBtns && (
           <>
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>

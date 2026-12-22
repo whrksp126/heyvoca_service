@@ -6,7 +6,7 @@ import { saveNickname } from '../../api/profile'
 import { SheetFrame } from '../common/Sheet'
 import Backdrop from '../home/Backdrop'
 import { INK, Slab, outlined } from '../home/HomeParts'
-import { u, UNIT_STYLE, padTop, padBot } from '../home/scale'
+import { u, UNIT_STYLE, padTop, padBot, COL } from '../home/scale'
 import { RoundBtn, IcBack } from '../common/TopBar'
 import AvatarSheet, { AvatarFrame } from './AvatarSheet'
 import AchievementSheet from './AchievementSheet'
@@ -192,7 +192,7 @@ export default function ProfilePage({ close }) {
         </div>
 
         {/* 프로필 카드 */}
-        <Panel style={{ width: u(343), marginTop: u(18) }}>
+        <Panel style={{ width: COL, marginTop: u(18) }}>
           <div className="flex items-center" style={{ gap: u(13), padding: `${u(16)} ${u(14)} ${u(14)}` }}>
             <button type="button" aria-label="프로필 꾸미기" onClick={openAvatar} className="relative shrink-0">
               <AvatarFrame avatar={user.avatar} costume={user.costume} frame={frame} size={100} />
@@ -218,11 +218,11 @@ export default function ProfilePage({ close }) {
         </Panel>
 
         {/* 나의 업적 */}
-        <div className="flex items-end justify-between" style={{ width: u(343), marginTop: u(22), padding: `0 ${u(4)}` }}>
+        <div className="flex items-end justify-between" style={{ width: COL, marginTop: u(22), padding: `0 ${u(4)}` }}>
           <span style={{ fontSize: u(18) }}>나의 업적 <span className="hv-body" style={{ fontSize: u(13), color: SUB }}>(달성 {ach.done} / {ach.total})</span></span>
           <LinkBtn onPress={() => openAch()}>달성 기준</LinkBtn>
         </div>
-        <div className="grid grid-cols-3" style={{ width: u(343), marginTop: u(10), rowGap: u(12), justifyItems: 'center' }}>
+        <div className="grid grid-cols-3" style={{ width: COL, marginTop: u(10), rowGap: u(12), justifyItems: 'center' }}>
           {ach.items.map((it) => <Badge key={it.key} item={it} onPress={() => openAch(it.key)} />)}
         </div>
       </div>

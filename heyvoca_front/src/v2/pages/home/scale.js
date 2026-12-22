@@ -13,3 +13,6 @@ export const UNIT_STYLE = { '--u': `min(calc(100vw / ${BASE_W}), calc(var(--hv-v
 // Android 는 앱이 웹뷰를 내비 바 위에서 끝내므로 아래 safe-area 를 쓰지 않는다(--hv-sab: 0px, V2App).
 export const padTop = (n) => `max(${u(n)}, calc(var(--hv-sat, env(safe-area-inset-top)) + ${u(n)} - 24px))`
 export const padBot = (n) => `max(${u(n)}, calc(var(--hv-sab, env(safe-area-inset-bottom)) + ${u(n)} - 20px))`
+
+// 본문 폭 — 머리(X·더보기, 최대 u(560) · 좌우 u(23))와 같은 좌우 끝. 화면이 짧아 u 가 작아져도 가로는 꽉 채운다.
+export const COL = `min(calc(100vw - ${u(46)}), ${u(514)})`

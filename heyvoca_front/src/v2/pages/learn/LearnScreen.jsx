@@ -8,7 +8,7 @@ import { speakWord, speakText, wordSay, meaningSay, prefetchSay } from '../../li
 import { feel } from '../../lib/feel'
 import Backdrop from '../home/Backdrop'
 import { INK, Slab, outlined } from '../home/HomeParts'
-import { u, UNIT_STYLE, padTop, padBot } from '../home/scale'
+import { u, UNIT_STYLE, padTop, padBot, COL } from '../home/scale'
 import { RoundBtn, BROWN } from '../common/TopBar'
 import { SheetFrame } from '../common/Sheet'
 import { newDirector, reviewDirector, sentenceDirector, rebuildFrom } from './session'
@@ -119,7 +119,7 @@ const ok = (fb) => (fb.good ? ['var(--c-B9DAAE,#B9DAAE)', 'var(--c-D6EBCF,#D6EBC
 /** 채점 피드백 자리 — 문제와 버튼 사이에 늘 같은 높이로 비워 두고, 채점 뒤 말풍선만 뜬다 */
 function FeedbackZone({ fb }) {
   return (
-    <div className="relative mx-auto shrink-0" style={{ width: u(343), height: u(104) }}>
+    <div className="relative mx-auto shrink-0" style={{ width: COL, height: u(104) }}>
       <AnimatePresence>
         {fb && (
           <motion.div key={fb.good ? 'g' : 'b'} className="absolute" style={{ left: u(112), right: 0, bottom: u(8), transformOrigin: '0% 100%' }}
@@ -411,7 +411,7 @@ function PickWords({ data, onStart, onClose }) {
         </p>
       </div>
       <div className="relative min-h-0 flex-1 overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
-        <div className="mx-auto flex flex-col" style={{ width: u(343), gap: u(8), padding: `${u(14)} 0 ${u(16)}` }}>
+        <div className="mx-auto flex flex-col" style={{ width: COL, gap: u(8), padding: `${u(14)} 0 ${u(16)}` }}>
           {words.map((w) => {
             const on = sel.includes(w.id)
             return (
@@ -430,7 +430,7 @@ function PickWords({ data, onStart, onClose }) {
           })}
         </div>
       </div>
-      <div className="relative mx-auto flex shrink-0" style={{ width: u(343), padding: `${u(8)} 0 ${padBot(22)}` }}>
+      <div className="relative mx-auto flex shrink-0" style={{ width: COL, padding: `${u(8)} 0 ${padBot(22)}` }}>
         <MainBtn label={sel.length ? `${sel.length}개 배우기` : '단어를 골라 주세요'} on={sel.length > 0} arrow onPress={() => onStart(sel)} />
       </div>
     </div>
@@ -993,7 +993,7 @@ export default function LearnScreen() {
           animate={{ opacity: 1, x: 0, y: 0 }} exit={{ opacity: 0, x: -28, transition: { duration: 0.2, ease: [0.4, 0, 1, 1] } }}
           transition={firstSlide ? { type: 'spring', damping: 20, stiffness: 200, delay: 0.3 } : { duration: 0.22, ease: [0, 0, 0.2, 1] }}>
           <div data-fit-area className="relative flex min-h-0 flex-1 flex-col overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
-            <motion.div ref={slideRef} className="mx-auto flex w-full flex-1 flex-col" style={{ width: u(343), padding: `${u(30)} 0 ${u(8)}`, transformOrigin: '50% 30%' }}
+            <motion.div ref={slideRef} className="mx-auto flex w-full flex-1 flex-col" style={{ width: COL, padding: `${u(30)} 0 ${u(8)}`, transformOrigin: '50% 30%' }}
               initial={firstSlide ? { scale: 0.84 } : false} animate={{ scale: 1 }}
               transition={{ type: 'spring', damping: 13, stiffness: 150, delay: 0.3 }}>
               {item.kind === 'guide' && <GuideSlide g={item.g} data={item.data} />}
@@ -1013,7 +1013,7 @@ export default function LearnScreen() {
           <FeedbackZone fb={fb} />
 
           {/* 아래 — (모르겠어요 · 힌트 | 토끼) · 채점/다음 */}
-          <div className="relative z-[1] mx-auto flex shrink-0 items-end" style={{ width: u(343), gap: u(10), padding: `${u(6)} 0 ${showKeys ? u(12) : `${padBot(22)}`}` }}>
+          <div className="relative z-[1] mx-auto flex shrink-0 items-end" style={{ width: COL, gap: u(10), padding: `${u(6)} 0 ${showKeys ? u(12) : `${padBot(22)}`}` }}>
             {isQ && <LeftSlot fb={fb} onUnknown={unknown} onHint={hint} buttons={isQ} noHint={!!q?.pretest} hintLeft={hintLeft} locked={covered && q?.type === 'mc' && !graded} />}
             <MainBtn label={mainLabel} on={mainOn} arrow={graded || item.kind === 'guide'} onPress={mainPress} />
           </div>

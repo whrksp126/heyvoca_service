@@ -4,7 +4,7 @@ import { useOverlay } from '../../overlay'
 import { useShop } from '../../api'
 import Backdrop from '../home/Backdrop'
 import { INK, Slab, outlined } from '../home/HomeParts'
-import { u, UNIT_STYLE, padTop, padBot } from '../home/scale'
+import { u, UNIT_STYLE, padTop, padBot, COL } from '../home/scale'
 import { RoundBtn, IcBack } from '../common/TopBar'
 import header from '../../assets/hv/shop/header@2x.webp'
 import gem from '../../assets/hv/profile/ic_gem@2x.webp'
@@ -107,7 +107,7 @@ function Chip({ active, children, onPress }) {
 /** 처마 바로 아래 두 갈래 탭 — 고른 탭은 처마 색(분홍)으로 도드라진다 */
 function Tabs({ tab, onChange }) {
   return (
-    <div className="flex" style={{ width: u(343), padding: u(4), gap: u(4), borderRadius: u(18), background: 'var(--c-F3E7D4,#F3E7D4)', border: `${u(2)} solid ${EDGE}` }}>
+    <div className="flex" style={{ width: COL, padding: u(4), gap: u(4), borderRadius: u(18), background: 'var(--c-F3E7D4,#F3E7D4)', border: `${u(2)} solid ${EDGE}` }}>
       {[['books', '단어장 스토어'], ['items', '학습 아이템']].map(([k, label]) => {
         const on = tab === k
         return (
@@ -145,7 +145,7 @@ function BookStore({ shop, onBuy, onOpenBook }) {
   }, [limit, all.length])
   const books = all.slice(0, limit)
   return (
-    <div className="flex flex-col" style={{ width: u(343) }}>
+    <div className="flex flex-col" style={{ width: COL }}>
       <div className="flex overflow-x-auto" style={{ scrollbarWidth: 'none', gap: u(7), margin: `0 ${u(-23)}`, padding: `${u(2)} ${u(23)} ${u(4)}` }}>
         {(shop.categories || []).map((c) => <Chip key={c.key} active={cat === c.key} onPress={() => setCat(c.key)}>{c.label}</Chip>)}
       </div>
@@ -200,7 +200,7 @@ const ITEM_ART = { shield: shieldArt, combo: shopArt('it_combo'), hint: shopArt(
 
 function ItemShop({ shop, onBuy }) {
   return (
-    <div className="flex flex-col" style={{ width: u(343), gap: u(4) }}>
+    <div className="flex flex-col" style={{ width: COL, gap: u(4) }}>
       {(shop.items || []).map((it) => (
         <Card key={it.key} tone={it.tone} tag={it.badge} height={128}>
           <span className="flex h-full items-center" style={{ padding: `${u(8)} ${u(14)} 0 ${u(12)}`, gap: u(12) }}>

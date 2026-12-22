@@ -6,7 +6,7 @@ import { useIdleSetting } from '../../lib/idleSetting'
 import { useFeelSettings, setSetting, feel as fx } from '../../lib/feel'
 import Backdrop from '../home/Backdrop'
 import { INK } from '../home/HomeParts'
-import { u, UNIT_STYLE, padTop, padBot } from '../home/scale'
+import { u, UNIT_STYLE, padTop, padBot, COL } from '../home/scale'
 import { RoundBtn, IcBack } from '../common/TopBar'
 import { WIDGET_KINDS, getWidgetKind } from '../../lib/widget'
 import { DailyNewSheet, NotifySheet, ThemeSheet, AccountSheet, LabSheet, SentenceLabSheet, LangSheet, LANGS, Flag, WidgetSheet, LicenseSheet, IdleSheet, NewOrderSheet, NEW_ORDERS, QuizSheet, QUIZ_DIRS } from './SettingSheets'
@@ -133,7 +133,7 @@ function GuideButton({ onPress }) {
   const { pressed, handlers } = usePress(onPress, { minMs: 90 })
   const d = 5
   return (
-    <div className="relative" style={{ width: u(343) }}>
+    <div className="relative" style={{ width: COL }}>
       <button type="button" aria-label="헤이보카 학습 가이드" {...handlers}
         className="relative block w-full select-none touch-manipulation"
         style={{ height: u(50) }}>
@@ -185,7 +185,7 @@ export default function SettingsPage({ close }) {
         <FeelToggles style={{ marginTop: u(16) }} />
 
         {/* 일반 */}
-        <Panel style={{ width: u(343), marginTop: u(14) }}>
+        <Panel style={{ width: COL, marginTop: u(14) }}>
           <SectionHead title="일반" />
           <Row title="학습 언어" value={LANGS.find((l) => l.id === (st?.learning_lang || 'en'))?.name || '영어'} extra={<Flag id={st?.learning_lang || 'en'} w={26} />} onPress={sheet(LangSheet, '학습 언어')} />
           <Row title="알림 설정" sub="학습 유도 알림 · 혜택 · 이벤트" value={st?.notify?.study || st?.notify?.marketing ? '켜짐' : '꺼짐'} onPress={sheet(NotifySheet, '알림 설정')} />
@@ -195,7 +195,7 @@ export default function SettingsPage({ close }) {
         </Panel>
 
         {/* 학습 — 신규 단어 학습 · 단어 학습 설정을 한 판에 */}
-        <Panel style={{ width: u(343), marginTop: u(12) }}>
+        <Panel style={{ width: COL, marginTop: u(12) }}>
           <SectionHead title="학습" />
           <Row title="신규 학습 단어 개수" value={`하루 ${st?.daily_new ?? 5}개`} onPress={sheet(DailyNewSheet, '신규 학습 단어 개수')} />
           <Row title="새 단어 순서" value={NEW_ORDERS.find((o) => o.id === (st?.study?.new_order || 'random'))?.short} onPress={sheet(NewOrderSheet, '새 단어 고르는 순서')} />
@@ -204,14 +204,14 @@ export default function SettingsPage({ close }) {
         </Panel>
 
         {/* 실험실 — 먼저 떠올려 보기 */}
-        <Panel style={{ width: u(343), marginTop: u(12) }}>
+        <Panel style={{ width: COL, marginTop: u(12) }}>
           <SectionHead title="실험실" />
           <Row title="먼저 떠올려 보기" sub="보기를 보기 전에 답을 먼저 떠올려 봐요" value={st?.lab?.recall_first ? '켜짐' : '꺼짐'} onPress={sheet(LabSheet, '실험실')} />
           <Row title="실전 예문 학습" sub="배운 단어의 예문으로 문장 완성" value={st?.study?.sentence === true ? '켜짐' : '꺼짐'} onPress={sheet(SentenceLabSheet, '실전 예문 학습')} last />
         </Panel>
 
         {/* 계정 */}
-        <Panel style={{ width: u(343), marginTop: u(12) }}>
+        <Panel style={{ width: COL, marginTop: u(12) }}>
           <SectionHead title="계정" />
           <Row title="진행 상황 저장"
             value={st?.account?.linked ? `${st?.account?.provider === 'apple' ? 'Apple' : 'Google'} 연동됨` : '연동 안 됨'}
@@ -220,7 +220,7 @@ export default function SettingsPage({ close }) {
         </Panel>
 
         {/* 기타 */}
-        <Panel style={{ width: u(343), marginTop: u(12) }}>
+        <Panel style={{ width: COL, marginTop: u(12) }}>
           <SectionHead title="기타" />
           <Row title="라이선스" sub="소리·글꼴·사전 데이터·오픈소스 출처" onPress={sheet(LicenseSheet, '라이선스')} last />
         </Panel>

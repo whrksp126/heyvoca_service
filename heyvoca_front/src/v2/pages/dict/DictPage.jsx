@@ -4,7 +4,7 @@ import usePress from '../../components/usePress'
 import { useOverlay } from '../../overlay'
 import { useDictHome, suggestWords, useDictWord, addToMyBook, useMyBooks, useMe } from '../../api'
 import BookWordsPage from '../books/BookWordsPage'
-import OcrPage from './OcrPage'
+import OcrPage, { takeOcrResume } from './OcrPage'
 import SpeechSheet from './SpeechSheet'
 import ShopPage from '../shop/ShopPage'
 import { requestDictWordApi } from '../../../api/report'
@@ -14,7 +14,7 @@ import { MOCK_ON } from '../../api/mock'
 import { speakWord } from '../../lib/tts'
 import Backdrop from '../home/Backdrop'
 import { INK, Slab, outlined } from '../home/HomeParts'
-import { u, UNIT_STYLE, padTop, padBot } from '../home/scale'
+import { u, UNIT_STYLE, padTop, padBot, COL } from '../home/scale'
 import { RoundBtn, IcBack } from '../common/TopBar'
 import heyHello from '../../assets/hv/dict/hey_hello@2x.webp'
 import heyLook from '../../assets/hv/dict/hey_look@2x.webp'
@@ -113,7 +113,7 @@ function BookRow({ cover, title, sub, onPress, last, strong }) {
 function HomeView({ recent, books, onPick, onOpenBook, focused }) {
   const few = (books?.books?.length ?? 0) <= 4
   return (
-    <div className="flex min-h-0 flex-1 flex-col" style={{ width: u(343) }}>
+    <div className="flex min-h-0 flex-1 flex-col" style={{ width: COL }}>
       <div className="flex items-center justify-between">
         <span style={{ fontSize: u(16) }}>최근 검색어</span>
         {recent.list.length > 0 && <button type="button" onClick={recent.clear} style={{ fontSize: u(12.5), color: SUB }}><span className="hv-body">전체 삭제</span></button>}
@@ -177,13 +177,13 @@ function SuggestView({ q, items, loading, onPick }) {
   const ql = q.trim().toLowerCase()
   if (!items.length) {
     return (
-      <div className="flex flex-1 flex-col items-center" style={{ width: u(343) }}>
+      <div className="flex flex-1 flex-col items-center" style={{ width: COL }}>
         <Center img={heyLook} title={loading ? '찾는 중…' : '검색해 볼까요?'} sub={loading ? '단어를 찾고 있어요!' : '다 적고 검색을 누르면 사전에서 찾아요'} />
       </div>
     )
   }
   return (
-    <div className="flex flex-col" style={{ width: u(343) }}>
+    <div className="flex flex-col" style={{ width: COL }}>
       <span className="hv-body" style={{ padding: `0 ${u(4)}`, fontSize: u(12.5), color: SUB }}>연관 검색어 {items.length}</span>
       <div className="overflow-hidden" style={{ marginTop: u(8), borderRadius: u(16), background: 'var(--c-FFFDF8,#FFFDF8)', border: `${u(1.5)} solid var(--c-E6D8C2,#E6D8C2)`, boxShadow: `0 ${u(2)} ${u(8)} rgba(150,110,70,.08)` }}>
         {items.map((it, i) => {
@@ -219,7 +219,7 @@ function SuggestRow({ it, ql, last, onPress }) {
 
 function EmptyView({ onRegister }) {
   return (
-    <div className="flex flex-1 flex-col items-center" style={{ width: u(343) }}>
+    <div className="flex flex-1 flex-col items-center" style={{ width: COL }}>
       <Center img={heyHuh} w={160} title="검색 결과가 없어요" sub={<>찾으시는 단어가 없어요.<br />다른 단어로 다시 검색해 보세요.</>}>
         <div style={{ marginTop: u(18) }}>
           <Slab label="사전에 추가 요청" face="var(--c-FFFDF8,#FFFDF8)" edge="var(--c-D6C2A4,#D6C2A4)" base="var(--c-E9DBC4,#E9DBC4)" depth={4} radius={14} onPress={onRegister} style={{ width: u(170), height: u(42) }}>
@@ -300,7 +300,7 @@ function DetailView({ d, onAdd, onSpeak, onAllExamples, onStore }) {
   const status = mine.status || (mine.in_book ? (mine.stage ? 'learning' : 'unlearned') : 'none')
   const exs = d.examples || []
   return (
-    <div className="flex flex-col" style={{ width: u(343), gap: u(12) }}>
+    <div className="flex flex-col" style={{ width: COL, gap: u(12) }}>
       {/* 단어 카드 — 단어가 맨 위, 그 아래 품사별 뜻 */}
       <Panel face="var(--c-FDEDE8,#FDEDE8)" edge="var(--c-E5B9AE,#E5B9AE)" base="var(--c-F2CFC6,#F2CFC6)">
         <div style={{ padding: `${u(14)} ${u(14)} ${u(12)} ${u(16)}` }}>
@@ -389,7 +389,7 @@ function ToolBtn({ label, src, w, bg, edge, onPress }) {
 function SearchBar({ value, onChange, onSubmit, onClear, onCamera, onMic, inputRef, onFocusChange, placeholder = '영어 단어를 찾아보세요' }) {
   const typing = value.length > 0
   return (
-    <form onSubmit={(e) => { e.preventDefault(); onSubmit() }} className="flex items-center" style={{ width: u(343), gap: u(8) }}>
+    <form onSubmit={(e) => { e.preventDefault(); onSubmit() }} className="flex items-center" style={{ width: COL, gap: u(8) }}>
       <div className="relative min-w-0 flex-1" style={{ paddingBottom: u(4) }}>
         <div aria-hidden className="absolute inset-x-0 bottom-0" style={{ top: u(4), borderRadius: u(16), background: BASE, border: `${u(2)} solid ${EDGE}` }} />
         <div className="relative flex items-center" style={{ height: u(50), borderRadius: u(16), background: 'var(--c-FFFDF8,#FFFDF8)', border: `${u(2)} solid ${EDGE}`, padding: `0 ${u(8)} 0 ${u(12)}`, gap: u(8) }}>
@@ -433,6 +433,12 @@ export default function DictPage({ close, initialWord = '' }) {
   const inputRef = useRef(null)
   const [focused, setFocused] = useState(false)
   const detail = useDictWord(word)
+  const pickRef = useRef(null)
+  const openOcr = (autoSource) => ov.openFullSheet(({ close: c }) => <OcrPage close={c} learning={ja ? 'ja' : 'en'} onPick={(w) => pickRef.current?.(w)} autoSource={autoSource} />, { title: '사진으로 찾기', bare: true })
+  useEffect(() => {
+    const r = takeOcrResume()
+    if (r) setTimeout(() => openOcr(r.source), 350)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // 입력 중 연관 검색어 — 살짝 기다렸다 부른다
   useEffect(() => {
@@ -447,6 +453,7 @@ export default function DictPage({ close, initialWord = '' }) {
   // 어디서 들어온 말이든(말로 찾기 'Apple', 사진 'apple,') 같은 모양으로 — 사전 결과와 글자가 달라 '찾는 중'에 멈추지 않게
   const norm = (w) => (w || '').trim().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '').toLowerCase()
   const pick = (raw) => { const w = norm(raw); if (!w) return; setQ(w); setWord(w); recent.push(w); inputRef.current?.blur() }
+  pickRef.current = pick
   const submit = () => pick(q)
   const change = (v) => { setQ(v); setWord('') }
   const clear = () => { setQ(''); setWord(''); inputRef.current?.focus() }
@@ -507,7 +514,7 @@ export default function DictPage({ close, initialWord = '' }) {
       {/* 검색창 */}
       <div className="relative flex shrink-0 justify-center" style={{ padding: `${u(8)} 0 ${padBot(18)}` }}>
         <SearchBar value={q} onChange={change} onSubmit={submit} onClear={clear} inputRef={inputRef} onFocusChange={(f) => setTimeout(() => setFocused(f), f ? 0 : 120)} placeholder={ja ? '일본어·한국어로 찾아보세요' : '영어·한국어로 찾아보세요'}
-          onCamera={() => ov.openFullSheet(({ close: c }) => <OcrPage close={c} learning={ja ? 'ja' : 'en'} onPick={pick} />, { title: '사진으로 찾기', bare: true })}
+          onCamera={() => openOcr()}
           onMic={() => ov.openSheet(({ close: c }) => <SpeechSheet close={c} learning={ja ? 'ja' : 'en'} onPick={pick} />, { title: '말로 찾기', bare: true })} />
       </div>
     </div>

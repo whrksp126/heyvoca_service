@@ -26,7 +26,7 @@ function useSave() {
   }
 }
 
-const Note = ({ children }) => <p className="hv-body text-center" style={{ marginTop: u(14), fontSize: u(12.5), lineHeight: 1.5, color: SUB }}>{children}</p>
+const Note = ({ children }) => children && <p className="hv-body text-center" style={{ marginTop: u(14), fontSize: u(12.5), lineHeight: 1.5, color: SUB }}>{children}</p>
 
 /** 하루 학습량 — 새로 심는 단어 수 */
 /** 절전 화면 — 아무것도 안 만지고 정한 시간이 지나면 화면을 어둡게 덮고 배경음을 멈춘다(누르면 바로 돌아옴) */
@@ -35,8 +35,8 @@ export function IdleSheet({ close }) {
   const set = (patch) => setCfg(setIdleSetting(patch))
   return (
     <SheetFrame title="절전 화면" close={close}>
-      <ToggleRow title="절전 화면 쓰기" desc="한동안 만지지 않으면 화면을 어둡게 덮고 배경음을 잠시 멈춰요. 화면을 누르면 바로 돌아와요" on={cfg.on} onChange={(v) => set({ on: v })} last />
-      <p className="hv-body" style={{ marginTop: u(12), fontSize: u(13.5), color: 'var(--c-6E5A4E,#6E5A4E)', opacity: cfg.on ? 1 : 0.5 }}>얼마나 만지지 않으면 켤까요?</p>
+      <ToggleRow title="절전 화면 쓰기"  on={cfg.on} onChange={(v) => set({ on: v })} last />
+      <p className="hv-body" style={{ marginTop: u(12), fontSize: u(13.5), color: 'var(--c-6E5A4E,#6E5A4E)', opacity: cfg.on ? 1 : 0.5 }}>켜지는 시간</p>
       <div className="grid grid-cols-5" style={{ marginTop: u(10), gap: u(8) }}>
         {IDLE_MINS.map((m) => (
           <Choice key={m} selected={cfg.on && cfg.min === m} disabled={!cfg.on} onPress={() => set({ min: m })} style={{ height: u(58), justifyContent: 'center' }}>
@@ -46,7 +46,6 @@ export function IdleSheet({ close }) {
           </Choice>
         ))}
       </div>
-      <Note>이 기기에만 적용돼요</Note>
     </SheetFrame>
   )
 }
@@ -58,7 +57,6 @@ export function DailyNewSheet({ close }) {
   const opts = [[5, '가볍게'], [10, '산책하듯'], [15, '꾸준히'], [20, '추천'], [30, '부지런히'], [40, '몰아서']]
   return (
     <SheetFrame title="신규 학습 단어 개수" close={close}>
-      <p className="hv-body text-center" style={{ fontSize: u(13.5), color: 'var(--c-6E5A4E,#6E5A4E)' }}>신규 단어 학습에서 하루에 새로 배울 단어 수를 골라 주세요</p>
       <div className="grid grid-cols-3" style={{ marginTop: u(14), gap: u(10) }}>
         {opts.map(([n, label]) => (
           <Choice key={n} selected={cur === n} onPress={() => save({ daily_new: n })} style={{ height: u(70), justifyContent: 'center' }}>
@@ -69,7 +67,6 @@ export function DailyNewSheet({ close }) {
           </Choice>
         ))}
       </div>
-      <Note>단어 학습(복습)에 나오는 단어는 이 수와 상관없이 때가 되면 나와요</Note>
     </SheetFrame>
   )
 }
@@ -79,7 +76,7 @@ function ToggleRow({ title, desc, on, onChange, last }) {
     <div className="relative flex items-center" style={{ minHeight: u(60), padding: `${u(8)} ${u(4)}`, gap: u(12) }}>
       <span className="flex min-w-0 flex-1 flex-col">
         <span style={{ fontSize: u(16.5), color: INK }}>{title}</span>
-        <span className="hv-body" style={{ marginTop: u(2), fontSize: u(12.5), color: SUB }}>{desc}</span>
+        {desc && <span className="hv-body" style={{ marginTop: u(2), fontSize: u(12.5), color: SUB }}>{desc}</span>}
       </span>
       <Toggle on={on} onChange={onChange} label={title} />
       {!last && <span aria-hidden className="absolute inset-x-0 bottom-0" style={{ height: u(1.2), background: 'var(--c-EFE5D6,#EFE5D6)' }} />}
@@ -128,9 +125,9 @@ export function NotifySheet({ close }) {
   }
   return (
     <SheetFrame title="알림 설정" close={close}>
-      <ToggleRow title="학습 유도 알림" desc="오후 1시와 저녁 9시에 오늘의 남은 학습량을 알려 드려요" on={!!n.study} onChange={(v) => set('study', v)} />
-      <ToggleRow title="혜택 · 이벤트" desc="이벤트와 보석 혜택 소식을 알려 드려요" on={!!n.marketing} onChange={(v) => set('marketing', v)} last />
-      <Note>{n.has_device === false && !inApp() ? '알림은 헤이보카 앱에서 받을 수 있어요.' : '기기에서 알림을 꺼 두면 여기 설정과 관계없이 오지 않아요.'}</Note>
+      <ToggleRow title="학습 유도 알림" desc="오후 1시 · 저녁 9시" on={!!n.study} onChange={(v) => set('study', v)} />
+      <ToggleRow title="혜택 · 이벤트" on={!!n.marketing} onChange={(v) => set('marketing', v)} last />
+      <Note>{n.has_device === false && !inApp() ? '알림은 헤이보카 앱에서 받을 수 있어요' : null}</Note>
     </SheetFrame>
   )
 }
@@ -207,7 +204,7 @@ function ConfirmAccount({ close, danger }) {
         </div>
       )}>
       <p className="hv-body break-keep text-center" style={{ padding: `${u(6)} 0 ${u(8)}`, fontSize: u(14.5), lineHeight: 1.55, color: SUB }}>
-        {danger ? <>학습 기록·단어장·보석이 모두 지워지고<br />되돌릴 수 없어요.</> : <>같은 계정으로 다시 로그인하면<br />학습 기록을 그대로 이어 갈 수 있어요.</>}
+        {danger ? '모든 기록이 지워지고 되돌릴 수 없어요' : null}
       </p>
     </SheetFrame>
   )
@@ -237,7 +234,6 @@ export function AccountSheet({ close }) {
           {acc.email && <span className="hv-body" style={{ marginTop: u(2), fontSize: u(13), color: SUB }}>{acc.email}</span>}
         </span>
       </div>
-      <Note>학습 기록과 단어장은 이 계정에 자동으로 저장돼요.<br />다른 기기에서도 같은 계정으로 이어서 키울 수 있어요.</Note>
     </SheetFrame>
   )
 }
@@ -255,8 +251,7 @@ export function LabSheet({ close }) {
   }
   return (
     <SheetFrame title="실험실" close={close}>
-      <ToggleRow title="먼저 떠올려 보기" desc="보기를 보기 전에 답을 먼저 떠올려 봐요. 바로 떠오르지 않으면 솔직하게 '모르겠어요'를 눌러요" on={!!lab.recall_first} onChange={(v) => set('recall_first', v)} last />
-      <Note>실험 중인 기능이에요. 언제든 끌 수 있어요.</Note>
+      <ToggleRow title="먼저 떠올려 보기" desc="보기 전에 답을 먼저 떠올려요" on={!!lab.recall_first} onChange={(v) => set('recall_first', v)} last />
     </SheetFrame>
   )
 }
@@ -267,8 +262,7 @@ export function SentenceLabSheet({ close }) {
   const save = useSave()
   return (
     <SheetFrame title="실전 예문 학습" close={close}>
-      <ToggleRow title="실전 예문 학습" desc="배운 단어의 예문으로 문장을 완성해요. 켜면 홈 화면에 실전 예문 버튼이 생겨요" on={st?.study?.sentence === true} onChange={(v) => save({ study: { sentence: v } })} last />
-      <Note>실험 중인 기능이에요. 언제든 끌 수 있어요.</Note>
+      <ToggleRow title="실전 예문 학습" desc="켜면 홈에 실전 예문 버튼이 생겨요" on={st?.study?.sentence === true} onChange={(v) => save({ study: { sentence: v } })} last />
     </SheetFrame>
   )
 }
@@ -326,7 +320,7 @@ export function LangSheet({ close }) {
           </Choice>
         ))}
       </div>
-      <Note>단어장 · 사전 · 상점 · 학습이 고른 언어로 바뀌어요.<br />언어마다 학습 기록은 따로 쌓여요.</Note>
+      <Note>언어마다 학습 기록은 따로 쌓여요</Note>
     </SheetFrame>
   )
 }
@@ -344,10 +338,10 @@ function OptRow({ selected, onPress, title, desc, disabled }) {
 }
 
 export const NEW_ORDERS = [
-  { id: 'random', short: '골고루', name: '골고루 섞어서', desc: '담아 둔 단어 중에서 골고루 골라요' },
-  { id: 'added', short: '담은 순서', name: '단어장에 담은 순서', desc: '먼저 담은 단어부터 차례대로 배워요' },
-  { id: 'level', short: '쉬운 단어부터', name: '쉬운 단어부터', desc: '난이도(영어 CEFR · 일본어 JLPT)가 낮은 단어부터 배워요' },
-  { id: 'pick', short: '직접 고르기', name: '매번 직접 고르기', desc: '신규 단어 학습을 시작할 때 배울 단어를 직접 골라요' },
+  { id: 'random', short: '골고루', name: '골고루 섞어서' },
+  { id: 'added', short: '담은 순서', name: '단어장에 담은 순서' },
+  { id: 'level', short: '쉬운 단어부터', name: '쉬운 단어부터' },
+  { id: 'pick', short: '직접 고르기', name: '매번 직접 고르기' },
 ]
 
 /** 새 단어 고르는 순서 */
@@ -360,15 +354,14 @@ export function NewOrderSheet({ close }) {
       <div className="flex flex-col" style={{ gap: u(10), paddingTop: u(4) }}>
         {NEW_ORDERS.map((o) => <OptRow key={o.id} selected={cur === o.id} onPress={() => save({ study: { new_order: o.id } })} title={o.name} desc={o.desc} />)}
       </div>
-      <Note>신규 단어 학습에 나올 단어를 고르는 기준이에요</Note>
     </SheetFrame>
   )
 }
 
 export const QUIZ_DIRS = [
-  { id: 'mix', short: '섞어서', name: '섞어서', desc: '단어 → 뜻, 뜻 → 단어를 번갈아 풀어요' },
-  { id: 'w2m', short: '단어 → 뜻', name: '단어 보고 뜻 맞히기', desc: '영어 단어 · 문장을 보고 뜻을 골라요' },
-  { id: 'm2w', short: '뜻 → 단어', name: '뜻 보고 단어 맞히기', desc: '뜻 · 한글 문장을 보고 영어를 골라요' },
+  { id: 'mix', short: '섞어서', name: '섞어서' },
+  { id: 'w2m', short: '단어 → 뜻', name: '단어 보고 뜻 맞히기' },
+  { id: 'm2w', short: '뜻 → 단어', name: '뜻 보고 단어 맞히기' },
 ]
 
 /** 문제 유형 — 방향 · 듣기 문제 · 문제 자동 읽기 */
@@ -381,13 +374,12 @@ export function QuizSheet({ close, onChange }) {
   const cur = q.quiz_dir || 'mix'
   return (
     <SheetFrame title="문제 유형" close={close}>
-      <p className="hv-body" style={{ fontSize: u(13), color: SUB, margin: `${u(2)} 0 ${u(8)}` }}>문제 방향 · 사지선다 · 카드 맞추기 · 실전 예문에 적용돼요</p>
       <div className="flex flex-col" style={{ gap: u(10) }}>
         {QUIZ_DIRS.map((o) => <OptRow key={o.id} selected={cur === o.id} onPress={() => save({ study: { quiz_dir: o.id } })} title={o.name} desc={o.desc} />)}
       </div>
       <div style={{ marginTop: u(12) }}>
-        <ToggleRow title="듣기 문제" desc="소리만 듣고 뜻을 고르는 문제도 섞어 나와요" on={q.quiz_listen !== false} onChange={(v) => save({ study: { quiz_listen: v } })} />
-        <ToggleRow title="문제 자동 읽기" desc="문제가 나오면 단어 · 뜻 · 문장을 바로 읽어 줘요" on={q.auto_speak !== false} onChange={(v) => save({ study: { auto_speak: v } })} last />
+        <ToggleRow title="듣기 문제" on={q.quiz_listen !== false} onChange={(v) => save({ study: { quiz_listen: v } })} />
+        <ToggleRow title="문제 자동 읽기" on={q.auto_speak !== false} onChange={(v) => save({ study: { auto_speak: v } })} last />
       </div>
     </SheetFrame>
   )
@@ -405,7 +397,7 @@ export function WidgetSheet({ close }) {
             title={w.ready ? w.name : `${w.name} (준비 중)`} desc={w.sub} />
         ))}
       </div>
-      <Note>휴대폰 홈 화면을 길게 눌러 위젯에서 ‘헤이보카’를 추가해요.<br />고른 내용이 위젯에 보여요.</Note>
+      <Note>홈 화면을 길게 눌러 위젯을 추가해요</Note>
     </SheetFrame>
   )
 }

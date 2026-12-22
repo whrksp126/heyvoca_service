@@ -1,6 +1,6 @@
 """가입 축하 보석 — dev 환경에서만 새 회원에게 보석을 기본 지급한다(prod·local 은 지급 없음).
 
-지급량은 SIGNUP_BONUS_GEM 환경변수로 바꿀 수 있고(없으면 dev=100, 그 외=0), 원장(gem_log)에
+지급량은 SIGNUP_BONUS_GEM 환경변수로 바꿀 수 있고(없으면 dev=350, 그 외=0), 원장(gem_log)에
 source_type='signup' 으로 남겨 같은 사람에게 두 번 주지 않는다. 실패해도 로그인은 막지 않는다.
 """
 import os
@@ -17,7 +17,7 @@ def signup_bonus_amount():
     raw = (os.getenv('SIGNUP_BONUS_GEM') or '').strip()
     if raw.isdigit():
         return int(raw)
-    return 100 if env_name() == 'dev' else 0
+    return 350 if env_name() == 'dev' else 0
 
 
 def grant_signup_gems(user_id):

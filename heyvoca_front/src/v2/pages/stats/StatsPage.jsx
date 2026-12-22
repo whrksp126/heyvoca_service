@@ -5,7 +5,7 @@ import usePress from '../../components/usePress'
 import { useOverlay } from '../../overlay'
 import Backdrop from '../home/Backdrop'
 import { INK, Slab, outlined } from '../home/HomeParts'
-import { u, UNIT_STYLE, padTop, padBot } from '../home/scale'
+import { u, UNIT_STYLE, padTop, padBot, COL } from '../home/scale'
 import { RoundBtn, IcBack } from '../common/TopBar'
 import { SheetFrame } from '../common/Sheet'
 import { useStats, statsPage } from '../../api/stats'
@@ -136,9 +136,9 @@ function ListPage({ title, close, children, footer }) {
         </div>
       </div>
       <div className="relative min-h-0 flex-1 overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
-        <div className="mx-auto" style={{ width: u(343), paddingBottom: u(20) }}>{children}</div>
+        <div className="mx-auto" style={{ width: COL, paddingBottom: u(20) }}>{children}</div>
       </div>
-      {footer && <div className="relative mx-auto shrink-0" style={{ width: u(343), padding: `${u(8)} 0 ${padBot(20)}` }}>{footer}</div>}
+      {footer && <div className="relative mx-auto shrink-0" style={{ width: COL, padding: `${u(8)} 0 ${padBot(20)}` }}>{footer}</div>}
     </div>
   )
 }
@@ -203,7 +203,7 @@ function WeekPanel({ onOpen }) {
   const st = weekStart()
   const en = new Date(st); en.setDate(st.getDate() + 6)
   return (
-    <Panel style={{ width: u(343) }}>
+    <Panel style={{ width: COL }}>
       <PressRow onPress={onOpen} label="이번 주 학습 자세히" style={{ display: 'block' }}>
         <SectionHead title="이번 주 학습" icon={icWeek}
           right={<span className="hv-body flex items-center" style={{ gap: u(6), fontSize: u(13), color: SUB }}>{md(st)} ~ {md(en)}<Chevron /></span>} />
@@ -390,7 +390,7 @@ function ReviewPanel({ onWeak, onMaster, onStudied, onAll, onStudy }) {
   const weak = tab === 'weak'
   const list = D[tab].items
   return (
-    <div className="relative" style={{ width: u(343) }}>
+    <div className="relative" style={{ width: COL }}>
       {/* 물 주는 토끼 — 판 오른쪽 위에 걸터앉기 */}
       <Img src={heyRetry} w={70} className="absolute z-[2]" style={{ right: u(8), top: u(-60) }} />
       <Panel>
@@ -571,7 +571,7 @@ function Timeline({ sessions, onOpen }) {
 function TimelinePanel({ onOpen, onAll }) {
   const { sessions: SESSIONS } = useD()
   return (
-    <Panel style={{ width: u(343) }}>
+    <Panel style={{ width: COL }}>
       <SectionHead title="최근 기록" icon={icReview} />
       <div style={{ paddingBottom: u(6) }}>
         {SESSIONS.length ? <Timeline sessions={SESSIONS.slice(0, 5)} onOpen={onOpen} /> : <div className="whitespace-pre-line"><EmptyRow text={'아직 학습 기록이 없어요.\n단어 학습을 마치면 여기 쌓여요.'} /></div>}

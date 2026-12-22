@@ -7,7 +7,7 @@ import { useOverlay } from '../../overlay'
 import { feel } from '../../lib/feel'
 import Backdrop from '../home/Backdrop'
 import { INK, Slab, outlined } from '../home/HomeParts'
-import { u, UNIT_STYLE, padTop, padBot } from '../home/scale'
+import { u, UNIT_STYLE, padTop, padBot, COL } from '../home/scale'
 import { RoundBtn, IcBack } from '../common/TopBar'
 import { showNotice } from '../common/notice'
 import icCamera from '../../assets/hv/dict/ic_camera@2x.webp'
@@ -30,7 +30,17 @@ const IcAlbum = () => (
  * 사진으로 찾기 — 카메라로 찍거나 앨범에서 고르면 앱(ML Kit)이 글자를 읽고, 사전에 있는 단어만 골라 보여 준다.
  * 단어를 누르면 사전에서 그 단어를 연다. 기존 OCR(앱 openImagePicker → ocrResult, 서버 /ocr/words) 그대로.
  */
-export default function OcrPage({ close, learning = 'en', onPick }) {
+const RESUME_KEY = 'hv2:resumeOcr'
+/** 설정 앱에서 권한을 켜고 돌아왔는지 — 15분 안이면 한 번만 꺼내 준다 */
+export function takeOcrResume() {
+  try {
+    const r = JSON.parse(localStorage.getItem(RESUME_KEY) || 'null')
+    localStorage.removeItem(RESUME_KEY)
+    return r && Date.now() - r.t < 15 * 60 * 1000 ? r : null
+  } catch { return null }
+}
+
+export default function OcrPage({ close, learning = 'en', onPick, autoSource }) {
   const ov = useOverlay()
   const ja = learning === 'ja'
   const [phase, setPhase] = useState('choose') // choose | wait | result
@@ -66,8 +76,12 @@ export default function OcrPage({ close, learning = 'en', onPick }) {
         postMessageManager.sendMessageToReactNative('ocrPermissionAck', {})
         const what = m?.data?.source === 'library' ? '사진' : '카메라'
         setPhase(payload ? 'result' : 'choose')
-        const go = await showNotice({ title: `${what} 권한이 필요해요`, body: `사진으로 단어를 찾으려면 ${what} 접근을 허용해 주세요.\n설정에서 ${what}를 켜고 돌아오면 바로 쓸 수 있어요.`, ok: '설정 열기', cancel: '닫기' })
-        if (go) postMessageManager.sendMessageToReactNative('openAppSettings', {})
+        const go = await showNotice({ title: `${what} 권한이 필요해요`, ok: '설정 열기', cancel: '닫기' })
+        if (go) {
+          // iOS 는 권한을 바꾸면 앱을 새로 띄운다 — 돌아오면 사진 찾기를 바로 다시 연다
+          try { localStorage.setItem(RESUME_KEY, JSON.stringify({ t: Date.now(), source: m?.data?.source === 'library' ? 'library' : 'camera' })) } catch { /* noop */ }
+          postMessageManager.sendMessageToReactNative('openAppSettings', {})
+        }
       }),
       postMessageManager.waitFor('ocrError', (m) => { ov.toast(m?.data?.message || '사진에서 글자를 읽지 못했어요'); setPhase(payload ? 'result' : 'choose') }),
     ]
@@ -90,6 +104,12 @@ export default function OcrPage({ close, learning = 'en', onPick }) {
     setPhase('wait')
     postMessageManager.sendMessageToReactNative('openImagePicker', { source, lang: learning })
   }
+
+  useEffect(() => {
+    if (!autoSource) return undefined
+    const t = setTimeout(() => pickSource(autoSource), 450)
+    return () => clearTimeout(t)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // 사진 위 표시 — 사전에 있는 단어가 찍힌 자리
   const pw = payload?.size?.width || 0
@@ -144,7 +164,7 @@ export default function OcrPage({ close, learning = 'en', onPick }) {
       ) : (
         <div className="relative flex min-h-0 flex-1 flex-col items-center" style={{ padding: `${u(16)} 0 0` }}>
           {/* 사진 + 찾은 단어 표시 */}
-          <div ref={boxRef} className="relative shrink-0 overflow-hidden" style={{ width: u(343), height: u(300), borderRadius: u(18), background: 'var(--c-2B211B,#2B211B)', border: `${u(2)} solid var(--c-CDB89C,#CDB89C)` }}>
+          <div ref={boxRef} className="relative shrink-0 overflow-hidden" style={{ width: COL, height: u(300), borderRadius: u(18), background: 'var(--c-2B211B,#2B211B)', border: `${u(2)} solid var(--c-CDB89C,#CDB89C)` }}>
             {payload?.img && fit > 0 && (
               <div className="absolute" style={{ left: (box.w - pw * fit) / 2, top: (box.h - ph * fit) / 2, width: pw * fit, height: ph * fit }}>
                 <img src={payload.img.startsWith('data:') ? payload.img : `data:image/jpeg;base64,${payload.img}`} alt="촬영한 사진" draggable={false} className="absolute inset-0 h-full w-full" />
@@ -162,11 +182,11 @@ export default function OcrPage({ close, learning = 'en', onPick }) {
           </div>
 
           {/* 찾은 단어 목록 */}
-          <div className="flex w-full items-center justify-between" style={{ width: u(343), marginTop: u(16) }}>
+          <div className="flex w-full items-center justify-between" style={{ width: COL, marginTop: u(16) }}>
             <span style={{ fontSize: u(16) }}>찾은 단어 <span className="hv-body" style={{ fontSize: u(13), color: SUB }}>{busy ? '' : `${matched.length}개`}</span></span>
             <button type="button" onClick={() => { feel.tap(); setPhase('choose'); setPayload(null) }} className="hv-body" style={{ fontSize: u(13.5), color: SUB, textDecoration: 'underline' }}>다시 찍기</button>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto" style={{ width: u(343), marginTop: u(8), paddingBottom: `${padBot(20)}`, scrollbarWidth: 'none' }}>
+          <div className="min-h-0 flex-1 overflow-y-auto" style={{ width: COL, marginTop: u(8), paddingBottom: `${padBot(20)}`, scrollbarWidth: 'none' }}>
             {busy && <span className="hv-body block text-center" style={{ marginTop: u(24), fontSize: u(14), color: SUB }}>사전에서 찾는 중…</span>}
             {!busy && matched.length === 0 && <span className="hv-body block text-center break-keep" style={{ marginTop: u(24), fontSize: u(14), color: SUB }}>사전에 있는 단어를 찾지 못했어요. 글자가 잘 보이게 다시 찍어 보세요</span>}
             {!busy && matched.length > 0 && (
