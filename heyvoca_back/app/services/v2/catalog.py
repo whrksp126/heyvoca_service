@@ -5,10 +5,11 @@
 - 아이템은 기존 농장 상점(farm_v2.shop) — 지금 실제로 있는 아이템은 '연속 학습 보호권' 하나다.
 """
 import json
+import re
 from uuid import UUID
 
 from flask import current_app, request
-from sqlalchemy import func
+from sqlalchemy import func, or_
 
 from app import db
 from app.models.models import UserVoca, UserVocaBook, UserVocaBookMap, FarmItem
@@ -204,6 +205,109 @@ def _korean(q):
     return any('가' <= ch <= '힣' or 'ㄱ' <= ch <= 'ㆎ' for ch in q)
 
 
+# 영어 검색에서 무시하는 글자 — 띄어쓰기·하이픈·아포스트로피·마침표 (part time = part-time = parttime)
+_IGNORED = (' ', '-', "'", '’', '.')
+SUGGEST_MAX = 10
+TYPO_UNDER = 5        # 결과가 이보다 적을 때만 한 글자 틀린 철자를 보충한다
+TYPO_MIN_LEN = 4
+
+
+def _norm(text):
+    return re.sub(r"[\s\-'’‘.]", '', str(text or '').lower())
+
+
+def _norm_col(col):
+    for ch in _IGNORED:
+        col = func.replace(col, ch, '')
+    return col
+
+
+def _like(text):
+    return text.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
+
+
+def _starts(col, letters):
+    """첫 글자 범위로 먼저 좁힌다(word 인덱스 사용). 기호로 시작하는 표제어('-ing' 등)는 따로 포함."""
+    return or_(*[col.like(_like(c) + '%', escape='\\') for c in sorted(set(letters)) + ["'", '-', '.']])
+
+
+def _one_typo(a, b):
+    """글자 하나 바뀜·빠짐·더 들어감, 또는 이웃 두 글자 순서 바뀜."""
+    if a == b or abs(len(a) - len(b)) > 1:
+        return False
+    i = 0
+    while i < min(len(a), len(b)) and a[i] == b[i]:
+        i += 1
+    if len(a) == len(b):
+        return a[i + 1:] == b[i + 1:] or (a[i:i + 2] == b[i:i + 2][::-1] and a[i + 2:] == b[i + 2:])
+    short, long_ = (a, b) if len(a) < len(b) else (b, a)
+    return short[i:] == long_[i + 1:]
+
+
+def _typo_rank(typed, word):
+    """흔한 실수부터: 겹글자 빠뜨림 > 순서 뒤바뀜 > 글자 빠뜨림 > 다른 글자 > 글자 더 침."""
+    if len(word) > len(typed):
+        i = next((i for i, (a, b) in enumerate(zip(typed, word)) if a != b), len(typed))
+        return 0 if word[i] in (word[i - 1:i], word[i + 1:i + 2]) else 2
+    if len(word) < len(typed):
+        return 4
+    return 1 if sorted(word) == sorted(typed) else 3
+
+
+def _english_ids(q, base_words):
+    """기존 결과(base_words) 뒤에 보충할 voca id. (맨 앞에 둘 것, 뒤에 붙일 것)
+
+    순서: 표기 그대로 일치 > 기호를 뺀 일치 > 기존 앞부분 일치 > 기호를 뺀 앞부분 > 가운데 단어 > 한 글자 오타.
+    """
+    from app.models.models import Voca
+    qn = _norm(q)
+    if not qn:
+        return [], []
+    norm = _norm_col(Voca.word)
+    seen = {w.lower() for w in base_words}
+    front, back = [], []
+
+    def take(rows, out):
+        for vid, word in rows:
+            if word.lower() not in seen:
+                seen.add(word.lower())
+                out.append(vid)
+
+    def total():
+        return len(front) + len(base_words) + len(back)
+
+    prefix = (db.session.query(Voca.id, Voca.word)
+              .filter(_starts(Voca.word, qn[0]), norm.like(_like(qn) + '%', escape='\\')))
+    rows = prefix.order_by((norm == qn).desc(), func.length(Voca.word), Voca.word).limit(SUGGEST_MAX * 2).all()
+    if not any(w.lower() == q.lower() for w in base_words):
+        take([r for r in rows if _norm(r[1]) == qn], front)
+    take(rows, back)
+
+    if total() < SUGGEST_MAX and len(qn) >= 3:
+        # 가운데 단어 — 여러 단어로 된 표제어만 훑는다(인덱스를 못 써서 결과가 모자랄 때만)
+        many = (db.session.query(Voca.id, Voca.word)
+                .filter(or_(Voca.word.like('% %'), Voca.word.like('%-%')),
+                        norm.like('%' + _like(qn) + '%', escape='\\'))
+                .order_by(func.length(Voca.word), Voca.word).limit(100).all())
+
+        def at_word(word):
+            parts = re.split(r'[\s\-]+', word)
+            return any(_norm(''.join(parts[i:])).startswith(qn) for i in range(1, len(parts)))
+
+        take([r for r in many if at_word(r[1])][:SUGGEST_MAX - total()], back)
+
+    if total() < TYPO_UNDER and len(qn) >= TYPO_MIN_LEN and qn.isascii() and qn.isalpha():
+        # 첫 글자는 맞거나 두 번째 글자와 뒤바뀌었다고 본다
+        near = (db.session.query(Voca.id, Voca.word)
+                .filter(_starts(Voca.word, qn[:2]),
+                        func.char_length(norm).between(len(qn) - 1, len(qn) + 1)).all())
+        hits = sorted((r for r in near if _one_typo(qn, _norm(r[1]))),
+                      key=lambda r: (r[1][:1].lower() != qn[0], _typo_rank(qn, _norm(r[1])), r[1].lower()))
+        take(hits[:TYPO_UNDER - total()], back)
+
+    return front, back
+
+
 def suggest(user_id, q):
     from app.routes.search import search_word_en, search_word_korean
     q = str(q or '').strip()
@@ -212,9 +316,18 @@ def suggest(user_id, q):
     view = search_word_korean if _korean(q) else search_word_en
     status, body = _call(view, 'GET', '/search/partial', query={'word': q})
     data = body.get('data') if status < 300 else []
+    data = data if isinstance(data, list) else []
+    if not _korean(q) and _lang() != 'ja':
+        from app.routes.search import _build_word_objects
+        front, back = _english_ids(q, [w['word'] for w in data if isinstance(w, dict) and w.get('word')])
+        if front or back:
+            # 10개로 잘릴 것까지 만들지 않는다
+            back = back[:max(0, SUGGEST_MAX - len(front) - len(data))]
+            objs = _build_word_objects(front + back)
+            data = [objs[i] for i in front if i in objs] + data + [objs[i] for i in back if i in objs]
     from app.services.v2.learn_words import POS_KO
     items = []
-    for w in (data if isinstance(data, list) else [])[:10]:
+    for w in data[:SUGGEST_MAX]:
         if not isinstance(w, dict) or not w.get('word'):
             continue
         pos = (w.get('meaningPos') or [None])[0]
@@ -232,6 +345,18 @@ def _exact(word):
     return _build_word_objects([vid]).get(vid)
 
 
+def _loose(word):
+    """'part time' → 'part-time' 처럼 기호만 다른 표제어(영어 사전)."""
+    from app.models.models import Voca
+    qn = _norm(word)
+    if not qn or _lang() == 'ja' or _korean(word):
+        return None
+    head = (db.session.query(Voca.word)
+            .filter(_starts(Voca.word, qn[0]), _norm_col(Voca.word) == qn)
+            .order_by(func.length(Voca.word), Voca.id).limit(1).scalar())
+    return _exact(head) if head else None
+
+
 def dict_home(user_id):
     from app.services.v2 import prefs
     return {'recent': prefs.get(user_id)['recent_search']}
@@ -241,9 +366,9 @@ def dict_word(user_id, w):
     from app.services.v2 import prefs
     from app.services.v2.learn_words import POS_KO
     w = str(w or '').strip()
-    obj = _exact(w) or (_exact(w.lower()) if w.lower() != w else None)
+    obj = _exact(w) or (_exact(w.lower()) if w.lower() != w else None) or _loose(w)
     if not obj:
-        return {'word': w, 'found': False}
+        return {'query': w, 'word': w, 'found': False}
     prefs.push_recent(user_id, obj['word'])
     senses = {}
     for m, p in zip(obj.get('meanings') or [], obj.get('meaningPos') or [None] * 99):
@@ -255,7 +380,7 @@ def dict_word(user_id, w):
     if ipa and obj.get('language') != 'ja' and not str(ipa).startswith('/'):
         ipa = '/%s/' % ipa
     return {
-        'word': obj['word'], 'found': True, 'voca_id': obj.get('vocaId'), 'reading': obj.get('reading'),
+        'query': w, 'word': obj['word'], 'found': True, 'voca_id': obj.get('vocaId'), 'reading': obj.get('reading'),
         'language': obj.get('language') or _lang(), 'ipa': ipa,
         'senses': [{'pos': k, 'meanings': v} for k, v in senses.items()],
         'examples': examples,
