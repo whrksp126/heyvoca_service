@@ -282,8 +282,9 @@ def get_products():
     try:
         platform = request.args.get('platform', 'all')
         
-        # 플랫폼별 상품 조회
-        query = Product.query.filter_by(is_active=True)
+        # 플랫폼별 상품 조회 (1.2.0 새 상품은 /v2/shop/gems 전용)
+        from app.services.economy import NEW_GEM_PRODUCT_IDS
+        query = Product.query.filter_by(is_active=True).filter(~Product.product_id.in_(NEW_GEM_PRODUCT_IDS))
         if platform != 'all':
             query = query.filter_by(platform=platform)
         

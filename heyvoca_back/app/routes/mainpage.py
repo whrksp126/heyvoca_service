@@ -662,8 +662,11 @@ def api_get_active_products():
 
         
         # 활성화된 상품만 조회 (is_active=True)
+        # 1.2.0 새 상품은 /v2/shop/gems 전용 — 예전 앱 상점에는 예전 상품만
+        from app.services.economy import NEW_GEM_PRODUCT_IDS
         query = db.session.query(Product)\
-            .filter(Product.is_active == True)
+            .filter(Product.is_active == True)\
+            .filter(~Product.product_id.in_(NEW_GEM_PRODUCT_IDS))
         
         # 플랫폼 필터링 (platform이 'all'이 아닌 경우)
         if platform != 'web':

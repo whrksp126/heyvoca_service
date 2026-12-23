@@ -664,7 +664,8 @@ def _buy_item(user_id, key, qty):
 
 def gem_products(platform):
     from app.models.models import Product
-    q = Product.query.filter_by(is_active=True)
+    from app.services.economy import NEW_GEM_PRODUCT_IDS
+    q = Product.query.filter_by(is_active=True).filter(Product.product_id.in_(NEW_GEM_PRODUCT_IDS))
     if platform in ('ios', 'android'):
         q = q.filter_by(platform=platform)
     rows = q.order_by(Product.gem_amount.asc()).all()
