@@ -83,7 +83,7 @@ export default function FarmScene({ farm, water = false, from = null, signText }
   const BED = { l: 70, t: 70, w: 250 }
   const soil = BED.t + 36
   const cropX = BED.l + 108
-  const line1 = signText?.[0] ?? '이번 주 당근'
+  const line1 = signText?.[0] ?? '연속 학습 당근'
   const line2 = signText?.[1] ?? (shown >= 7 ? '수확 준비 완료!' : shown ? `${shown}일째 자라는 중` : '씨앗을 심어요')
 
   return (

@@ -20,7 +20,9 @@ import giftToday from '../../assets/hv/streak/gift_today@2x.webp'
 import BuySheet from '../shop/BuySheet'
 
 const ORANGE = 'var(--c-F5832F,#F5832F)'
-const DOW = ['월', '화', '수', '목', '금', '토', '일']
+const DOW = ['일', '월', '화', '수', '목', '금', '토']
+// 7일 주기는 사람마다 다른 날 시작한다 — 요일은 날짜에서 읽는다
+const dow = (day) => { const [y, m, d] = String(day?.date || '').split('-').map(Number); return d ? DOW[new Date(y, m - 1, d).getDay()] : '' }
 
 const Img = ({ src, w, style, className = '' }) => (
   <img src={src} alt="" draggable={false} className={`pointer-events-none select-none object-contain ${className}`} style={{ width: u(w), ...style }} />
@@ -134,7 +136,7 @@ function GiftOpen({ idx, reward, onClose }) {
         {open && (
           <motion.div className="flex flex-col items-center" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
             <p className="font-hv" style={{ fontSize: u(25), ...outlined('var(--c-C9663F,#C9663F)', 5) }}>{isShield ? `보호권 ${reward.amount}개!` : `보석 ${reward.amount}개!`}</p>
-            <p className="hv-body" style={{ marginTop: u(6), fontSize: u(14), color: 'var(--c-FFF4E2,#FFF4E2)' }}>{idx === 6 ? '한 주를 잘 마무리했어요!' : '오늘도 학습한 선물이에요'}</p>
+            <p className="hv-body" style={{ marginTop: u(6), fontSize: u(14), color: 'var(--c-FFF4E2,#FFF4E2)' }}>{idx === 6 ? '7일을 모두 채웠어요!' : '오늘도 학습한 선물이에요'}</p>
             <div style={{ marginTop: u(22) }}>
               <Slab label="받기" face="var(--c-FB8F6E,#FB8F6E)" edge="var(--c-D46B4E,#D46B4E)" base="var(--c-E67A5B,#E67A5B)" depth={6} radius={20} onPress={onClose} style={{ width: u(180), height: u(52) }}>
                 <span className="flex h-full items-center justify-center" style={{ fontSize: u(21), ...outlined('var(--c-C85F43,#C85F43)', 5) }}>받기</span>
@@ -154,7 +156,7 @@ export function WeekRow({ days, onOpen, popToday = false }) {
       {days.map((d, i) => (
         <motion.div key={i} initial={popToday && d.today ? { scale: 0.3, opacity: 0 } : false} animate={{ scale: 1, opacity: 1 }}
           transition={{ delay: 1.45, type: 'spring', damping: 9, stiffness: 300 }}>
-          <DayCell idx={i} label={DOW[i]} day={d} onOpen={onOpen} />
+          <DayCell idx={i} label={dow(d)} day={d} onOpen={onOpen} />
         </motion.div>
       ))}
     </div>
@@ -164,9 +166,9 @@ export function WeekRow({ days, onOpen, popToday = false }) {
 /** 이번 주 안내 한 줄 — 상태에 따라 */
 function weekLine(farm, studiedToday) {
   const stage = farm?.stage ?? 0
-  if (stage >= 7) return '이번 주 당근을 다 키웠어요!'
-  if (!studiedToday) return stage ? '오늘 학습하면 당근이 한 뼘 더 자라요' : '오늘 학습하고 이번 주 씨앗을 심어요'
-  return `이번 주 ${stage}일 학습 · 당근이 자라고 있어요`
+  if (stage >= 7) return '7일을 채워 당근을 수확했어요!'
+  if (!studiedToday) return stage ? '오늘 학습하면 당근이 한 뼘 더 자라요' : '오늘 학습하고 씨앗을 심어요'
+  return `${stage}일째 · 당근이 자라고 있어요`
 }
 
 export default function StreakSheet({ streak: initial, close }) {
@@ -180,7 +182,7 @@ export default function StreakSheet({ streak: initial, close }) {
   const streak = useHome().data?.streak || initial
   const [peek, setPeek] = useState(false) // 눈 버튼: 글자를 숨기고 농장만 보기
   const farm = streak?.farm
-  const days = farm?.days || DOW.map((_, i) => ({ state: 'future', today: false, gift: null, i }))
+  const days = farm?.days || Array.from({ length: 7 }, () => ({ state: 'future', today: false, gift: null }))
   const [opening, setOpening] = useState(null) // { idx, reward }
   const openGift = async (idx) => {
     try {
@@ -257,7 +259,7 @@ export default function StreakSheet({ streak: initial, close }) {
           {/* 이번 주 */}
           <div style={{ marginTop: u(22) }}><WeekRow days={days} onOpen={openGift} /></div>
           <p className="hv-body text-center" style={{ marginTop: u(14), fontSize: u(12.5), color: 'var(--c-A2826B,#A2826B)' }}>
-            수 · 금 · 일에 학습하면 선물 상자를 열 수 있어요
+            3 · 5 · 7일째를 채우면 선물 상자를 열 수 있어요
           </p>
 
           {/* 계속하기 */}

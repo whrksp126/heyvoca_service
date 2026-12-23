@@ -156,7 +156,7 @@ function FarmWater({ before, after, days, prevDays, onContinue }) {
     return () => { clearTimeout(t0); clearTimeout(t1); clearTimeout(t2); clearTimeout(t3) }
   }, [grown, days])
   const stage = after?.stage ?? 0
-  const line = stage >= 7 ? '이번 주 당근을 다 키웠어요!' : stage === 1 ? '이번 주 씨앗을 심었어요!' : '당근이 한 뼘 더 자랐어요!'
+  const line = stage >= 7 ? '7일을 채워 당근을 수확했어요!' : stage === 1 ? '씨앗을 심었어요!' : '당근이 한 뼘 더 자랐어요!'
   return (
     <motion.div className="absolute inset-0 flex flex-col items-center overflow-hidden" onClick={() => { if (canGo) { feel.tap(); onContinue() } }}
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.18 } }}

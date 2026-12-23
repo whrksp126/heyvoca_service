@@ -159,7 +159,7 @@ def build_home(user_id):
     streak['shields'] = shields(user_id)
     streak['gifts'] = [None] * 7
     from app.services.v2.weekfarm import build_week
-    streak['farm'] = build_week(user_id, studied_today=studied_today)
+    streak['farm'] = build_week(user_id)
     # 단어 학습(복습)은 한 번이라도 배운 단어가 있어야 열린다 — 없으면 신규 단어 학습부터
     from app.models.models import UserStudyLog as _L
     learned_any = db.session.query(_L.id).filter(_L.user_id == user_id).first() is not None
