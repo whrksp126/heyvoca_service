@@ -4,6 +4,7 @@
   python3 -m jobs.relaunch_reward plan --cutoff 2026-12-31T15:00:00 --write  # pending 행 생성(승인 후)
   python3 -m jobs.relaunch_reward status                                     # pending/claimed 집계
   python3 -m jobs.relaunch_reward revert --user <uuid> | --all-claimed       # 되돌리기
+  python3 -m jobs.relaunch_reward switch on|off|status                       # 출시 스위치(app_flag launch_120)
   python3 -m jobs.relaunch_reward derot [--write --backup /app/db/derot.json] # 썩은 단어 → 정상 복습
 
 cutoff 는 UTC(서버 DB created_at 기준). 출력에 이메일·이름은 없다.
@@ -24,6 +25,8 @@ def main():
     r = sub.add_parser('revert')
     r.add_argument('--user')
     r.add_argument('--all-claimed', action='store_true')
+    sw = sub.add_parser('switch')
+    sw.add_argument('value', choices=['on', 'off', 'status'])
     d = sub.add_parser('derot')
     d.add_argument('--write', action='store_true')
     d.add_argument('--backup')
@@ -40,6 +43,17 @@ def main():
             from sqlalchemy import func
             out = {s: c for s, c in db.session.query(RelaunchReward.status, func.count()).group_by(
                 RelaunchReward.status).all()}
+        elif a.cmd == 'switch':
+            from app.models.models import AppFlag
+            from app.services import economy
+            row = AppFlag.query.get(economy.LAUNCH_FLAG)
+            if a.value != 'status':
+                if row is None:
+                    db.session.add(AppFlag(key=economy.LAUNCH_FLAG, value=a.value))
+                else:
+                    row.value = a.value
+                db.session.commit()
+            out = {'launch_120': economy.launch_live(fresh=True), 'note': '워커마다 최대 15초 뒤 반영'}
         elif a.cmd == 'derot':
             out = relaunch.derot(write=a.write, backup_path=a.backup)
         else:
