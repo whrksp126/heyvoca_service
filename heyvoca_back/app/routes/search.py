@@ -1,4 +1,4 @@
-from app.utils.book_price import book_gem_price
+from app.utils.book_price import book_gem_price, bookstore_price
 import json
 import logging
 import re
@@ -522,7 +522,7 @@ def search_bookstore_all():
             "category": row.category,
             "color": color_data,
             "hide": row.hide,
-            "gem": book_gem_price(row.word_count),
+            "gem": bookstore_price(row.word_count, row.gem),
             "vocaCount": row.word_count,
             "notOwnedCount": not_owned_count,
             "language": lang,
@@ -599,7 +599,7 @@ def get_bookstore_detail(bookstoreId):
             "name": bookstore.name,
             "category": bookstore.category,
             "downloads": bookstore.downloads,
-            "gem": book_gem_price(bookstore.admin_voca_book.word_count if bookstore.admin_voca_book else 0),
+            "gem": bookstore_price(bookstore.admin_voca_book.word_count if bookstore.admin_voca_book else 0, bookstore.gem),
             "color": color_data,
             "vocaCount": bookstore.admin_voca_book.word_count,
             "language": lang,

@@ -131,13 +131,13 @@ def test_signup_bonus_once_per_account_and_again_after_rejoin(app):
             _cleanup([x for x in (a, b) if x])
 
 
-def test_signup_bonus_legacy_unchanged(app, flag):
+def test_signup_bonus_legacy_default(app, flag):
     from app.services import economy
     from app.utils import signup_bonus
     flag(False)
     with app.test_request_context('/google/oauth/app'):
         economy.mark_request()
-        legacy = 350 if signup_bonus.env_name() == 'dev' else 0
+        legacy = 350 if signup_bonus.env_name() == 'dev' else signup_bonus.LEGACY_SIGNUP_GEM
         assert signup_bonus.signup_bonus_amount() in (legacy, int(__import__('os').getenv('SIGNUP_BONUS_GEM') or -1))
 
 

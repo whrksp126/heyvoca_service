@@ -78,6 +78,9 @@ NUTRIENT_PACKS = [
     ('nutrient_30',  8, 30),
     ('nutrient_100', 25, 100),
 ]
+SHIELD_PACKS_LEGACY = [
+    ('shield_1', 10, 1),   # 예전 앱(출시 스위치 전) 가격 — shop.pack_groups() 가 고른다
+]
 SHIELD_PACKS = [
     ('shield_1', 200, 1),  # 2026-12-22 30 → 200
 ]

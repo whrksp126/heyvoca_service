@@ -1,4 +1,4 @@
-from app.utils.book_price import book_gem_price
+from app.utils.book_price import book_gem_price, bookstore_price
 import os
 import json
 import logging
@@ -680,7 +680,7 @@ def create_voca_book():
         gem_after = None
         if charge_book is not None:
             try:
-                _, gem_after = change_gem(user_id, -book_gem_price(charge_book.admin_voca_book.word_count if charge_book.admin_voca_book else 0), GemReason.BOOK_PURCHASE,
+                _, gem_after = change_gem(user_id, -bookstore_price(charge_book.admin_voca_book.word_count if charge_book.admin_voca_book else 0, charge_book.gem), GemReason.BOOK_PURCHASE,
                                           f'단어장 구매: {charge_book.name}', source_type='bookstore')
             except InsufficientGem as e:
                 db.session.rollback()

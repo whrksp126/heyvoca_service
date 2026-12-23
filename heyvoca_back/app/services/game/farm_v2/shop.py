@@ -41,13 +41,23 @@ GEM_SOURCE_TYPE = 'farm_item'
 
 # 상점 진열 순서 = 삽 → 회복제 → 보호권. 부패 후 처리 흐름에서 사용자가 먼저 찾는 것이
 # 삽이고, 보호권은 연속 학습 화면에서 따로 진입하는 상품이라 맨 뒤에 둔다.
-_PACK_GROUPS = [
+_PACK_GROUPS_V2 = [
     (FarmItem.SHOVEL,   C.SHOVEL_PACKS),
     (FarmItem.NUTRIENT, C.NUTRIENT_PACKS),
     (FarmItem.SHIELD,   C.SHIELD_PACKS),
     (FarmItem.COMBO,    C.COMBO_PACKS),
     (FarmItem.HINT,     C.HINT_PACKS),
 ]
+
+
+def pack_groups() -> list:
+    """새 경제면 새 가격·콤보 방패·힌트까지, 예전 앱(스위치 전)이면 예전 보호권 10보석·삽·회복제만.
+    예전 웹은 콤보·힌트 이름·그림을 몰라 제목 없는 상품이 보이고, 보호권 10보석이 화면에 고정돼 있다."""
+    from app.services.economy import v2_economy
+    if v2_economy():
+        return _PACK_GROUPS_V2
+    return [(FarmItem.SHOVEL, C.SHOVEL_PACKS), (FarmItem.NUTRIENT, C.NUTRIENT_PACKS),
+            (FarmItem.SHIELD, C.SHIELD_PACKS_LEGACY)]
 
 
 def _all_packs() -> list:
@@ -58,7 +68,7 @@ def _all_packs() -> list:
     먼저인지)를 아는 코드가 여기 말고는 없게 한다.
     """
     packs = []
-    for item_type, group in _PACK_GROUPS:
+    for item_type, group in pack_groups():
         for sku, gem_price, amount in group:
             packs.append({
                 'sku': sku,

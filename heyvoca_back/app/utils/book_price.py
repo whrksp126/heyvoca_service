@@ -5,6 +5,14 @@
 """
 
 
+def bookstore_price(word_count, legacy_gem):
+    """화면 표시·구매 차감 공통. 새 경제(새 앱·출시 스위치 후)는 단어 수 공식, 예전 앱은 사전의 bookstore.gem 그대로."""
+    from app.services.economy import v2_economy
+    if v2_economy():
+        return book_gem_price(word_count)
+    return int(legacy_gem if legacy_gem is not None else 10)
+
+
 def book_gem_price(word_count):
     n = int(word_count or 0)
     return max(10, (n // 10) * 10)

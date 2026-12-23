@@ -327,20 +327,25 @@ def _recovery_deadline(missed_day: dt.date, tz: str) -> dt.datetime:
     return end_utc + dt.timedelta(hours=C.STREAK_RECOVERY_HOURS)
 
 
+def _shield_packs():
+    from app.services.game.farm_v2.shop import pack_groups
+    return next(g for t, g in pack_groups() if t == FarmItem.SHIELD)
+
+
 def _shield_unit_price() -> int:
-    """보호권 1개의 보석 가격. `SHIELD_PACKS` 의 1개짜리 묶음이 정본이다."""
-    for sku, gem_price, amount in C.SHIELD_PACKS:
+    """보호권 1개의 보석 가격. 상점과 같은 묶음(shop.pack_groups — 새 경제/예전 앱)에서 고른다."""
+    for sku, gem_price, amount in _shield_packs():
         if amount == 1:
             return int(gem_price)
-    sku, gem_price, amount = C.SHIELD_PACKS[0]
+    sku, gem_price, amount = _shield_packs()[0]
     return int(round(float(gem_price) / float(amount)))
 
 
 def _shield_sku() -> str:
-    for sku, _gem_price, amount in C.SHIELD_PACKS:
+    for sku, _gem_price, amount in _shield_packs():
         if amount == 1:
             return sku
-    return C.SHIELD_PACKS[0][0]
+    return _shield_packs()[0][0]
 
 
 def _is_paused(st: UserStreak) -> bool:

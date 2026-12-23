@@ -273,6 +273,7 @@ def create_app():
   from app.routes import admin_daily_report  # noqa: F401  (일별 실사용자 리포트 — admin_bp에 /report/* 라우트 등록)
   from app.routes import admin_user_stats  # noqa: F401  (admin_bp에 /user-stats/* 등록 — 어드민 유저 관리)
   from app.routes import admin_support  # noqa: F401  (고객 문의 — admin_bp에 /support/* 등록)
+  from app.routes.onboarding_legacy import onboarding_legacy_bp  # 예전 웹용 /onboarding 대체 응답
   from app.routes.content_report import report_bp  # 오류 신고 — /report + admin_bp에 /reports/* 등록
 
   app.register_blueprint(health_bp)
@@ -297,6 +298,7 @@ def create_app():
   app.register_blueprint(farm_lab_bp)
   app.register_blueprint(script_bp)
   app.register_blueprint(report_bp)
+  app.register_blueprint(onboarding_legacy_bp)
   app.register_blueprint(admin_bp)
   app.register_blueprint(admin_voca_books_bp)
   from app.routes.v2 import v2_bp

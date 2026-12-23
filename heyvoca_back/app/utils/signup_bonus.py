@@ -1,7 +1,7 @@
 """가입 축하 보석.
 
 - 새 경제(services/economy.v2_economy — 새 앱 또는 출시 스위치 이후): economy.SIGNUP_GEM(350).
-- 그 밖(예전 앱, 스위치 전): 예전 규칙 그대로 — SIGNUP_BONUS_GEM 환경변수, 없으면 dev=350, 그 외=0.
+- 그 밖(예전 앱, 스위치 전): SIGNUP_BONUS_GEM 환경변수, 없으면 dev=350, 그 외=20(예전 온보딩 보상과 같은 값).
 
 계정당 1회(원장 gem_log source_type='signup'). 탈퇴 후 다시 가입하면 새 계정이라 다시 받는다(2026-12-23 결정).
 실패해도 로그인은 막지 않는다.
@@ -16,13 +16,17 @@ from app.services import economy
 from app.utils.gem import change_gem
 
 
+# 예전 웹 가입자는 온보딩(/onboarding/migrate)에서 20보석을 받았다. 그 API 가 없어졌으므로 가입 때 준다.
+LEGACY_SIGNUP_GEM = 20
+
+
 def signup_bonus_amount():
     if economy.v2_economy():
         return economy.SIGNUP_GEM
     raw = (os.getenv('SIGNUP_BONUS_GEM') or '').strip()
     if raw.isdigit():
         return int(raw)
-    return 350 if env_name() == 'dev' else 0
+    return 350 if env_name() == 'dev' else LEGACY_SIGNUP_GEM
 
 
 def grant_signup_gems(user_id):
