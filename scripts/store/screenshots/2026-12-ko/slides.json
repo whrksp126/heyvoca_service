@@ -4,5 +4,5 @@
  { "src": "spell_correct.png", "title": "<em>다양한 방식</em>으로<br>익혀요", "sub": "뜻 고르기부터 철자 입력까지", "bg": "#C7E3FD", "em": "#2F6CA8" },
  { "src": "books.png", "title": "원하는 단어장만<br><em>골라서</em>", "sub": "토익·일상 회화·비즈니스·여행 표현까지", "bg": "#FFE3F5", "em": "#C23F98" },
  { "src": "stats.png", "title": "헷갈리는<br>단어만 <em>콕</em>", "sub": "취약 단어만 모아 다시 공부해요", "bg": "#D3CAF9", "em": "#6A55B8" },
- { "src": "ja_correct.png", "title": "<em>일본어</em>도 똑같이<br>간편하게", "sub": "후리가나를 보며 뜻을 골라요", "bg": "#F8BFCA", "em": "#B93A5C" }
+ { "src": "ja_spell_correct.png", "title": "<em>일본어</em>도 똑같이<br>간편하게", "sub": "뜻을 보고 히라가나로 써 봐요", "bg": "#F8BFCA", "em": "#B93A5C" }
 ]
