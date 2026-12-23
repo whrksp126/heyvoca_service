@@ -269,6 +269,7 @@ def create_app():
   from app.routes import dict_admin  # noqa: F401  (사전 동기화 — admin_bp에 /dict/* 라우트 등록)
   from app.routes import admin_daily_report  # noqa: F401  (일별 실사용자 리포트 — admin_bp에 /report/* 라우트 등록)
   from app.routes import admin_user_stats  # noqa: F401  (admin_bp에 /user-stats/* 등록 — 어드민 유저 관리)
+  from app.routes import admin_support  # noqa: F401  (고객 문의 — admin_bp에 /support/* 등록)
   from app.routes.content_report import report_bp  # 오류 신고 — /report + admin_bp에 /reports/* 등록
 
   app.register_blueprint(health_bp)

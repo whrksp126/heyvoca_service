@@ -1511,6 +1511,34 @@ class ContentReport(db.Model):
     resolved_at   = Column(DateTime, nullable=True)
 
 
+class SupportInquiry(db.Model):
+    """고객 문의(2026-12). 앱 /v2/support 가 쓰고 어드민 '고객 문의' 화면(/admin/support)이 답한다.
+
+    FK 없음(content_report 와 같은 방식). 내용·답변이 자유 입력이라 탈퇴 때 행을 지운다.
+    """
+    __tablename__ = 'support_inquiry'
+    __table_args__ = (
+        Index('ix_support_inquiry_status_created', 'status', 'created_at'),
+        Index('ix_support_inquiry_user_created', 'user_id', 'created_at'),
+    )
+
+    id          = Column(BigInteger, primary_key=True, autoincrement=True)
+    user_id     = Column(BinaryUUID, nullable=False, comment='user.id 참조 (FK 없음)')
+    category    = Column(String(24), nullable=False, comment='payment|study|word|book|account|notify|bug|idea|etc')
+    topic       = Column(String(64), nullable=True)
+    content     = Column(Text, nullable=False)
+    status      = Column(String(16), nullable=False, default='open', server_default='open',
+                         comment='open|answered|closed')
+    reply       = Column(Text, nullable=True)
+    replied_by  = Column(String(64), nullable=True)
+    created_at  = Column(DateTime, nullable=False, default=datetime.utcnow)
+    replied_at  = Column(DateTime, nullable=True)
+    app_version = Column(String(32), nullable=True)
+    platform    = Column(String(16), nullable=True, comment='ios|android|web')
+    os_version  = Column(String(32), nullable=True)
+    device      = Column(String(64), nullable=True)
+
+
 class UserDailyActivity(db.Model):
     """사용자 일별 접속 기록(이슈 #25 12차, 2026-11) — 어드민 '유저 관리' 통계용.
 
