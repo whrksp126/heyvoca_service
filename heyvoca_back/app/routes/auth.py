@@ -2,7 +2,7 @@ from flask import render_template, redirect, url_for, request, session, jsonify,
 from functools import wraps
 from app import db, limiter
 from app.routes import auth_bp
-from app.models.models import User, Bookstore, GoalType, UserGoals, Goals, InviteMap, GemReason, UserHasToken, CheckIn, UserRecentStudy, UserVocaBook, Purchase, GemLog, UserVoca, UserVocaBookMap, UserCombo, UserVocaGame, UserStudySession, UserStudyLog, UserQuestionTypeStat, UserOnboardingMission, UserStreak, UserComebackMission, UserFarmItem, UserFarmItemLog, UserFarmSetting, UserFarmMigration, FarmEventLog, UserScriptProgress, UserV2Pref, UserComboLang, UserWeekGift, UserConfusedPair
+from app.models.models import User, Bookstore, GoalType, UserGoals, Goals, InviteMap, GemReason, UserHasToken, CheckIn, UserRecentStudy, UserVocaBook, Purchase, GemLog, UserVoca, UserVocaBookMap, UserCombo, UserVocaGame, UserStudySession, UserStudyLog, UserQuestionTypeStat, UserOnboardingMission, UserStreak, UserComebackMission, UserFarmItem, UserFarmItemLog, UserFarmSetting, UserFarmMigration, FarmEventLog, UserScriptProgress, UserV2Pref, UserComboLang, UserWeekGift, UserConfusedPair, GemRewardClaim, RelaunchReward
 from app.routes.mainpage import update_user_goal
 from app.constants.user import DEFAULT_USERNAME
 from app.utils.db_lock import begin_user_tx, retry_on_deadlock
@@ -1291,6 +1291,9 @@ def withdraw():
             db.session.query(UserComboLang).filter(UserComboLang.user_id == user_id).delete()
             db.session.query(UserWeekGift).filter(UserWeekGift.user_id == user_id).delete()
             db.session.query(UserConfusedPair).filter(UserConfusedPair.user_id == user_id).delete()
+            # 2-2-2. 1.2.0 보상 수령 기록·새 단장 선물(가입 보석 신원 해시는 재가입 방지용으로 남긴다)
+            db.session.query(GemRewardClaim).filter(GemRewardClaim.user_id == user_id).delete()
+            db.session.query(RelaunchReward).filter(RelaunchReward.user_id == user_id).delete()
 
             # 2-3. UserVocaGame 삭제 (당근 농장 게임 레이어)
             #      user_voca_id → user_voca.id FK를 가지므로 UserVoca를 삭제하기 전에 먼저 삭제되어야 함

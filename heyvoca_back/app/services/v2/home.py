@@ -25,7 +25,7 @@ WELCOME_BACK_DAYS = 3
 DAILY_TARGET = 10     # 데일리 챌린지: 오늘 학습한 단어 목표
 
 
-DAILY_NEW_GOAL = 5
+from app.services.economy import DAILY_NEW_GOAL  # noqa: E402 — 홈 카드·보석 지급 공통(5)
 
 
 def pick_cheer(cleared, last_session, streak_days, days_away):

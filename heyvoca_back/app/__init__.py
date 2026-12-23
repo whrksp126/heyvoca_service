@@ -233,6 +233,9 @@ def create_app():
   # 인증 라우트는 jwt_required 가 다시 확정한다(app/utils/dict_lang.py).
   from app.utils.dict_lang import init_request_dict_lang
   app.before_request(init_request_dict_lang)
+  # 1.2.0 새 보석 경제를 쓰는 요청인지(새 앱·/v2·출시 스위치) — services/economy.py
+  from app.services.economy import mark_request as _mark_economy
+  app.before_request(_mark_economy)
   # 일별 접속 기록(어드민 유저 관리 통계) — 사전 언어 훅 뒤에 둬서 그 훅이 푼 user_id 를 재사용한다.
   from app.utils.activity import record_user_activity
   app.before_request(record_user_activity)

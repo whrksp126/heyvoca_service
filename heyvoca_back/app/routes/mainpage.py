@@ -488,15 +488,24 @@ def api_user_study_history():
     new_done, reviews_done = get_today_new_done(user_id)
     review_due = get_review_due(user_id)
 
-    daily_new_limit = user.daily_new_limit if user.daily_new_limit is not None else 20
-    new_target = daily_new_limit if daily_new_limit > 0 else 0
+    from app.services.economy import v2_economy, DAILY_NEW_GOAL
+    if v2_economy():
+        # 1.2.0: 새 앱 홈 '오늘 할 일' 카드(services/v2/home.py)와 같은 기준 하나로 —
+        # 새 단어 DAILY_NEW_GOAL(5)개 + 복습 예정 0.
+        daily_new_limit = DAILY_NEW_GOAL
+        new_target = DAILY_NEW_GOAL
+        new_met = new_done >= DAILY_NEW_GOAL
+        review_met = (review_due == 0)
+    else:
+        daily_new_limit = user.daily_new_limit if user.daily_new_limit is not None else 20
+        new_target = daily_new_limit if daily_new_limit > 0 else 0
 
-    # 신규 충족: daily_new_limit > 0 → new_done >= limit, 0 → new_done > 0
-    new_met = (new_done >= daily_new_limit) if daily_new_limit > 0 else (new_done > 0)
-    # 복습 충족은 홈 '오늘 할 일' 카드(시듦·돌봄 줄)와 같은 정의로 본다. 예전에는 추천 풀의
-    # overdue/today(4시 컷오프·글자밭/부패 혼재)를 써서, 카드는 전부 끝났는데 미션만
-    # 미완료로 남아 1주 불꽃 달력 '오늘'이 진한 칸이 되지 않았다.
-    review_met = (get_card_review_remaining(user_id) == 0)
+        # 신규 충족: daily_new_limit > 0 → new_done >= limit, 0 → new_done > 0
+        new_met = (new_done >= daily_new_limit) if daily_new_limit > 0 else (new_done > 0)
+        # 복습 충족은 홈 '오늘 할 일' 카드(시듦·돌봄 줄)와 같은 정의로 본다. 예전에는 추천 풀의
+        # overdue/today(4시 컷오프·글자밭/부패 혼재)를 써서, 카드는 전부 끝났는데 미션만
+        # 미완료로 남아 1주 불꽃 달력 '오늘'이 진한 칸이 되지 않았다.
+        review_met = (get_card_review_remaining(user_id) == 0)
     mission_met = new_met and review_met
 
     # 이번 세션에 처음으로 미션을 달성한 경우만 처리

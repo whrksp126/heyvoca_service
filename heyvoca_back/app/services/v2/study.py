@@ -12,7 +12,7 @@ from contextlib import contextmanager
 from uuid import UUID
 
 from app import db, cache
-from app.models.models import User
+from app.models.models import User, UserVoca
 from app.services.v2 import study_questions as Q
 from app.services.v2.legacy_bridge import call_view
 from app.services.v2.level import compute_level
@@ -439,6 +439,12 @@ def complete_session(user_id: UUID, sid):
             }
             _save(state)   # XP·출석은 멱등이 아니므로 곧바로 남긴다
 
+        if 'perfect' not in state:
+            state['perfect'] = _perfect_gem(user_id, state)
+            if state['perfect']:
+                state['rewards'].append(state['perfect'])
+            _save(state)
+
         try:
             farm = _bridge(session_summary, method='GET', path='/farm/session-summary',
                            query={'session_id': sid})
@@ -453,6 +459,67 @@ def complete_session(user_id: UUID, sid):
         return state['result']
 
 
+def _new_word_gem(user_id, user_voca_id):
+    """새 단어를 밭에 심은 순간 보석(1.2.0). 사전 단어당 평생 1회 — 지웠다 다시 넣어도 다시 안 준다.
+    직접 만든 단어(voca_id 없음)는 주지 않는다. 지급 실패가 학습 기록을 막지 않는다."""
+    from app.services import economy
+    if not economy.v2_economy():
+        return None
+    row = db.session.query(UserVoca.voca_id, UserVoca.dict_lang).filter(
+        UserVoca.id == user_voca_id, UserVoca.user_id == user_id).first()
+    if not row or not row[0] or (row[1] or 'en') not in ('en', 'ja'):
+        return None   # 직접 만든 단어·글자(가나) 학습은 제외
+    try:
+        bal = economy.claim_gem(user_id, 'new_word', '%s:%s' % (row[1] or 'en', row[0]),
+                                economy.NEW_WORD_GEM, '새 단어 심기 보상')
+        db.session.commit()
+    except Exception:  # noqa: BLE001
+        db.session.rollback()
+        _log.warning('새 단어 보석 실패 user_voca_id=%s', user_voca_id, exc_info=True)
+        return None
+    if bal is None:
+        return None
+    return {'kind': 'GEM', 'amount': economy.NEW_WORD_GEM, 'balance': bal, 'why': 'NEW_WORD'}
+
+
+def _first_tries(state):
+    """단어별 첫 채점 결과 목록(결과 화면 summary 와 같은 기준)."""
+    first = []
+    if 'learn_words' in state:
+        seen = {}
+        for r in state['records']:
+            if r.get('graded', True):
+                seen.setdefault(r['user_voca_id'], r['correct'])
+        return list(seen.values())
+    for uv in state['words']:
+        tries = [state['attempts'][q['id']][0]['correct'] for q in state['questions']
+                 if q['user_voca_id'] == uv and _gradable(q) and state['attempts'].get(q['id'])]
+        if tries:
+            first.append(all(tries))
+    return first
+
+
+def _perfect_gem(user_id, state):
+    """단어 학습(review)을 전부 첫 시도에 맞혔을 때 보석(1.2.0). 세션당 1회, 최소 단어 수 조건."""
+    from app.services import economy
+    if state.get('mode') != 'review' or not economy.v2_economy():
+        return None
+    first = _first_tries(state)
+    if len(first) < economy.PERFECT_MIN_WORDS or not all(first):
+        return None
+    try:
+        bal = economy.claim_gem(user_id, 'perfect', state['session_id'], economy.PERFECT_GEM,
+                                '단어 학습 전부 정답 보상')
+        db.session.commit()
+    except Exception:  # noqa: BLE001
+        db.session.rollback()
+        _log.warning('전부 정답 보석 실패 session=%s', state.get('session_id'), exc_info=True)
+        return None
+    if bal is None:
+        return None
+    return {'kind': 'GEM', 'amount': economy.PERFECT_GEM, 'balance': bal, 'why': 'PERFECT'}
+
+
 def _build_result(user_id, state, farm):
     from app.services.game.farm_v2.query import _streak_state
     from app.services.study_day import logical_today
@@ -463,18 +530,7 @@ def _build_result(user_id, state, farm):
     bd_b, bd_a = before['score_breakdown'], after['score_breakdown']
     delta = {k: max(0, bd_a[k] - bd_b[k]) for k in bd_a}
 
-    first = []   # 단어별 첫 시도 결과
-    if 'learn_words' in state:
-        seen = {}
-        for r in state['records']:
-            if r.get('graded', True):
-                seen.setdefault(r['user_voca_id'], r['correct'])
-        first = list(seen.values())
-    for uv in ([] if 'learn_words' in state else state['words']):
-        tries = [state['attempts'][q['id']][0]['correct'] for q in state['questions']
-                 if q['user_voca_id'] == uv and _gradable(q) and state['attempts'].get(q['id'])]
-        if tries:
-            first.append(all(tries))
+    first = _first_tries(state)   # 단어별 첫 시도 결과
 
     now = dt.datetime.utcnow()
     st = _streak_state(user_id, now)
@@ -554,6 +610,11 @@ def record_answer(user_id, sid, body):
             log = _record_typed(state, q, correct, time_ms, hint_used)
             state['logged'].append(key)
             res['word_recorded'] = True
+            if state['mode'] == 'plant':
+                gem = _new_word_gem(user_id, int(key))
+                if gem:
+                    state['rewards'].append(gem)
+                    res['gem'] = gem
             if log:
                 res['farm'], res['combo'], res['streak'] = log.get('farm'), log.get('combo'), log.get('streak')
                 streak = log.get('streak') or {}

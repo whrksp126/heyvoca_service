@@ -136,11 +136,19 @@ def build_week(user_id):
 
 
 def _roll(idx):
+    from app.services import economy
+    if economy.v2_economy():
+        table = economy.GIFT_BIG if idx == 6 else economy.GIFT_SMALL
+        kind, amount, _ = random.choices(table, weights=[w for *_, w in table])[0]
+        return {'kind': kind, 'amount': amount}
     if idx == 6:
         kind, amount, _ = random.choices(BIG, weights=[w for *_, w in BIG])[0]
         return {'kind': kind, 'amount': amount}
     amount = random.choices([a for a, _ in SMALL], weights=[w for _, w in SMALL])[0]
     return {'kind': 'gem', 'amount': amount}
+
+
+_GIFT_ITEM = {'shield': FarmItem.SHIELD, 'combo': FarmItem.COMBO, 'hint': FarmItem.HINT}
 
 
 def open_gift(user_id, day):
@@ -183,7 +191,8 @@ def open_gift(user_id, day):
                        source_id=uuid.uuid5(uuid.NAMESPACE_URL, 'week_gift:%s:%s' % (user_id, day.isoformat())),
                        user=user)
         else:
-            inventory.grant(user_id, FarmItem.SHIELD, reward['amount'], FarmItemReason.EVENT, description=label)
+            inventory.grant(user_id, _GIFT_ITEM[reward['kind']], reward['amount'], FarmItemReason.EVENT,
+                            description=label)
         # 같은 트랜잭션에 '열었음'을 적는다 — (user_id, gift_date) 유니크가 두 번 받기를 막는 마지막 벽이다
         from app.models.models import UserWeekGift
         from sqlalchemy.exc import IntegrityError

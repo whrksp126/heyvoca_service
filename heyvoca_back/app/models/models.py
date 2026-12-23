@@ -890,6 +890,57 @@ class UserConfusedPair(db.Model):
     last_at = Column(DateTime, nullable=False, default=datetime.utcnow)
 
 
+### 1.2.0 출시: 스위치·보상 멱등·재가입 방지·기존 사용자 보상 ###
+
+class AppFlag(db.Model):
+    """운영 스위치(키-값). 'launch_120'=='on' 이면 모든 요청에 새 보석 경제를 쓴다(services/economy.py)."""
+    __tablename__ = 'app_flag'
+
+    key        = Column(String(40), primary_key=True)
+    value      = Column(String(200), nullable=False)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class GemRewardClaim(db.Model):
+    """한 번만 주는 보석 보상의 수령 기록. (user_id, kind, ref) 유니크가 중복 지급을 막는다.
+    kind 예: new_word(ref='en:123' 사전 단어), perfect(ref=세션 id)."""
+    __tablename__ = 'gem_reward_claim'
+    __table_args__ = (UniqueConstraint('user_id', 'kind', 'ref', name='uq_gem_reward_claim'),)
+
+    id         = Column(BigInteger, primary_key=True, autoincrement=True)
+    user_id    = Column(BinaryUUID, ForeignKey('user.id'), nullable=False)
+    kind       = Column(String(20), nullable=False)
+    ref        = Column(String(64), nullable=False)
+    amount     = Column(Integer, nullable=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
+class SignupBonusIdentity(db.Model):
+    """가입 축하 보석을 받은 로그인 신원의 해시(sha256). 탈퇴해도 남겨 재가입 반복 수령을 막는다.
+    원문(이메일·소셜 id)은 저장하지 않는다. user FK 없음(탈퇴 후에도 남아야 한다)."""
+    __tablename__ = 'signup_bonus_identity'
+
+    identity_hash = Column(String(64), primary_key=True)
+    created_at    = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
+class RelaunchReward(db.Model):
+    """기존 사용자 '새 단장 선물'·아이템 환산 1인 1행(scripts/relaunch_reward.py 가 만든다).
+    status: pending(계산만) → granted(지급) → claimed(화면에서 받기 누름). 지급 전 값을 남겨 되돌릴 수 있다."""
+    __tablename__ = 'relaunch_reward'
+
+    user_id         = Column(BinaryUUID, ForeignKey('user.id'), primary_key=True, nullable=False)
+    gem_before      = Column(Integer, nullable=False)
+    shovel_before   = Column(Integer, nullable=False, default=0)
+    nutrient_before = Column(Integer, nullable=False, default=0)
+    gift_gem        = Column(Integer, nullable=False, default=0)
+    convert_gem     = Column(Integer, nullable=False, default=0)
+    status          = Column(String(10), nullable=False, default='pending')
+    created_at      = Column(DateTime, nullable=False, default=datetime.utcnow)
+    granted_at      = Column(DateTime, nullable=True)
+    claimed_at      = Column(DateTime, nullable=True)
+
+
 ### 당근 농장 V2 상수 ###
 
 class VisualStage:

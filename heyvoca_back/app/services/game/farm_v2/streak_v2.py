@@ -57,6 +57,7 @@ _REWARD_LABEL = {
     FarmItem.SHOVEL: inventory.ITEM_LABEL[FarmItem.SHOVEL],
     FarmItem.NUTRIENT: inventory.ITEM_LABEL[FarmItem.NUTRIENT],
     FarmItem.SHIELD: inventory.ITEM_LABEL[FarmItem.SHIELD],
+    FarmItem.COMBO: inventory.ITEM_LABEL[FarmItem.COMBO],
 }
 
 
@@ -130,7 +131,7 @@ def _seed_from_legacy(user_id: UUID) -> UserStreak:
                     last_qualified_day=last_day)
     # 마일스톤은 현재 연속일 이하의 최고 단계까지 지급된 것으로 본다. 비워 두면 승계
     # 다음 학습일에 3·7·14일 보상이 한꺼번에 쏟아진다 — 하루도 쌓지 않고 받는 재화다.
-    for days_req, _kind, _amount in C.STREAK_MILESTONES:
+    for days_req, _kind, _amount in _milestones():
         if days_req <= current:
             st.max_milestone_awarded = days_req
     return st
@@ -283,7 +284,7 @@ def _next_milestone(st: UserStreak) -> Optional[dict]:
     이미 받은 단계를 다음 목표로 보여 주면 도달했는데 아무 일도 안 일어난다.
     """
     awarded = st.max_milestone_awarded or 0
-    for days, kind, amount in C.STREAK_MILESTONES:
+    for days, kind, amount in _milestones():
         if days > awarded:
             return {'days': days, 'reward': _milestone_reward_label(kind, amount)}
     return None
@@ -301,7 +302,7 @@ def _grant_milestones(st: UserStreak, user_id: UUID) -> Optional[dict]:
     """
     current = st.current_streak or 0
     granted = None
-    for days, kind, amount in C.STREAK_MILESTONES:
+    for days, kind, amount in _milestones():
         if days > current or days <= (st.max_milestone_awarded or 0):
             continue
         description = '연속 학습 {}일 보상'.format(days)
@@ -830,6 +831,12 @@ def settle_on_visit(user_id: UUID, now: Optional[dt.datetime] = None) -> None:
     db.session.commit()
 
 
+def _milestones():
+    """연속 기록 마일스톤 표 — 새 경제면 삽·회복제 대신 쓸 수 있는 아이템(services/economy.py)."""
+    from app.services.economy import v2_economy, STREAK_MILESTONES
+    return STREAK_MILESTONES if v2_economy() else C.STREAK_MILESTONES
+
+
 def _grant_weekly_shield(st: UserStreak, user_id: UUID, today: dt.date) -> int:
     """주간 보호권 지급 본체 (11.3). 커밋하지 않는다. 지급 수(0 또는 1)를 반환.
 
@@ -837,6 +844,9 @@ def _grant_weekly_shield(st: UserStreak, user_id: UUID, today: dt.date) -> int:
     접속하지 않은 과거 주는 소급하지 않는다는 규칙 그대로다. 소급하면 오래 쉰 사용자가
     보호권을 무더기로 받아 연속 기록이 사실상 끊기지 않게 된다.
     """
+    from app.services.economy import v2_economy
+    if v2_economy():
+        return 0   # 1.2.0 새 경제: 주간 무료 보호권 폐지(선물에서 가끔 나온다)
     week = localday.week_monday(today)
     if st.shield_granted_week is not None and st.shield_granted_week >= week:
         return 0

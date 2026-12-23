@@ -302,6 +302,12 @@ def _apply_stage_up(game: UserVocaGame, from_stage: str, to_stage: str,
         return
     setattr(game, flag, True)
 
+    # 1.2.0 새 경제: 새싹 보석은 '새 단어를 심은 순간'(services/v2/study.py)으로 옮겼고,
+    # 삽·영양 회복제는 새 화면에서 쓸 곳이 없어 지급하지 않는다(플래그만 남긴다).
+    from app.services.economy import v2_economy
+    if v2_economy() and to_stage in (VisualStage.SPROUT, VisualStage.LEAF, VisualStage.CARROT):
+        return
+
     if to_stage == VisualStage.SPROUT:
         bal = inventory.grant_gem(
             user_id, C.REWARD_SPROUT_GEM,
