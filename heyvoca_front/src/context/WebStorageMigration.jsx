@@ -185,8 +185,9 @@ export default function WebStorageMigration() {
         }
 
         // 2) 앱 버전 — userAgent로 받은 현재 앱 버전과 비교 (앱 환경에서만)
+        //    web_gate 가 켜지면 전체 화면 안내(components/WebGate.jsx)가 대신하므로 모달은 띄우지 않는다.
         const appUa = parseAppUserAgent();
-        if (appUa) {
+        if (appUa && data.web_gate !== true) {
           const required = appUa.platform === 'iOS'
             ? data.app_ios_version
             : data.app_android_version;

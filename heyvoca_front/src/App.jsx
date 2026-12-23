@@ -30,6 +30,7 @@ import { AttendanceCalendarProvider } from './context/AttendanceCalendarContext'
 import { StatsProvider } from './context/StatsContext';
 import WebStorageMigration from './context/WebStorageMigration';
 import AnalyticsTracker from './components/AnalyticsTracker';
+import WebGate from './components/WebGate';
 
 const AppLayout = () => {
   return (
@@ -177,10 +178,13 @@ function AppRoot() {
 }
 
 function App() {
+  // 출시 뒤 웹은 앱 설치·업데이트 안내만 — 서버의 web_gate 가 켜지면 화면 전체를 바꾼다
   return (
-    <BrowserRouter>
-      <AppRoot />
-    </BrowserRouter>
+    <WebGate>
+      <BrowserRouter>
+        <AppRoot />
+      </BrowserRouter>
+    </WebGate>
   );
 }
 
