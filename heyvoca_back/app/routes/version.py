@@ -14,6 +14,15 @@ def get_version():
   #  조회가 실패하면 마지막 성공값 → env(APP_LATEST_*) → 아래 상수 순으로 폴백하며, **값이 내려가지는 않는다.**
   store = get_store_versions()
 
+  # 1.2.0 출시: 스위치(app_flag launch_120)가 켜지고 **두 스토어 모두 1.2.0 이상이 실제 게시된 뒤에만**
+  #  최소 버전을 1.2.0 으로 올린다 — 게시 전에 올리면 없는 버전으로 무한 업데이트 모달이 뜬다.
+  #  web_gate: 브라우저·예전 웹뷰 앱에 웹 학습 화면 대신 '앱 설치/업데이트' 안내만 보여 줄지.
+  from app.services.economy import launch_live
+  from app.utils.app_version import version_gte
+  live = launch_live()
+  both_published = all(version_gte(str(store.get(k) or '0'), '1.2.0') for k in ('ios', 'android'))
+  min_app = '1.2.0' if (live and both_published) else '1.0.0'
+
   version_info = {
       "app_android_version": store['android'],  # Play Store 게시 버전 (versionName)
       "app_ios_version": store['ios'],  # App Store 게시 버전 (MARKETING_VERSION)
@@ -29,7 +38,8 @@ def get_version():
       # 이 값 미만이면 **강제 업데이트**(닫을 수 없는 모달). 올리면 그 미만 사용자는 스토어에 다녀오기
       #  전까지 앱을 못 쓴다 → 브릿지 계약이 깨져 정상 이용이 불가능한 버전에만 쓸 것.
       #  올리기 전에 반드시 그 버전대 사용자 비율을 확인할 것(현재는 측정 수단이 없다 — docs 참조).
-      "min_app_version": "1.0.0",
+      "min_app_version": min_app,
+      "web_gate": live,
       "min_web_version": "1.0.0",  # 웹의 최소 요구 버전
 
       # 스토어 URL (앱 업데이트 안내 모달에서 사용)
