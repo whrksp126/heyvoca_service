@@ -6,6 +6,7 @@
   python3 -m jobs.relaunch_reward revert --user <uuid> | --all-claimed       # 되돌리기
   python3 -m jobs.relaunch_reward switch on|off|status                       # 출시 스위치(app_flag launch_120)
   python3 -m jobs.relaunch_reward derot [--write --backup /app/db/derot.json] # 썩은 단어 → 정상 복습
+  python3 -m jobs.relaunch_reward derot --undo /app/db/derot.json             # derot 되돌리기
 
 cutoff 는 UTC(서버 DB created_at 기준). 출력에 이메일·이름은 없다.
 """
@@ -30,6 +31,7 @@ def main():
     d = sub.add_parser('derot')
     d.add_argument('--write', action='store_true')
     d.add_argument('--backup')
+    d.add_argument('--undo')
     a = ap.parse_args()
 
     from app import create_app, db
@@ -55,7 +57,7 @@ def main():
                 db.session.commit()
             out = {'launch_120': economy.launch_live(fresh=True), 'note': '워커마다 최대 15초 뒤 반영'}
         elif a.cmd == 'derot':
-            out = relaunch.derot(write=a.write, backup_path=a.backup)
+            out = relaunch.derot_undo(a.undo) if a.undo else relaunch.derot(write=a.write, backup_path=a.backup)
         else:
             ids = [UUID(a.user)] if a.user else [x[0] for x in db.session.query(RelaunchReward.user_id).filter(
                 RelaunchReward.status == 'claimed').all()] if a.all_claimed else []

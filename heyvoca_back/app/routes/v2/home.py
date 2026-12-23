@@ -16,7 +16,9 @@ def home():
 @v2_bp.route('/streak/week', methods=['GET'])
 @auth_required
 def streak_week():
+    from app.services.v2.home import settle_streak
     from app.services.v2.weekfarm import build_week
+    settle_streak(UUID(g.user_id))
     return ok(build_week(UUID(g.user_id)))
 
 

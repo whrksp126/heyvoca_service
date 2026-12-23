@@ -120,12 +120,25 @@ def _today_review_target(user_id, now, fresh):
     return int(got)
 
 
+def settle_streak(user_id, now=None):
+    """빈 날 정산(보호권 자동 소모·멈춤·끊김)을 화면을 열 때 먼저 한다 — 예전 /farm 개요와 같은 순서.
+    안 하면 하루 빠진 사용자가 보호권이 있어도 다음 학습 전까지 '0일'로 보인다. 실패해도 홈은 연다."""
+    import logging
+    from app.services.game.farm_v2 import streak_v2
+    try:
+        streak_v2.settle_on_visit(user_id, now)
+    except Exception:
+        db.session.rollback()
+        logging.getLogger(__name__).warning('연속 학습 정산 실패', exc_info=True)
+
+
 def build_home(user_id):
     from app.services.daily_progress import get_review_due, get_today_new_done
     from app.services.game.farm_v2.query import _streak_state
     from app.services.study_day import logical_today, logical_date, logical_day_start_utc
 
     now = dt.datetime.utcnow()
+    settle_streak(user_id, now)
     user = db.session.query(User.daily_new_limit, User.created_at).filter(User.id == user_id).first()
     limit = int(user.daily_new_limit) if user and user.daily_new_limit is not None else 20
 

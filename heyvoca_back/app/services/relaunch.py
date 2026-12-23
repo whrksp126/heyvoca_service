@@ -170,3 +170,17 @@ def derot(write=False, backup_path=None):
     db.session.commit()
     out['written'] = True
     return out
+
+
+def derot_undo(backup_path):
+    """derot 되돌리기: 백업 목록의 단어를 다시 ROTTEN 으로(그 뒤 학습해 상태가 바뀐 단어는 CRITICAL 인 것만)."""
+    import json
+    from app.models.models import HealthState, UserVocaGame
+    ids = [v for _, v in json.load(open(backup_path))]
+    n = 0
+    for i in range(0, len(ids), 500):
+        n += db.session.query(UserVocaGame).filter(
+            UserVocaGame.user_voca_id.in_(ids[i:i + 500]), UserVocaGame.health_state == HealthState.CRITICAL
+        ).update({UserVocaGame.health_state: HealthState.ROTTEN}, synchronize_session=False)
+    db.session.commit()
+    return {'backup_rows': len(ids), 'restored': n}
