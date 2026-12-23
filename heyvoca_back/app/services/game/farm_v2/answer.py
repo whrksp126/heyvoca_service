@@ -150,7 +150,8 @@ def on_answer(user_id: UUID, user_voca_id: int, was_correct: bool,
     # 여기서 무조건 FRESH 로 되돌리면, 부패 작물을 아무 학습 모드에서나 한 번 맞히는 것만으로
     # 아이템 없이 완전 복구가 된다 — 상점과 부패 후 처리(기획 7·8)가 통째로 무의미해진다.
     # 삽/회복제로 예약된 진단 답안은 restore.complete_diagnosis 가 따로 FRESH 로 확정한다.
-    if game.health_state == HealthState.ROTTEN:
+    from app.services.economy import v2_economy
+    if game.health_state == HealthState.ROTTEN and not v2_economy():
         pass
     elif was_correct and game.health_state != HealthState.GOLDEN:
         if game.health_state != HealthState.FRESH:

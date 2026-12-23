@@ -142,3 +142,31 @@ def revert(user_id):
     except Exception:
         db.session.rollback()
         raise
+
+
+# ── 4) 썩은 단어 → 정상 복습 ──
+
+def derot(write=False, backup_path=None):
+    """health_state=ROTTEN 을 CRITICAL('많이 시들었어요')로 돌린다 — 복습 예정(FSRS)은 그대로라
+    바로 복습 대상에 들어온다. FSRS 기억 기록(user_voca.data)은 건드리지 않는다.
+    write=False 면 건수만. backup_path 에 (user_id, user_voca_id) 목록을 JSON 으로 남겨 되돌릴 수 있다."""
+    import json
+    from app.models.models import HealthState, UserVocaGame
+    rows = db.session.query(UserVocaGame.user_id, UserVocaGame.user_voca_id).filter(
+        UserVocaGame.health_state == HealthState.ROTTEN).all()
+    out = {'rotten_rows': len(rows), 'rotten_users': len({r[0] for r in rows}), 'written': False}
+    if not write or not rows:
+        return out
+    if backup_path:
+        with open(backup_path, 'w') as f:
+            json.dump([[str(u), v] for u, v in rows], f)
+    now = dt.datetime.utcnow()
+    ids = [r[1] for r in rows]
+    for i in range(0, len(ids), 500):
+        db.session.query(UserVocaGame).filter(
+            UserVocaGame.user_voca_id.in_(ids[i:i + 500]), UserVocaGame.health_state == HealthState.ROTTEN
+        ).update({UserVocaGame.health_state: HealthState.CRITICAL, UserVocaGame.health_changed_at: now},
+                 synchronize_session=False)
+    db.session.commit()
+    out['written'] = True
+    return out

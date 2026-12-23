@@ -4,6 +4,7 @@
   python3 -m jobs.relaunch_reward plan --cutoff 2026-12-31T15:00:00 --write  # pending 행 생성(승인 후)
   python3 -m jobs.relaunch_reward status                                     # pending/claimed 집계
   python3 -m jobs.relaunch_reward revert --user <uuid> | --all-claimed       # 되돌리기
+  python3 -m jobs.relaunch_reward derot [--write --backup /app/db/derot.json] # 썩은 단어 → 정상 복습
 
 cutoff 는 UTC(서버 DB created_at 기준). 출력에 이메일·이름은 없다.
 """
@@ -23,6 +24,9 @@ def main():
     r = sub.add_parser('revert')
     r.add_argument('--user')
     r.add_argument('--all-claimed', action='store_true')
+    d = sub.add_parser('derot')
+    d.add_argument('--write', action='store_true')
+    d.add_argument('--backup')
     a = ap.parse_args()
 
     from app import create_app, db
@@ -36,6 +40,8 @@ def main():
             from sqlalchemy import func
             out = {s: c for s, c in db.session.query(RelaunchReward.status, func.count()).group_by(
                 RelaunchReward.status).all()}
+        elif a.cmd == 'derot':
+            out = relaunch.derot(write=a.write, backup_path=a.backup)
         else:
             ids = [UUID(a.user)] if a.user else [x[0] for x in db.session.query(RelaunchReward.user_id).filter(
                 RelaunchReward.status == 'claimed').all()] if a.all_claimed else []

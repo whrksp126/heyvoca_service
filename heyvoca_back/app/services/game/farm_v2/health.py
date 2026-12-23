@@ -68,7 +68,15 @@ def compute_health(due_at: Optional[dt.datetime], interval_days: float, now: dt.
         return {'state': HealthState.GOLDEN, 'grace_days': None, 'rot_due_at': None,
                 'days_to_rot': None, 'days_to_wilt': None, 'next_at': None}
 
+    # 1.2.0 새 경제: 부패가 없다(되살리는 아이템이 없다). 가장 나쁜 상태는 '많이 시들었어요'이고
+    #  맞히면 다시 촉촉해진다. 이미 ROTTEN 으로 적힌 행도 같은 취급(출시일 jobs.relaunch_reward derot 로 정리).
+    from app.services.economy import v2_economy
+    no_rot = v2_economy()
+
     if already_rotten:
+        if no_rot:
+            return {'state': HealthState.CRITICAL, 'grace_days': None, 'rot_due_at': None,
+                    'days_to_rot': None, 'days_to_wilt': None, 'next_at': None}
         return {'state': HealthState.ROTTEN, 'grace_days': None, 'rot_due_at': None,
                 'days_to_rot': 0, 'days_to_wilt': None, 'next_at': None}
 
@@ -80,6 +88,9 @@ def compute_health(due_at: Optional[dt.datetime], interval_days: float, now: dt.
 
     t = thresholds(due_at, interval_days, visual_stage, protection_days)
 
+    if no_rot and now >= t['critical_at']:
+        return {'state': HealthState.CRITICAL, 'grace_days': t['grace_days'], 'rot_due_at': None,
+                'days_to_rot': None, 'days_to_wilt': None, 'next_at': None}
     if now >= t['rotten_at']:
         state, next_at = HealthState.ROTTEN, None
     elif now >= t['critical_at']:
@@ -125,4 +136,5 @@ HEALTH_LABEL = {
 
 # 학습 가능 여부 (기획 6.1). 부패만 회복/다시 심기 전까지 막힌다.
 def is_studiable(state: str) -> bool:
-    return state != HealthState.ROTTEN
+    from app.services.economy import v2_economy
+    return state != HealthState.ROTTEN or v2_economy()

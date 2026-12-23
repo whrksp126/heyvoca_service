@@ -78,7 +78,8 @@ def next_stage(game: UserVocaGame, fsrs_state: dict, now: dt.datetime,
 
     # 부패한 작물은 다시 심기/회복을 거치기 전에는 자라지 않는다(6.1)
     from app.models.models import HealthState
-    if game.health_state == HealthState.ROTTEN:
+    from app.services.economy import v2_economy
+    if game.health_state == HealthState.ROTTEN and not v2_economy():   # 1.2.0 새 경제엔 부패가 없다
         return None
 
     stability = _stability(fsrs_state)
