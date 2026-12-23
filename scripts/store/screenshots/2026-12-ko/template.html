@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<style>
+  @font-face { font-family: Jua; src: url('src/Jua-Regular.ttf'); }
+  @font-face { font-family: Pre; src: url('src/Pretendard-Medium.ttf'); }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: var(--w); height: var(--h); overflow: hidden; }
+  body { position: relative; background: var(--bg); color: #5E4128; }
+  .pattern { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .head { position: absolute; top: var(--headTop); left: 0; right: 0; text-align: center; }
+  h1 { font: 400 var(--h1)/1.18 Jua, sans-serif; white-space: nowrap; }
+  h1 em { font-style: normal; color: var(--em); }
+  p { margin-top: 10px; font: 500 18px/1.4 Pre, sans-serif; letter-spacing: -0.3px; word-break: keep-all; }
+  .phone { position: absolute; left: 50%; transform: translateX(-50%); top: var(--phoneTop); width: var(--pw);
+    padding: 7px; border-radius: 52px; background: #5B3A26; box-shadow: 0 8px 0 #3F281A, 0 22px 36px rgba(91,58,38,.22); }
+  .screen { position: relative; border-radius: 45px; overflow: hidden; background: #FCF8F0; }
+  .screen img { display: block; width: 100%; }
+  .island { position: absolute; top: 2%; left: 50%; transform: translateX(-50%); width: 31%; aspect-ratio: 3.4; border-radius: 99px; background: #111; }
+</style></head>
+<body>
+  <svg class="pattern" aria-hidden="true">
+    <defs>
+      <pattern id="seed" width="150" height="150" patternUnits="userSpaceOnUse">
+        <g fill="#fff" opacity=".5">
+          <path d="M30 40c0-9 6-13 14-13 0 9-6 13-14 13zm0 0c0-9-6-13-14-13 0 9 6 13 14 13z"/>
+          <rect x="28.5" y="38" width="3" height="10" rx="1.5"/>
+          <ellipse cx="108" cy="104" rx="5" ry="9" transform="rotate(38 108 104)"/>
+          <circle cx="112" cy="26" r="3.5"/><circle cx="40" cy="116" r="3"/>
+        </g>
+      </pattern>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#seed)"/>
+  </svg>
+  <div class="head"><h1 id="t"></h1><p id="s"></p></div>
+  <div class="phone"><div class="screen"><img id="img"><div class="island"></div></div></div>
+</body></html>

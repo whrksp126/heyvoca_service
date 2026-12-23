@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<style>
+  @font-face { font-family: Jua; src: url('src/Jua-Regular.ttf'); }
+  @font-face { font-family: Pre; src: url('src/Pretendard-Medium.ttf'); }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { width: 1024px; height: 500px; overflow: hidden; position: relative; background: #FBE3A7; color: #5E4128; }
+  .left { position: absolute; left: 68px; top: 100px; }
+  .logo { display: block; width: 260px; margin-bottom: 30px; }
+  h1 { font: 400 50px/1.25 Jua, sans-serif; white-space: nowrap; }
+  h1 em { font-style: normal; color: #C23F98; }
+  p { margin-top: 14px; font: 500 22px/1.4 Pre, sans-serif; letter-spacing: -0.3px; }
+  .phone { position: absolute; top: 30px; width: 201px; padding: 4px; border-radius: 32px; background: #5B3A26; box-shadow: 0 14px 28px rgba(91,58,38,.28); }
+  .phone img { display: block; width: 193px; height: auto; border-radius: 28px; }
+  .a { left: 548px; transform: rotate(6deg); }
+  .b { left: 776px; transform: rotate(-6deg); }
+</style></head>
+<body>
+  <div class="left">
+    <img class="logo" src="src/wordmark.webp" alt="">
+    <h1>가장 <em>간편한</em> 단어 학습</h1>
+    <p>복습할 단어는 알아서 골라 줘요</p>
+  </div>
+  <div class="phone a"><img src="src/home.png"></div>
+  <div class="phone b"><img src="src/choice.png"></div>
+</body></html>
