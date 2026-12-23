@@ -642,7 +642,10 @@ def create_voca_book():
     # chargeGem=True 면 서점 가격(bookstore.gem, 서버 값)을 단어장 생성과 **같은 트랜잭션**에서 차감한다.
     # 예전에는 프론트가 /auth/deduct_gem 을 먼저 따로 불러, 생성이 실패하면 보석만 빠졌다.
     # 플래그 없는 옛 웹 번들은 지금처럼 따로 차감하므로 이중 차감되지 않는다.
-    charge_gem = bool(bookstore_id) and req.get('chargeGem') is True
+    # 1.2.0 새 경제(새 앱·출시 스위치 뒤)에서는 클라이언트 플래그와 상관없이 서버가 늘 차감한다 —
+    # chargeGem 을 빼고 이 API 를 직접 부르면 서점 단어장을 공짜로 담고 독서왕 보석까지 받던 구멍.
+    from app.services.economy import v2_economy
+    charge_gem = bool(bookstore_id) and (req.get('chargeGem') is True or v2_economy())
 
     if not title:
         return jsonify({'code': 400, 'message': '단어장 이름(title)은 필수입니다.'}), 400

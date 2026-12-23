@@ -91,6 +91,11 @@ def create_user_voca_book():
         db.session.add(user_voca_book)
 
         message = ''
+        from app.services.economy import v2_economy
+        if bookstore_id and v2_economy():
+            # 1.2.0 새 경제: 서점 단어장은 보석 차감이 있는 구매 경로(/vocaBooks)로만 담는다.
+            db.session.rollback()
+            return jsonify({'code': 400, 'message': '서점 단어장은 서점에서 구매해 주세요.'}), 400
         if bookstore_id:
             # 유료 단어장인 경우 다운로드 카운트만 증가
             # 다운로드 수는 SQL 표현식으로 올린다(UPDATE … SET downloads = downloads + 1).

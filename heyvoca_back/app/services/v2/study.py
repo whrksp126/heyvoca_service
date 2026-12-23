@@ -429,6 +429,8 @@ def complete_session(user_id: UUID, sid):
             graded = [a for q in state['questions'] if _gradable(q) for a in state['attempts'].get(q['id'], [])]
         if 'history' not in state:
             # 기존 결과 화면과 같이 재출제를 포함한 문제 시도 수를 보낸다(XP = 정답x5 + 오답x2)
+            from flask import g
+            g.effort_session = sid   # 노력왕은 세션 완료에서 부를 때만 센다(routes/mainpage.py)
             h = _bridge(api_user_study_history, path='/mainpage/user_study_history',
                         json={'correct_cnt': sum(1 for a in graded if a['correct']),
                               'incorrect_cnt': sum(1 for a in graded if not a['correct'])})

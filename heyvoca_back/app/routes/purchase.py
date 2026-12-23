@@ -1,6 +1,6 @@
 import logging
 
-from flask import Blueprint, jsonify, request, g
+from flask import Blueprint, jsonify, request, g, current_app
 from datetime import datetime
 import requests
 import json
@@ -113,9 +113,12 @@ def verify_purchase():
             
             # 구매 수량 확인 (영수증 검증 결과의 data에서 가져오거나 기본값 1)
             verification_data = verification_result.get('data', {})
-            quantity = verification_data.get('quantity', data.get('quantity', 1))
+            # 수량은 스토어가 검증해 준 값만 쓴다. 클라이언트가 보낸 quantity 는 믿지 않는다
+            # (Google 은 1개 구매 때 quantity 를 생략한다 → 1). 예전엔 data['quantity'] 로 배수 지급이 가능했다.
+            quantity = verification_data.get('quantity', 1)
             if not isinstance(quantity, int) or quantity <= 0:
                 quantity = 1
+            quantity = min(quantity, 10)
             
             # 실제 지급할 보석 수량 계산 (상품 보석 수량 × 구매 수량)
             total_gem_amount = product.gem_amount * quantity
@@ -477,24 +480,15 @@ def verify_ios_receipt(data):
         transaction_id = data['transactionId']
         original_transaction_id = data['originalTransactionId']
         
-        # JWS 토큰은 header.payload.signature 형식
-        # payload 부분 추출 및 디코딩
+        # JWS 서명 검증 — x5c 사슬을 Apple Root CA G3 까지 확인한 뒤에만 payload 를 믿는다(app/utils/apple_jws.py).
+        # 예전엔 payload 를 base64 로만 풀어 위조 영수증으로 보석을 받을 수 있었다.
+        from app.utils.apple_jws import verify_signed_payload, AppleJWSError
         try:
-            parts = jws_token.split('.')
-            if len(parts) != 3:
-                return {'success': False, 'error': '잘못된 JWS 토큰 형식입니다.'}
-            
-            # payload 디코딩 (Base64 URL-safe 디코딩)
-            payload_b64 = parts[1]
-            # Base64 패딩 추가 (필요한 경우)
-            payload_b64 += '=' * (-len(payload_b64) % 4)
-            
-            decoded_payload = base64.urlsafe_b64decode(payload_b64)
-            purchase_info = json.loads(decoded_payload.decode('utf-8'))
-            
-        except (ValueError, json.JSONDecodeError, IndexError) as e:
-            return {'success': False, 'error': f'JWS 토큰 디코딩 실패: {str(e)}'}
-        
+            purchase_info = verify_signed_payload(jws_token)
+        except AppleJWSError as e:
+            current_app.logger.warning('iOS JWS 검증 실패 tx=%s: %s', transaction_id, e)
+            return {'success': False, 'error': '영수증 서명을 확인하지 못했습니다.'}
+
         # 1. Bundle ID 검증
         purchase_bundle_id = purchase_info.get('bundleId')
         if purchase_bundle_id != APPLE_BUNDLE_ID:

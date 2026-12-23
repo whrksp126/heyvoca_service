@@ -480,7 +480,11 @@ def api_user_study_history():
 
     # ── (c) 노력왕 (total_cnt > 0 이면 진행, 기존과 동일) ──
     effort_goal_complete, effort_goal_reward_count, effort_goal_badge_img, effort_goal_level = None, None, None, None
-    if total_cnt > 0:
+    # 1.2.0 새 경제: 학습 세션 완료(services/v2/study.complete_session, 세션당 1회)가 안쪽에서 부를 때만 센다.
+    # 이 API 를 직접 반복 호출해 노력왕 보석(합 72)을 받던 구멍을 막는다.
+    from app.services.economy import v2_economy
+    effort_ok = (not v2_economy()) or bool(g.get('effort_session'))
+    if total_cnt > 0 and effort_ok:
         effort_goal_complete, effort_goal_reward_count, effort_goal_badge_img, effort_goal_level = update_user_goal('노력왕')
 
     # ── (d) 데일리 미션 판정 ────────────────────────────────
