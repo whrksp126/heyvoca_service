@@ -915,15 +915,6 @@ class GemRewardClaim(db.Model):
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
 
 
-class SignupBonusIdentity(db.Model):
-    """가입 축하 보석을 받은 로그인 신원의 해시(sha256). 탈퇴해도 남겨 재가입 반복 수령을 막는다.
-    원문(이메일·소셜 id)은 저장하지 않는다. user FK 없음(탈퇴 후에도 남아야 한다)."""
-    __tablename__ = 'signup_bonus_identity'
-
-    identity_hash = Column(String(64), primary_key=True)
-    created_at    = Column(DateTime, nullable=False, default=datetime.utcnow)
-
-
 class RelaunchReward(db.Model):
     """기존 사용자 '새 단장 선물'·아이템 환산 1인 1행(scripts/relaunch_reward.py 가 만든다).
     status: pending(계산만) → granted(지급) → claimed(화면에서 받기 누름). 지급 전 값을 남겨 되돌릴 수 있다."""

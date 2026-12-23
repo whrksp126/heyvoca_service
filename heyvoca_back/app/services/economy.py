@@ -10,7 +10,6 @@
 
 결정 기록: heyvoca_app/docs/launch/LAUNCH.md '결정' (2026-12-23).
 """
-import hashlib
 import uuid
 
 from flask import g, has_app_context, has_request_context, request
@@ -22,7 +21,7 @@ LAUNCH_FLAG = 'launch_120'
 NEW_CLIENT_VERSION = '1.2.0'
 
 # ── 지급 ──
-SIGNUP_GEM = 350            # 가입 축하(로그인 신원당 평생 1회)
+SIGNUP_GEM = 350            # 가입 축하(계정당 1회, 탈퇴 후 재가입하면 다시 받는다)
 NEW_WORD_GEM = 1            # 새 단어를 밭에 심은 순간(사전 단어당 평생 1회, 직접 만든 단어 제외, 상한 없음)
 PERFECT_GEM = 1             # 단어 학습(review) 전부 정답(세션당 1회, 횟수 상한 없음)
 PERFECT_MIN_WORDS = 5       # 전부 정답으로 인정할 최소 단어 수
@@ -119,14 +118,3 @@ def claim_gem(user_id, kind, ref, amount, description, user=None):
     _, bal = change_gem(user_id, amount, GemReason.FARM_REWARD, description,
                         source_type=kind, source_id=_source_uuid(user_id, kind, ref), user=user)
     return bal
-
-
-# ── 가입 축하 보석: 로그인 신원 해시 ──
-
-def identity_hashes(user):
-    out = []
-    for kind in ('google_id', 'apple_id', 'email'):
-        v = (getattr(user, kind, None) or '').strip().lower()
-        if v:
-            out.append(hashlib.sha256(('%s:%s' % (kind, v)).encode('utf-8')).hexdigest())
-    return out

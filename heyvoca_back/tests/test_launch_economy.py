@@ -1,4 +1,4 @@
-"""1.2.0 보석 경제: 새 경제 판정(새 앱·스위치), 한 번만 주는 보석, 가입 보석 재가입 방지,
+"""1.2.0 보석 경제: 새 경제 판정(새 앱·스위치), 한 번만 주는 보석, 가입 보석 계정당 1회,
 새 단어·전부 정답 보석, 주간 보호권 폐지, 마일스톤 표, 선물 확률표.
 
 리허설 DB(heyvoca_user_launch, b3d5f7a9c124 적용)에서만 돌린다.
@@ -38,17 +38,13 @@ def _mk_user(email=None, google_id=None):
     return u.id
 
 
-def _cleanup(uids, hashes=()):
+def _cleanup(uids):
     from app import db
-    from app.models.models import (User, GemLog, GemRewardClaim, UserVoca, SignupBonusIdentity,
-                                   UserFarmItem, UserFarmItemLog)
+    from app.models.models import (User, GemLog, GemRewardClaim, UserVoca, UserFarmItem, UserFarmItemLog)
     for uid in uids:
         for m in (GemRewardClaim, GemLog, UserVoca, UserFarmItemLog, UserFarmItem):
             db.session.query(m).filter(m.user_id == uid).delete(synchronize_session=False)
         db.session.query(User).filter(User.id == uid).delete()
-    if hashes:
-        db.session.query(SignupBonusIdentity).filter(SignupBonusIdentity.identity_hash.in_(list(hashes))).delete(
-            synchronize_session=False)
     db.session.commit()
 
 
@@ -115,7 +111,7 @@ def test_claim_gem_once(app):
             _cleanup([uid])
 
 
-def test_signup_bonus_once_per_identity(app):
+def test_signup_bonus_once_per_account_and_again_after_rejoin(app):
     from app.models.models import User
     from app.services import economy
     from app.utils.signup_bonus import grant_signup_gems
@@ -123,17 +119,16 @@ def test_signup_bonus_once_per_identity(app):
     with app.test_request_context('/google/oauth/app', headers={'X-App-Version': '1.2.0'}):
         economy.mark_request()
         a = _mk_user(email=email)
-        hashes = economy.identity_hashes(User.query.get(a))
         b = None
         try:
             assert grant_signup_gems(a) == economy.SIGNUP_GEM
             assert grant_signup_gems(a) == 0                         # 같은 계정 두 번째
-            _cleanup([a])                                            # 탈퇴(신원 해시는 남는다)
+            _cleanup([a])                                            # 탈퇴
             b = _mk_user(email=email)                                # 같은 이메일로 재가입
-            assert grant_signup_gems(b) == 0
-            assert User.query.get(b).gem_cnt == 0
+            assert grant_signup_gems(b) == economy.SIGNUP_GEM        # 다시 받는다(2026-12-23 결정)
+            assert User.query.get(b).gem_cnt == economy.SIGNUP_GEM
         finally:
-            _cleanup([x for x in (a, b) if x], hashes)
+            _cleanup([x for x in (a, b) if x])
 
 
 def test_signup_bonus_legacy_unchanged(app, flag):
