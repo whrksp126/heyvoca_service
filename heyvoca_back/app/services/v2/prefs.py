@@ -1,9 +1,9 @@
 """v2 화면 전용 사용자 값(아바타·액자·한마디·예문 보기·테마·최근 검색어).
 
-⚠ 아직 DB 칸이 없다 — 이 브랜치는 공용 로컬 DB 에 마이그레이션을 걸 수 없어 Redis 에 만료 없이 둔다.
-  운영 전에 user 테이블(또는 user_v2_pref 테이블)로 옮겨야 한다(design_refs/hamdoku/docs/front_data_needs.md 'API 연결').
+저장: user_v2_pref(JSON 1행). 예전 Redis 값(v2:pref:<id>)은 처음 읽을 때 한 번 옮긴다.
+값을 바꾸는 함수는 스스로 commit 한다(예전 Redis 저장과 같은 즉시 반영).
 """
-from app import cache
+from app import cache, db
 
 DEFAULTS = {
     'avatar': 'happy', 'frame': 'wood', 'costume': '', 'motto': '', 'show_examples': True, 'theme': 'cream',
@@ -24,17 +24,45 @@ def _key(user_id):
     return 'v2:pref:%s' % user_id
 
 
+def _row(user_id, lock=False):
+    from app.models.models import UserV2Pref
+    q = UserV2Pref.query.filter_by(user_id=user_id)
+    return q.with_for_update().first() if lock else q.first()
+
+
+def _raw(user_id):
+    row = _row(user_id)
+    if row is not None:
+        return dict(row.data or {})
+    return dict(cache.get(_key(user_id)) or {})   # 예전 Redis 값(옮기기 전)
+
+
 def get(user_id):
-    raw = cache.get(_key(user_id)) or {}
+    raw = _raw(user_id)
     out = dict(DEFAULTS)
     out.update({k: v for k, v in raw.items() if k in DEFAULTS})
     return out
 
 
 def update(user_id, **patch):
-    cur = cache.get(_key(user_id)) or {}
-    cur.update({k: v for k, v in patch.items() if k in DEFAULTS})
-    cache.set(_key(user_id), cur, timeout=0)
+    from app.models.models import UserV2Pref
+    from sqlalchemy.exc import IntegrityError
+    patch = {k: v for k, v in patch.items() if k in DEFAULTS}
+    for _ in range(2):
+        try:
+            row = _row(user_id, lock=True)
+            if row is None:
+                cur = {k: v for k, v in (cache.get(_key(user_id)) or {}).items() if k in DEFAULTS}
+                cur.update(patch)
+                db.session.add(UserV2Pref(user_id=user_id, data=cur))
+            else:
+                cur = dict(row.data or {})
+                cur.update(patch)
+                row.data = cur
+            db.session.commit()
+            break
+        except IntegrityError:   # 동시에 첫 행을 만들었다 — 다시 읽어 덮어쓴다
+            db.session.rollback()
     return get(user_id)
 
 

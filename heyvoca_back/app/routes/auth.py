@@ -2,7 +2,7 @@ from flask import render_template, redirect, url_for, request, session, jsonify,
 from functools import wraps
 from app import db, limiter
 from app.routes import auth_bp
-from app.models.models import User, Bookstore, GoalType, UserGoals, Goals, InviteMap, GemReason, UserHasToken, CheckIn, UserRecentStudy, UserVocaBook, Purchase, GemLog, UserVoca, UserVocaBookMap, UserCombo, UserVocaGame, UserStudySession, UserStudyLog, UserQuestionTypeStat, UserOnboardingMission, UserStreak, UserComebackMission, UserFarmItem, UserFarmItemLog, UserFarmSetting, UserFarmMigration, FarmEventLog, UserScriptProgress
+from app.models.models import User, Bookstore, GoalType, UserGoals, Goals, InviteMap, GemReason, UserHasToken, CheckIn, UserRecentStudy, UserVocaBook, Purchase, GemLog, UserVoca, UserVocaBookMap, UserCombo, UserVocaGame, UserStudySession, UserStudyLog, UserQuestionTypeStat, UserOnboardingMission, UserStreak, UserComebackMission, UserFarmItem, UserFarmItemLog, UserFarmSetting, UserFarmMigration, FarmEventLog, UserScriptProgress, UserV2Pref, UserComboLang, UserWeekGift, UserConfusedPair
 from app.routes.mainpage import update_user_goal
 from app.constants.user import DEFAULT_USERNAME
 from app.utils.db_lock import begin_user_tx, retry_on_deadlock
@@ -1286,6 +1286,11 @@ def withdraw():
 
             # 2-2. UserCombo 삭제 (콤보 게임 레이어, PK=user_id)
             db.session.query(UserCombo).filter(UserCombo.user_id == user_id).delete()
+            # 2-2-1. v2 화면 값(프로필·콤보·선물·헷갈린 단어) — 모두 user.id FK
+            db.session.query(UserV2Pref).filter(UserV2Pref.user_id == user_id).delete()
+            db.session.query(UserComboLang).filter(UserComboLang.user_id == user_id).delete()
+            db.session.query(UserWeekGift).filter(UserWeekGift.user_id == user_id).delete()
+            db.session.query(UserConfusedPair).filter(UserConfusedPair.user_id == user_id).delete()
 
             # 2-3. UserVocaGame 삭제 (당근 농장 게임 레이어)
             #      user_voca_id → user_voca.id FK를 가지므로 UserVoca를 삭제하기 전에 먼저 삭제되어야 함

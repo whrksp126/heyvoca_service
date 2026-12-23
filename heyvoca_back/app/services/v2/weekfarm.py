@@ -21,7 +21,6 @@ from app.models.models import CheckIn, FarmItem, FarmItemReason, GemReason, User
 GIFT_DAYS = (2, 4, 6)          # 0=1일째 기준 3·5·7일째
 CYCLE = 7
 HARVEST_MAX = 60               # 수확 상자 목록에 담아 보낼 최대 개수(전체 개수는 harvest_total)
-GIFT_KEEP = 40                 # 연 선물 기록을 남겨 둘 날 수
 SMALL = [(1, 50), (2, 35), (3, 15)]                       # 3·5일째 보석
 BIG = [('gem', 5, 40), ('gem', 7, 20), ('gem', 10, 10), ('shield', 1, 30)]  # 7일째
 
@@ -42,8 +41,15 @@ def _gift_key(user_id):
 
 
 def _opened(user_id, dates):
-    """연 선물 {날짜: 보상}. 예전(월~일 주 단위) 기록도 같이 본다."""
-    out = dict(cache.get(_gift_key(user_id)) or {})
+    """연 선물 {날짜: 보상}. DB(user_week_gift)가 정본이고, 옮기기 전 Redis 기록(v2:gifts, 예전 월~일 주 단위)도 같이 본다."""
+    from app.models.models import UserWeekGift
+    out = {}
+    if dates:
+        lo = min(dates) - dt.timedelta(days=CYCLE * 2)
+        for r in UserWeekGift.query.filter(UserWeekGift.user_id == user_id, UserWeekGift.gift_date >= lo).all():
+            out[r.gift_date.isoformat()] = {'kind': r.kind, 'amount': r.amount}
+    for k, v in (cache.get(_gift_key(user_id)) or {}).items():
+        out.setdefault(k, v)
     for mon in {d - dt.timedelta(days=d.weekday()) for d in dates}:
         old = cache.get('v2:wkgift:%s:%s' % (user_id, mon.isoformat())) or {}
         for k, v in old.items():
@@ -161,7 +167,6 @@ def open_gift(user_id, day):
             idx = (day - prev).days if prev else -1
         if idx not in GIFT_DAYS:
             raise bad
-        key = _gift_key(user_id)
         opened = _opened(user_id, [day])
         if day.isoformat() in opened:
             db.session.rollback()
@@ -179,17 +184,16 @@ def open_gift(user_id, day):
                        user=user)
         else:
             inventory.grant(user_id, FarmItem.SHIELD, reward['amount'], FarmItemReason.EVENT, description=label)
-        # 잠금을 쥔 채로 먼저 '열었음'을 적는다 — 다음 요청은 잠금이 풀린 뒤 이 기록을 본다
-        opened[day.isoformat()] = reward
-        old = (today - dt.timedelta(days=GIFT_KEEP)).isoformat()
-        opened = {k: v for k, v in opened.items() if k >= old}
-        cache.set(key, opened, timeout=60 * 60 * 24 * GIFT_KEEP)
+        # 같은 트랜잭션에 '열었음'을 적는다 — (user_id, gift_date) 유니크가 두 번 받기를 막는 마지막 벽이다
+        from app.models.models import UserWeekGift
+        from sqlalchemy.exc import IntegrityError
+        db.session.add(UserWeekGift(user_id=user_id, gift_date=day, kind=reward['kind'], amount=reward['amount']))
         try:
             db.session.commit()
-        except Exception:
-            opened.pop(day.isoformat(), None)
-            cache.set(key, opened, timeout=60 * 60 * 24 * GIFT_KEEP)
-            raise
+        except IntegrityError:
+            db.session.rollback()
+            again = _opened(user_id, [day]).get(day.isoformat())
+            return {'reward': again or reward, 'already': True}
     except Exception:
         db.session.rollback()
         raise

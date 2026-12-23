@@ -240,21 +240,40 @@ def _confused_key(user_id):
 
 
 def add_confused(user_id, a, b):
-    """사지선다·카드 맞추기에서 a(정답 단어) 자리에 b(다른 단어)를 고른 기록."""
+    """사지선다·카드 맞추기에서 a(정답 단어) 자리에 b(다른 단어)를 고른 기록. 원자적 upsert 후 commit."""
     if not a or not b or a == b:
         return
-    data = cache.get(_confused_key(user_id)) or {}
-    k = '|'.join(sorted([str(a), str(b)]))
-    e = data.get(k) or {'count': 0, 'last': None}
-    e['count'] += 1
-    e['last'] = dt.datetime.utcnow().isoformat()
-    data[k] = e
-    cache.set(_confused_key(user_id), data, timeout=0)
+    lo, hi = sorted([int(a), int(b)])
+    from sqlalchemy.dialects.mysql import insert
+    from app.models.models import UserConfusedPair
+    now = dt.datetime.utcnow()
+    stmt = insert(UserConfusedPair.__table__).values(user_id=user_id, uv_a=lo, uv_b=hi, count=1, last_at=now)
+    stmt = stmt.on_duplicate_key_update(count=UserConfusedPair.__table__.c.count + 1, last_at=now)
+    db.session.execute(stmt)
+    db.session.commit()
+
+
+def _confused_data(user_id):
+    """{'a|b': {'count', 'last'}} — DB 가 정본, 옮기기 전 Redis 기록(v2:confused)은 합친다."""
+    from app.models.models import UserConfusedPair
+    data = {}
+    for k, e in (cache.get(_confused_key(user_id)) or {}).items():
+        try:   # 예전 키는 문자열 정렬('10|9')이었다 — 숫자 정렬로 맞춘다
+            k = '%d|%d' % tuple(sorted(int(x) for x in k.split('|')))
+        except ValueError:
+            continue
+        data[k] = {'count': int(e.get('count') or 0), 'last': e.get('last')}
+    for r in UserConfusedPair.query.filter_by(user_id=user_id).all():
+        k = '%d|%d' % (r.uv_a, r.uv_b)
+        old = data.get(k) or {'count': 0, 'last': None}
+        last = r.last_at.isoformat()
+        data[k] = {'count': old['count'] + r.count, 'last': max(last, old['last'] or '')}
+    return data
 
 
 def confused(user_id, page=0):
     from app.services.study_day import logical_today, logical_date
-    data = cache.get(_confused_key(user_id)) or {}
+    data = _confused_data(user_id)
     today = logical_today(dt.datetime.utcnow())
     pairs = sorted(data.items(), key=lambda kv: (-kv[1]['count'], kv[1]['last'] or ''), reverse=False)
     ids = {int(x) for k, _ in pairs for x in k.split('|') if x.isdigit()}

@@ -843,6 +843,53 @@ class UserCombo(db.Model):
         self.status = 'ACTIVE'
 
 
+### v2 화면 사용자 값 (예전엔 Redis 에만 있었다 — 2026-12 출시 준비로 DB 로 옮김) ###
+
+class UserV2Pref(db.Model):
+    """프로필 꾸미기·학습 설정·최근 검색어. 키 목록과 기본값은 services/v2/prefs.py DEFAULTS."""
+    __tablename__ = 'user_v2_pref'
+
+    user_id    = Column(BinaryUUID, ForeignKey('user.id'), primary_key=True, nullable=False)
+    data       = Column(JSON, nullable=False)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class UserComboLang(db.Model):
+    """v2 전역 콤보 — 학습 언어마다 1행. 기존 user_combo 는 암기왕 업적용으로 그대로 둔다."""
+    __tablename__ = 'user_combo_lang'
+
+    user_id    = Column(BinaryUUID, ForeignKey('user.id'), primary_key=True, nullable=False)
+    dict_lang  = Column(String(4), primary_key=True, nullable=False)
+    current    = Column(Integer, nullable=False, default=0, server_default='0')
+    best       = Column(Integer, nullable=False, default=0, server_default='0')
+    at_risk    = Column(Integer, nullable=True)   # 20 이상에서 끊긴 직전 값(콤보 방패로 되살림)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class UserWeekGift(db.Model):
+    """연속 학습 3·5·7일째 선물을 연 기록. (user_id, gift_date) 유니크가 두 번 받기를 막는다."""
+    __tablename__ = 'user_week_gift'
+    __table_args__ = (UniqueConstraint('user_id', 'gift_date', name='uq_user_week_gift_day'),)
+
+    id         = Column(BigInteger, primary_key=True, autoincrement=True)
+    user_id    = Column(BinaryUUID, ForeignKey('user.id'), nullable=False)
+    gift_date  = Column(Date, nullable=False)          # 그 선물 칸의 논리 날짜
+    kind       = Column(String(12), nullable=False)    # gem | shield | hint | combo
+    amount     = Column(Integer, nullable=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
+class UserConfusedPair(db.Model):
+    """사지선다·카드 맞추기에서 서로 헷갈린 단어 쌍(user_voca id, 작은 쪽이 uv_a)."""
+    __tablename__ = 'user_confused_pair'
+
+    user_id = Column(BinaryUUID, ForeignKey('user.id'), primary_key=True, nullable=False)
+    uv_a    = Column(Integer, primary_key=True, nullable=False)
+    uv_b    = Column(Integer, primary_key=True, nullable=False)
+    count   = Column(Integer, nullable=False, default=0, server_default='0')
+    last_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
 ### 당근 농장 V2 상수 ###
 
 class VisualStage:
