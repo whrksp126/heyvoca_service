@@ -10,6 +10,7 @@ from app.utils.gem import InsufficientGem, change_gem, lock_users_ordered, start
 from app.utils.signup_bonus import grant_signup_gems
 from app.utils.jwt_utils import jwt_required, generate_access_token, generate_refresh_token, verify_refresh_token, get_refresh_token_version
 from uuid import UUID
+from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 
 from flask_login import current_user, login_required, logout_user
@@ -1223,7 +1224,7 @@ def test_token_status():
 @jwt_required
 # 횟수 제한 없음(2026-12-21) — 본인 토큰으로만 자기 계정을 지우므로 막을 이유가 없고, 삭제·재가입 반복 테스트를 막았다
 def withdraw():
-    """회원 탈퇴 API - 사용자 관련 모든 데이터 삭제"""
+    """회원 탈퇴 API - 사용자 관련 데이터 삭제. 결제 기록만 계정 연결을 끊고 보관한다."""
     try:
         if not g.user_id:
             return jsonify({
@@ -1329,10 +1330,20 @@ def withdraw():
             # 6. UserGoals 삭제 (사용자 목표)
             db.session.query(UserGoals).filter(UserGoals.user_id == user_id).delete()
 
-            # 7. Purchase 삭제 (구매 기록)
-            db.session.query(Purchase).filter(Purchase.user_id == user_id).delete()
+            # 7. Purchase 는 지우지 않는다 — 결제 기록 5년 보관(전자상거래법·개인정보처리방침).
+            #    계정 연결만 끊는다. 남는 행의 (transaction_id, platform) 덕분에 같은 영수증을 다른
+            #    계정(재가입 포함)이 다시 써도 '이미 처리된 구매'로 막힌다.
+            db.session.query(Purchase).filter(Purchase.user_id == user_id).update(
+                {Purchase.user_id: None, Purchase.withdrawn_user_id: user_id},
+                synchronize_session=False)
 
-            # 8. GemLog 삭제 (보석 로그)
+            # 8. GemLog — 결제로 생긴 행(지급·환불 회수)은 같은 방식으로 보관, 나머지는 삭제
+            db.session.query(GemLog).filter(
+                GemLog.user_id == user_id,
+                or_(GemLog.reason.in_([GemReason.IAP_PURCHASE, GemReason.REFUND]),
+                    GemLog.source_type == 'purchase'),
+            ).update({GemLog.user_id: None, GemLog.withdrawn_user_id: user_id},
+                     synchronize_session=False)
             db.session.query(GemLog).filter(GemLog.user_id == user_id).delete()
 
             # 8-1. UserStudyLog / UserStudySession 삭제 (학습 이력)

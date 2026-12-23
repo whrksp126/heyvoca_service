@@ -750,7 +750,9 @@ class Purchase(db.Model):
         UniqueConstraint('transaction_id', 'platform', name='uq_purchase_transaction_platform'),
     )
     id = Column(BinaryUUID, primary_key=True, nullable=False, default=uuid4)
-    user_id = Column(BinaryUUID, ForeignKey('user.id'), nullable=False)
+    # 탈퇴하면 NULL — 결제 기록은 5년 보관(전자상거래법)하고 계정 연결만 끊는다
+    user_id = Column(BinaryUUID, ForeignKey('user.id'), nullable=True)
+    withdrawn_user_id = Column(BinaryUUID, nullable=True, index=True)  # 탈퇴 전 user.id (user_lifecycle_event 대조용)
     product_id = Column(String(100), nullable=False)  # 스토어 상품 ID
     transaction_id = Column(String(200), nullable=False)  # 스토어 거래 ID
     platform = Column(String(20), nullable=False)  # ios, android
@@ -795,7 +797,9 @@ class GemLog(db.Model):
     )
 
     id = Column(BinaryUUID, primary_key=True, nullable=False, default=uuid4)
-    user_id = Column(BinaryUUID, ForeignKey('user.id'), nullable=False, index=True)
+    # 결제 지급·회수 행만 탈퇴 후에도 남고 이때 NULL (그 밖의 행은 탈퇴 때 삭제)
+    user_id = Column(BinaryUUID, ForeignKey('user.id'), nullable=True, index=True)
+    withdrawn_user_id = Column(BinaryUUID, nullable=True, index=True)
     amount = Column(Integer, nullable=False)  # ex) +20, -20
     reason = Column(Enum(GemReason), nullable=False)
     description = Column(String(255), nullable=True)    # 화면용
