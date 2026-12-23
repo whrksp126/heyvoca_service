@@ -1,0 +1,144 @@
+"""기존 사용자 '새 단장 선물' + 남은 삽·영양 회복제 → 보석 환산 (1.2.0 출시).
+
+흐름
+  1) 출시일, 지급 없이 계산만:   python3 -m jobs.relaunch_reward plan --cutoff 2026-12-31T15:00:00 [--write]
+       --write 없으면 요약만 출력. --write 면 대상자마다 relaunch_reward 행(status=pending)을 만든다.
+       한 사람 1행(PK user_id) — 다시 돌려도 이미 있는 사람은 건너뛴다(중간에 끊겨도 이어짐).
+  2) 사용자가 새 앱 홈에서 '받기' → claim(): 그 순간의 삽·회복제를 0 으로 만들고(아이템 원장 남김)
+       선물+환산 보석을 change_gem 한 번으로 지급, status=claimed. 같은 사람 두 번 지급 없음(행 잠금).
+  3) 되돌리기(문제 시):            python3 -m jobs.relaunch_reward revert --user <id> | --all-claimed
+       지급 보석을 회수(잔액이 모자라면 0 까지)하고 아이템을 지급 전 값으로 되돌린 뒤 pending 으로.
+
+숫자는 services/economy.py RELAUNCH_* (선물 350, 삽 1개=1, 회복제 1개=2, 상한 없음).
+"""
+import datetime as dt
+import uuid
+
+from app import db
+from app.models.models import FarmItem, GemReason, RelaunchReward, User, UserFarmItem
+from app.services import economy
+
+
+def _qty(user_id, item):
+    row = db.session.query(UserFarmItem.qty).filter(
+        UserFarmItem.user_id == user_id, UserFarmItem.item_type == item).first()
+    return int(row[0] or 0) if row else 0
+
+
+def convert_gem(shovel, nutrient):
+    return shovel * economy.RELAUNCH_SHOVEL_GEM + nutrient * economy.RELAUNCH_NUTRIENT_GEM
+
+
+# ── 1) 계산 ──
+
+def plan(cutoff, write=False, batch=200):
+    """출시 시각(cutoff, UTC naive) 전 가입자 대상 요약. write=True 면 pending 행 생성."""
+    from sqlalchemy import func
+    users = db.session.query(User.id, User.gem_cnt).filter(User.created_at < cutoff).all()
+    have = {r[0] for r in db.session.query(RelaunchReward.user_id).all()}
+    items = {}
+    for uid, it, q in db.session.query(UserFarmItem.user_id, UserFarmItem.item_type, UserFarmItem.qty).filter(
+            UserFarmItem.item_type.in_([FarmItem.SHOVEL, FarmItem.NUTRIENT])).all():
+        items[(uid, it)] = int(q or 0)
+    rows, made = [], 0
+    for uid, gem in users:
+        s, n = items.get((uid, FarmItem.SHOVEL), 0), items.get((uid, FarmItem.NUTRIENT), 0)
+        conv = convert_gem(s, n)
+        rows.append({'user_id': uid, 'gem_before': int(gem or 0), 'shovel': s, 'nutrient': n,
+                     'gift': economy.RELAUNCH_GIFT_GEM, 'convert': conv,
+                     'total': economy.RELAUNCH_GIFT_GEM + conv, 'exists': uid in have})
+        if write and uid not in have:
+            db.session.add(RelaunchReward(user_id=uid, gem_before=int(gem or 0), shovel_before=s,
+                                          nutrient_before=n, gift_gem=economy.RELAUNCH_GIFT_GEM,
+                                          convert_gem=conv, status='pending'))
+            made += 1
+            if made % batch == 0:
+                db.session.commit()
+    if write:
+        db.session.commit()
+    rows.sort(key=lambda r: -r['total'])
+    return {
+        'users': len(rows), 'new_rows': made, 'already': sum(1 for r in rows if r['exists']),
+        'total_gem': sum(r['total'] for r in rows), 'gift_total': sum(r['gift'] for r in rows),
+        'convert_total': sum(r['convert'] for r in rows),
+        'with_items': sum(1 for r in rows if r['shovel'] or r['nutrient']),
+        'max': rows[0]['total'] if rows else 0,
+        'top': [{k: r[k] for k in ('gem_before', 'shovel', 'nutrient', 'convert', 'total')} for r in rows[:10]],
+        '_db_now': str(db.session.query(func.now()).scalar()),
+    }
+
+
+# ── 2) 화면 ──
+
+def state(user_id):
+    row = RelaunchReward.query.get(user_id)
+    gems = int(db.session.query(User.gem_cnt).filter(User.id == user_id).scalar() or 0)
+    if row is None or row.status != 'pending':
+        return {'show': False, 'gift_gem': 0, 'convert_gem': 0, 'shovel': 0, 'nutrient': 0, 'total': 0,
+                'gems': gems}
+    s, n = _qty(user_id, FarmItem.SHOVEL), _qty(user_id, FarmItem.NUTRIENT)   # 받는 순간 값으로 보여 준다
+    conv = convert_gem(s, n)
+    return {'show': True, 'gift_gem': row.gift_gem, 'convert_gem': conv, 'shovel': s, 'nutrient': n,
+            'total': row.gift_gem + conv, 'gems': gems}
+
+
+def claim(user_id):
+    """받기. 이미 받았거나 대상이 아니면 지급 없이 현재 보석만 돌려준다."""
+    from app.services.game.farm_v2 import inventory
+    from app.utils.db_lock import begin_user_tx
+    from app.utils.gem import change_gem
+    try:
+        begin_user_tx(user_id)
+        row = RelaunchReward.query.filter_by(user_id=user_id).with_for_update().first()
+        user = User.query.get(user_id)
+        if row is None or row.status != 'pending':
+            db.session.rollback()
+            return {'gems': int(user.gem_cnt or 0) if user else 0, 'claimed': row is not None}
+        s, n = _qty(user_id, FarmItem.SHOVEL), _qty(user_id, FarmItem.NUTRIENT)
+        # 되돌리기용: 받는 순간의 값을 적는다(plan 때 값과 다를 수 있다)
+        row.gem_before, row.shovel_before, row.nutrient_before = int(user.gem_cnt or 0), s, n
+        row.convert_gem = convert_gem(s, n)
+        if s:
+            inventory.spend(user_id, FarmItem.SHOVEL, s, description='새 단장: 보석으로 바꿈')
+        if n:
+            inventory.spend(user_id, FarmItem.NUTRIENT, n, description='새 단장: 보석으로 바꿈')
+        total = row.gift_gem + row.convert_gem
+        _, bal = change_gem(user_id, total, GemReason.ADMIN_ADJUST,
+                            '새 단장 선물 %d + 아이템 환산 %d' % (row.gift_gem, row.convert_gem),
+                            source_type='relaunch', source_id=uuid.uuid5(uuid.NAMESPACE_URL, 'relaunch:%s' % user_id),
+                            user=user)
+        row.status, row.claimed_at = 'claimed', dt.datetime.utcnow()
+        db.session.commit()
+        return {'gems': int(bal), 'claimed': True, 'total': total}
+    except Exception:
+        db.session.rollback()
+        raise
+
+
+# ── 3) 되돌리기 ──
+
+def revert(user_id):
+    from app.services.game.farm_v2 import inventory
+    from app.models.models import FarmItemReason
+    from app.utils.db_lock import begin_user_tx
+    from app.utils.gem import change_gem
+    try:
+        begin_user_tx(user_id)
+        row = RelaunchReward.query.filter_by(user_id=user_id).with_for_update().first()
+        if row is None or row.status != 'claimed':
+            db.session.rollback()
+            return {'reverted': False}
+        user = User.query.get(user_id)
+        take = min(row.gift_gem + row.convert_gem, int(user.gem_cnt or 0))
+        if take:
+            change_gem(user_id, -take, GemReason.ADMIN_ADJUST, '새 단장 선물 되돌리기', source_type='relaunch_revert',
+                       user=user)
+        for item, q in ((FarmItem.SHOVEL, row.shovel_before), (FarmItem.NUTRIENT, row.nutrient_before)):
+            if q:
+                inventory.grant(user_id, item, q, FarmItemReason.EVENT, description='새 단장 되돌리기')
+        row.status, row.claimed_at = 'pending', None
+        db.session.commit()
+        return {'reverted': True, 'gem_taken': take}
+    except Exception:
+        db.session.rollback()
+        raise

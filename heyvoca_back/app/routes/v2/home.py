@@ -31,3 +31,18 @@ def streak_gift():
         return ok(open_gift(UUID(g.user_id), body.get('day')))
     except WeekGiftError as e:
         return fail(e.code, e.message, e.status)
+
+
+@v2_bp.route('/relaunch', methods=['GET'])
+@auth_required
+def relaunch_state():
+    """기존 사용자 '새 단장 선물' — 받을 것이 있으면 show=True (services/relaunch.py)."""
+    from app.services.relaunch import state
+    return ok(state(UUID(g.user_id)))
+
+
+@v2_bp.route('/relaunch/claim', methods=['POST'])
+@auth_required
+def relaunch_claim():
+    from app.services.relaunch import claim
+    return ok(claim(UUID(g.user_id)))
