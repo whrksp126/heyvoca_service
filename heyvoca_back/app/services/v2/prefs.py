@@ -15,7 +15,7 @@ DEFAULTS = {
 }
 NEW_ORDERS = {'random', 'added', 'level', 'pick'}
 QUIZ_DIRS = {'w2m', 'm2w', 'mix'}
-COSTUMES = {'', 'safari', 'chef', 'crown', 'artist'}
+COSTUMES = {'', 'safari', 'chef', 'crown', 'artist', 'sunglasses'}
 FRAMES = {'wood', 'pink', 'mint', 'sky', 'lilac', 'gold'}
 THEMES = {'cream', 'blossom', 'mint', 'sky', 'night'}
 
