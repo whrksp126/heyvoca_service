@@ -10,7 +10,7 @@ import pytest
 from tests.test_purchase_forgery import app, user  # noqa: F401  (같은 준비 재사용)
 
 NEW = {'com.heyvoca.gems_100': (100, 990), 'com.heyvoca.gems_550': (550, 4900),
-       'com.heyvoca.gems_1100': (1100, 9900)}
+       'com.heyvoca.gems_1200': (1200, 9900)}
 
 
 def test_v2_shop_lists_only_new(app):
@@ -20,7 +20,7 @@ def test_v2_shop_lists_only_new(app):
             rows = gem_products(platform)['products']
             got = {r['product_id']: (r['gems'], r['price']) for r in rows}
             assert got == NEW, (platform, got)
-            assert [r['gems'] for r in rows] == [100, 550, 1100]
+            assert [r['gems'] for r in rows] == [100, 550, 1200]
 
 
 @pytest.mark.parametrize('path', ['/mainpage/products?platform=ios', '/mainpage/products?platform=android',

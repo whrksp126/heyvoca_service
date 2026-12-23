@@ -23,7 +23,7 @@ NEW_CLIENT_VERSION = '1.2.0'
 # ── 유료 보석 상품(1.2.0) ──
 # 1.2.0 앱(/v2)에만 보이는 새 상품. 예전 상품(gems_10·35·110 등)은 지우지 않고 예전 앱에만 보인다.
 # 지급 수는 product 행의 gem_amount 가 정본(마이그레이션 d5f7b9c1e346), 여기는 목록 구분용 ID 만.
-NEW_GEM_PRODUCT_IDS = ('com.heyvoca.gems_100', 'com.heyvoca.gems_550', 'com.heyvoca.gems_1100')
+NEW_GEM_PRODUCT_IDS = ('com.heyvoca.gems_100', 'com.heyvoca.gems_550', 'com.heyvoca.gems_1200')
 
 # ── 지급 ──
 SIGNUP_GEM = 350            # 가입 축하(계정당 1회, 탈퇴 후 재가입하면 다시 받는다)
