@@ -43,6 +43,13 @@ def relaunch_state():
     return ok(state(UUID(g.user_id)))
 
 
+@v2_bp.route('/relaunch/convert', methods=['POST'])
+@auth_required
+def relaunch_convert():
+    from app.services.relaunch import claim_convert
+    return ok(claim_convert(UUID(g.user_id)))
+
+
 @v2_bp.route('/relaunch/claim', methods=['POST'])
 @auth_required
 def relaunch_claim():

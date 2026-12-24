@@ -921,7 +921,7 @@ class GemRewardClaim(db.Model):
 
 class RelaunchReward(db.Model):
     """기존 사용자 '새 단장 선물'·아이템 환산 1인 1행(scripts/relaunch_reward.py 가 만든다).
-    status: pending(계산만) → granted(지급) → claimed(화면에서 받기 누름). 지급 전 값을 남겨 되돌릴 수 있다."""
+    status: pending(계산만) → converted(아이템 환산 지급, granted_at) → claimed(기념 보석 받음, claimed_at). 지급 전 값을 남겨 되돌릴 수 있다."""
     __tablename__ = 'relaunch_reward'
 
     user_id         = Column(BinaryUUID, ForeignKey('user.id'), primary_key=True, nullable=False)

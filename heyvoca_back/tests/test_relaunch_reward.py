@@ -105,3 +105,71 @@ def test_claim_concurrent_pays_once(app, uid):
     with app.app_context():
         assert GemLog.query.filter_by(user_id=uid, source_type='relaunch').count() == 1
         assert User.query.get(uid).gem_cnt == 424
+
+
+def test_two_step_convert_then_gift(app, uid):
+    """새 앱 순서: 아이템 바꾸기(환산만) → 홈 선물 상자(기념 보석만). 각 단계 한 번만."""
+    from app import db
+    from app.models.models import RelaunchReward, User, FarmItem, GemLog
+    from app.services import relaunch
+    with app.app_context():
+        relaunch.plan(dt.datetime(2026, 1, 2), write=True)
+        st = relaunch.state(uid)
+        assert st['step'] == 'convert' and st['convert_gem'] == 34 and st['gift_gem'] == 350
+
+        c = relaunch.claim_convert(uid)
+        assert c['gems'] == 40 + 34 and c['convert_gem'] == 34
+        assert relaunch._qty(uid, FarmItem.SHOVEL) == 0 and relaunch._qty(uid, FarmItem.NUTRIENT) == 0
+        assert relaunch.claim_convert(uid)['convert_gem'] == 0          # 두 번째: 지급 없음
+        assert RelaunchReward.query.get(uid).status == 'converted'
+        st = relaunch.state(uid)
+        assert st['show'] and st['step'] == 'gift' and st['total'] == 350
+
+        g = relaunch.claim(uid)
+        assert g['gems'] == 424 and g['convert_gem'] == 0
+        assert relaunch.claim(uid)['gems'] == 424                       # 두 번째: 지급 없음
+        assert GemLog.query.filter_by(user_id=uid, source_type='relaunch_convert').count() == 1
+        assert GemLog.query.filter_by(user_id=uid, source_type='relaunch').count() == 1
+        assert relaunch.state(uid)['show'] is False
+
+        rv = relaunch.revert(uid)
+        assert rv['reverted'] and rv['gem_taken'] == 384
+        db.session.expire_all()
+        assert User.query.get(uid).gem_cnt == 40 and relaunch._qty(uid, FarmItem.SHOVEL) == 20
+
+
+def test_revert_after_convert_only(app, uid):
+    from app import db
+    from app.models.models import RelaunchReward, User, FarmItem
+    from app.services import relaunch
+    with app.app_context():
+        relaunch.plan(dt.datetime(2026, 1, 2), write=True)
+        relaunch.claim_convert(uid)
+        rv = relaunch.revert(uid)
+        assert rv['reverted'] and rv['gem_taken'] == 34
+        db.session.expire_all()
+        assert User.query.get(uid).gem_cnt == 40 and relaunch._qty(uid, FarmItem.NUTRIENT) == 7
+        assert RelaunchReward.query.get(uid).status == 'pending'
+
+
+def test_convert_concurrent_pays_once(app, uid):
+    from app import db
+    from app.models.models import GemLog, User
+    from app.services import relaunch
+    with app.app_context():
+        relaunch.plan(dt.datetime(2026, 1, 2), write=True)
+
+    def go():
+        with app.app_context():
+            try:
+                relaunch.claim_convert(uid)
+            except Exception:  # noqa: BLE001
+                pass
+            finally:
+                db.session.remove()
+    ts = [threading.Thread(target=go) for _ in range(4)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    with app.app_context():
+        assert GemLog.query.filter_by(user_id=uid, source_type='relaunch_convert').count() == 1
+        assert User.query.get(uid).gem_cnt == 74
