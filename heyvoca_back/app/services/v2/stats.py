@@ -24,27 +24,30 @@ def _kst(t):
     return t + dt.timedelta(hours=9)
 
 
-def _meaning_pos(raw_meanings, raw_pos):
-    from app.services.v2.learn_words import POS_KO
-
-    def loads(x, d):
-        try:
-            return json.loads(x) if isinstance(x, str) else (x or d)
-        except Exception:
-            return d
-    ms = loads(raw_meanings, [])
-    ps = loads(raw_pos, [])
-    p = (ps or [None])[0]
-    return ', '.join([str(m) for m in ms if m][:2]), (POS_KO.get(str(p).upper(), '') if p else '')
-
-
 def _words(uv_ids):
-    rows = db.session.query(UserVoca.id, UserVoca.word, UserVoca.voca_meanings, UserVoca.meaning_pos).filter(
-        UserVoca.id.in_(list(uv_ids) or [0])).all()
+    """{user_voca_id: {word, meaning(대표 뜻 2개), pos(한국어 품사), meaningPos(뜻별 품사)}}.
+
+    사전에 연결된 뜻의 품사는 user_voca 에 저장하지 않으므로(meaning_pos 는 사용자가 적은 품사만) 사전에서 찾는다.
+    pos 는 보여 주는 뜻들의 품사를 겹치지 않게 이은 값('명사·동사'), 모르면 ''.
+    """
+    from app.services.meaning_pos import load_dict_meaning_pos, attach_meaning_pos
+    from app.services.v2.learn_words import meaning_text, pos_label
+    rows = db.session.query(UserVoca.id, UserVoca.word, UserVoca.voca_meanings, UserVoca.meaning_pos,
+                            UserVoca.voca_id, UserVoca.dict_lang).filter(UserVoca.id.in_(list(uv_ids) or [0])).all()
+    # voca_id 는 언어별 사전에서 겹친다 — 지금 사전 언어의 단어만 사전 품사를 찾는다
+    lang = get_dict_lang()
+    lookup = load_dict_meaning_pos((r.voca_id for r in rows if r.dict_lang == lang), include_ja=True)
     out = {}
-    for uid, word, ms, ps in rows:
-        m, p = _meaning_pos(ms, ps)
-        out[uid] = {'word': word, 'meaning': m, 'pos': p}
+    for r in rows:
+        try:
+            ms = json.loads(r.voca_meanings or '[]')
+        except ValueError:
+            ms = []
+        ms = [str(m) for m in ms or [] if m][:2]
+        voca_id = r.voca_id if r.dict_lang == lang else None
+        labels = [pos_label([p]) for p in attach_meaning_pos(voca_id, ms, lookup, r.meaning_pos)]
+        out[r.id] = {'word': r.word, 'meaning': meaning_text(ms), 'meaningPos': labels,
+                     'pos': '·'.join(dict.fromkeys(x for x in labels if x))}
     return out
 
 

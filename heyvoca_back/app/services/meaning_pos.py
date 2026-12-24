@@ -158,13 +158,13 @@ def merge_pos_json(existing, new_map: dict):
 # 사전 pos 배치 조회 → 사용자 뜻 문자열에 붙이기
 # ──────────────────────────────────────────────
 
-def load_dict_meaning_pos(voca_ids: Iterable[Optional[int]]) -> dict:
-    """사전 voca_id 집합 → {voca_id: {normalize_meaning(뜻): pos}}. 1쿼리(청크). ja 는 {}."""
+def load_dict_meaning_pos(voca_ids: Iterable[Optional[int]], include_ja: bool = False) -> dict:
+    """사전 voca_id 집합 → {voca_id: {normalize_meaning(뜻): pos}}. 1쿼리(청크). ja 는 include_ja 일 때만(기본 {})."""
     from app import db
     from app.models.models import VocaMeaning, VocaMeaningMap
     from app.utils.dict_lang import get_dict_lang
     from app.services.meaning_concept import normalize_meaning
-    if get_dict_lang() == 'ja':
+    if get_dict_lang() == 'ja' and not include_ja:
         return {}
     ids = sorted({int(v) for v in voca_ids if v is not None})
     result = {}
