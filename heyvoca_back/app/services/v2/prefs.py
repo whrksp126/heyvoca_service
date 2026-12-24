@@ -14,6 +14,8 @@ DEFAULTS = {
     'sentence_study': False,   # 가입 기본 꺼짐(2026-12-22)
     # 7일 선물 주기를 세기 시작한 날(YYYY-MM-DD) — 새 앱에서 연속 학습 화면을 처음 계산한 날. 서버만 쓴다.
     'week_anchor': None,
+    # 실험실 '먼저 떠올려 보기'를 켠 사람이 학습 설정에서 실제로 적용할지(2026-12-24, 기본 적용)
+    'recall_apply': True,
 }
 NEW_ORDERS = {'random', 'added', 'level', 'pick'}
 QUIZ_DIRS = {'w2m', 'm2w', 'mix'}

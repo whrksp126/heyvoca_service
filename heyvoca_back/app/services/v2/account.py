@@ -203,6 +203,7 @@ def build_settings(user_id):
         'lab': lab_features(u),
         'study': {'new_order': p['new_order'], 'quiz_dir': p['quiz_dir'],
                   'quiz_listen': bool(p['quiz_listen']), 'auto_speak': bool(p['auto_speak']),
+                  'recall_apply': bool(p['recall_apply']),
                   'sentence': bool(p['sentence_study'])},
     }
 
@@ -227,7 +228,7 @@ def save_settings(user_id, body):
             patch['new_order'] = st['new_order']
         if st.get('quiz_dir') in prefs.QUIZ_DIRS:
             patch['quiz_dir'] = st['quiz_dir']
-        for k in ('quiz_listen', 'auto_speak'):
+        for k in ('quiz_listen', 'auto_speak', 'recall_apply'):
             if k in st:
                 patch[k] = bool(st[k])
         if 'sentence' in st:
