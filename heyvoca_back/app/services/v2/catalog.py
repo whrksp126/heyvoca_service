@@ -119,19 +119,34 @@ def my_books(user_id):
     }
 
 
+def _pos_fields(pos_list):
+    """뜻마다의 품사 태그 → {meaningPos: 한국어 라벨 배열, pos: 겹치지 않게 이은 값('명사·동사'), 모르면 ''}."""
+    from app.services.v2.learn_words import pos_label
+    labels = [pos_label([p]) for p in pos_list]
+    return {'meaningPos': labels, 'pos': '·'.join(dict.fromkeys(x for x in labels if x))}
+
+
 def _word_rows(book_ids):
+    """내 단어장 단어 줄. 사전 뜻 품사는 user_voca 에 없으므로 사전에서 한 번에 찾는다(직접 적은 품사가 우선)."""
+    from app.services.meaning_pos import load_dict_meaning_pos, attach_meaning_pos
+    from app.services.v2.learn_words import meaning_text
     rows = (db.session.query(UserVoca.id, UserVoca.word, UserVoca.voca_meanings, UserVoca.voca_id,
-                             UserVocaBookMap.voca_meanings)
+                             UserVocaBookMap.voca_meanings, UserVoca.meaning_pos, UserVoca.dict_lang)
             .join(UserVocaBookMap, UserVocaBookMap.user_voca_id == UserVoca.id)
             .filter(UserVocaBookMap.user_voca_book_id.in_(book_ids or [UUID(int=0)]))
             .order_by(UserVocaBookMap.id.asc()).limit(BOOK_WORDS_MAX).all())
+    # voca_id 는 언어별 사전에서 겹친다 — 지금 사전 언어의 단어만 사전 품사를 찾는다
+    lang = _lang()
+    lookup = load_dict_meaning_pos((r[3] for r in rows if r[6] == lang), include_ja=True)
     seen, out = set(), []
-    for uv_id, word, meanings, voca_id, map_meanings in rows:
+    for uv_id, word, meanings, voca_id, map_meanings, explicit, dict_lang in rows:
         if uv_id in seen or not word:
             continue
         seen.add(uv_id)
         ms = _loads(map_meanings, None) or _loads(meanings, [])
-        out.append({'id': uv_id, 'word': word, 'meaning': ', '.join([str(m) for m in ms if m][:2])})
+        ms = [str(m) for m in ms if m][:2]
+        pos = attach_meaning_pos(voca_id if dict_lang == lang else None, ms, lookup, explicit)
+        out.append({'id': uv_id, 'word': word, 'meaning': meaning_text(ms), **_pos_fields(pos)})
     return out
 
 
@@ -591,8 +606,10 @@ def shop_book(user_id, book_id):
     bought = bid in _bought_ids(user_id)
     total = len(words)
     owned = total if bought else sum(1 for w in words if w.get('id') in owned_ids)
+    # 서점 단어는 사전 단어 — 단어장 상세가 준 사전 품사(meanings 와 같은 순서)를 그대로 쓴다
     show = [{'word': w.get('origin'), 'meaning': ', '.join((w.get('meanings') or [])[:2]),
-             'owned': bought or w.get('id') in owned_ids} for w in words[:SHOP_SHOW]]
+             'owned': bought or w.get('id') in owned_ids,
+             **_pos_fields((w.get('meaningPos') or [])[:2])} for w in words[:SHOP_SHOW]]
     return {
         'id': bid, 'title': d.get('name'), 'category': d.get('category'),
         'cover': cover_of(d.get('category')),
