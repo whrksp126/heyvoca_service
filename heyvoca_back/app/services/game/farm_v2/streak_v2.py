@@ -781,27 +781,51 @@ def record_correct_word(user_id: UUID, user_voca_id: int,
     # 뒤늦게 취소되면 안 된다.
     checkin.correct_word_cnt = max(checkin.correct_word_cnt or 0, len(word_ids))
 
-    qualified_now = False
-    milestone = None
-    if not checkin.streak_qualified and checkin.correct_word_cnt >= C.STREAK_MIN_CORRECT_WORDS:
-        checkin.streak_qualified = True
-        qualified_now = True
-
-        if not _is_paused(st):
-            flags = _flag_days(user_id, today - dt.timedelta(days=_WALK_BACK_DAYS), today)
-            counted = _counted_days(flags)
-            counted.add(today)
-            st.current_streak = _resolve_current(st, counted, today)
-            st.last_qualified_day = today
-            st.best_streak = max(st.best_streak or 0, st.current_streak)
-            db.session.flush()
-            _check_earn_back_success(st, user_id, today)
-            milestone = _grant_milestones(st, user_id)
+    qualified_now, milestone = False, None
+    if checkin.correct_word_cnt >= C.STREAK_MIN_CORRECT_WORDS:
+        qualified_now, milestone = _qualify_today(st, user_id, today, checkin)
 
     db.session.commit()
     return {'qualified_now': qualified_now,
             'streak': st.current_streak or 0,
             'milestone': milestone}
+
+
+def _qualify_today(st: UserStreak, user_id: UUID, today: dt.date, checkin: CheckIn) -> tuple:
+    """오늘을 연속 학습일로 인정한다. 이미 인정됐으면 아무것도 안 한다 → (이번에 인정했나, 마일스톤)."""
+    if checkin.streak_qualified:
+        return False, None
+    checkin.streak_qualified = True
+    milestone = None
+    if not _is_paused(st):
+        flags = _flag_days(user_id, today - dt.timedelta(days=_WALK_BACK_DAYS), today)
+        counted = _counted_days(flags)
+        counted.add(today)
+        st.current_streak = _resolve_current(st, counted, today)
+        st.last_qualified_day = today
+        st.best_streak = max(st.best_streak or 0, st.current_streak)
+        db.session.flush()
+        _check_earn_back_success(st, user_id, today)
+        milestone = _grant_milestones(st, user_id)
+    return True, milestone
+
+
+def record_session_complete(user_id: UUID, now: Optional[dt.datetime] = None) -> dict:
+    """새 앱(1.2.0): 복습이든 새 단어든 학습 1회를 끝까지 마치면 그날을 연속 학습일로 인정한다.
+    (예전 앱은 하루 정답 5단어 기준 그대로 — record_correct_word.) 여러 번 불러도 결과가 같다."""
+    now = now or dt.datetime.utcnow()
+    begin_user_tx(user_id)
+    tz = localday.get_timezone(user_id)
+    today = localday.local_day(now, tz)
+    st = _get_or_create_streak(user_id)
+    _grant_weekly_shield(st, user_id, today)
+    _settle(st, user_id, today, tz, now)
+    checkin = _get_or_create_checkin(user_id, today, studied=True)
+    if not checkin.today_study_complete:
+        checkin.today_study_complete = True
+    qualified_now, milestone = _qualify_today(st, user_id, today, checkin)
+    db.session.commit()
+    return {'qualified_now': qualified_now, 'streak': st.current_streak or 0, 'milestone': milestone}
 
 
 def settle_missed_days(user_id: UUID, now: Optional[dt.datetime] = None) -> dict:

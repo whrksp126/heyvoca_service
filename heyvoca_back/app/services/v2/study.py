@@ -447,6 +447,17 @@ def complete_session(user_id: UUID, sid):
                 state['rewards'].append(state['perfect'])
             _save(state)
 
+        if 'streak_done' not in state:
+            # 학습 1회 완료 = 오늘 연속 학습 인정(정답 수와 무관). 실패해도 결과 화면은 막지 않는다.
+            try:
+                from app.services.game.farm_v2 import streak_v2
+                streak_v2.record_session_complete(user_id)
+                state['streak_done'] = True
+                _save(state)
+            except Exception:  # noqa: BLE001
+                db.session.rollback()
+                _log.warning('세션 완료 연속 인정 실패', exc_info=True)
+
         try:
             farm = _bridge(session_summary, method='GET', path='/farm/session-summary',
                            query={'session_id': sid})

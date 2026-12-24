@@ -12,6 +12,8 @@ DEFAULTS = {
     'new_order': 'random', 'quiz_dir': 'mix', 'quiz_listen': True, 'auto_speak': True,
     # 실전 예문 학습(홈 동그란 버튼) 켜기·끄기(2026-12-21, '예문 보기' 대신)
     'sentence_study': False,   # 가입 기본 꺼짐(2026-12-22)
+    # 7일 선물 주기를 세기 시작한 날(YYYY-MM-DD) — 새 앱에서 연속 학습 화면을 처음 계산한 날. 서버만 쓴다.
+    'week_anchor': None,
 }
 NEW_ORDERS = {'random', 'added', 'level', 'pick'}
 QUIZ_DIRS = {'w2m', 'm2w', 'mix'}

@@ -1,6 +1,6 @@
 """연속 학습 화면의 '7일 농작물' + 3·5·7일째 선물 + 수확 상자.
 
-- 주기 = 사용자마다 다르다. 연속 학습이 시작된 날이 1일째이고 거기서부터 7일씩 끊는다(월~일 고정이 아님).
+- 주기 = 사용자마다 다르다. 연속 학습이 시작된 날(단, 새 앱에 처음 들어온 날 week_anchor 이후)이 1일째이고 거기서부터 7일씩 끊는다(월~일 고정이 아님).
   연속으로 인정된 날(하루 정답 5단어 = streak_qualified)과 보호권으로 지킨 날이 이어지면 농작물이 하루에 한 단계 자란다(0~7).
 - 하루라도 비면 그 주기는 끝난다. 다음에 학습하는 날이 새 1일째가 된다(화면에는 오늘부터 7칸).
   나중에 보호권으로 빈 날을 되살리면 다시 이어 센다 — 늘 출석 기록에서 새로 계산하기 때문이다.
@@ -68,6 +68,31 @@ def _marked_days(user_id):
     return studied, protected
 
 
+def _anchor(user_id, today, write=True):
+    """선물 주기를 세기 시작한 날. 처음 계산할 때(= 새 앱에 처음 들어온 날) 오늘로 정해 둔다.
+    예전 앱에서 이어 온 긴 연속 기록 때문에 새 앱 첫날 3·5일째 선물이 한꺼번에 열리지 않게 한다.
+    연속 일수 숫자(N일 연속)는 그대로 전체 기록으로 센다."""
+    from app.services.v2 import prefs
+    raw = prefs.get(user_id).get('week_anchor')
+    try:
+        return dt.date.fromisoformat(raw) if raw else _set_anchor(user_id, today, write)
+    except (TypeError, ValueError):
+        return _set_anchor(user_id, today, write)
+
+
+def _set_anchor(user_id, today, write):
+    if write:
+        from app.services.v2 import prefs
+        prefs.update(user_id, week_anchor=today.isoformat())
+    return today
+
+
+def _cycle_kept(user_id, studied, protected, today, write=True):
+    """주기·선물 계산에 쓰는 날 = 기준일 이후에 지킨 날."""
+    anchor = _anchor(user_id, today, write)
+    return {d for d in studied | protected if anchor <= d <= today}
+
+
 def cycle_start(kept, today):
     """이번 7일 주기의 1일째 → (주기 시작일, 연속 시작일). 이어지는 연속이 없으면 둘 다 오늘."""
     one = dt.timedelta(days=1)
@@ -106,7 +131,7 @@ def harvests(kept):
 def build_week(user_id):
     today = _today()
     studied, protected = _marked_days(user_id)
-    kept = {d for d in studied | protected if d <= today}
+    kept = _cycle_kept(user_id, studied, protected, today)
     start, _ = cycle_start(kept, today)
     prev = previous_cycle(kept, start, today)
     dates = [start + dt.timedelta(days=i) for i in range(CYCLE)]
@@ -128,7 +153,7 @@ def build_week(user_id):
 
     late = next(({'idx': i, 'date': before[i].isoformat()} for i in GIFT_DAYS
                  if before and before[i] in kept and before[i] < start and before[i].isoformat() not in opened), None)
-    done = harvests(kept)
+    done = harvests({d for d in studied | protected if d <= today})   # 수확 상자는 예전 기록까지
     return {'week_start': start.isoformat(), 'today_idx': (today - start).days,
             'stage': sum(1 for d in dates if d in kept), 'days': days, 'late_gift': late,
             'harvest': [{'week': d.isoformat(), 'days': CYCLE, 'kind': 'carrot'} for d in done[:HARVEST_MAX]],
@@ -163,7 +188,7 @@ def open_gift(user_id, day):
         if user is None:
             raise WeekGiftError('user_not_found', '사용자를 찾을 수 없어요.', 404)
         studied, protected = _marked_days(user_id)
-        kept = {d for d in studied | protected if d <= today}
+        kept = _cycle_kept(user_id, studied, protected, today, write=False)   # 잠금 중 — 기준일은 화면 계산 때 정해진다
         start, _ = cycle_start(kept, today)
         try:
             day = dt.date.fromisoformat(day) if isinstance(day, str) and '-' in day else start + dt.timedelta(days=int(day))
