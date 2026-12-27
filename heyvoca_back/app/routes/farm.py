@@ -678,3 +678,72 @@ def outage_reward():
         db.session.rollback()
         _log.error('장애 보상 지급 오류', exc_info=True)
         return _no('error')
+
+
+# ──────────────────────────────────────────────────────────────
+# 2026-12-27~29 홈서버 이전 불편 사과 보상 (보호권 1개, 1인 1회)
+# ──────────────────────────────────────────────────────────────
+
+# KST 2026-12-27 00:00 ~ 2026-12-30 00:00 = UTC 2026-12-26 15:00 ~ 2026-12-29 15:00
+_MIGRATION_REWARD_START_UTC = dt.datetime(2026, 12, 26, 15, 0, 0)
+_MIGRATION_REWARD_END_UTC = dt.datetime(2026, 12, 29, 15, 0, 0)
+# 1인 1회 마커이자 사용자 화면용 원장 문구
+_MIGRATION_REWARD_DESC = '서버 이전 보상 (12/27~29)'
+# 전체 공개 스위치(값 '1' 이면 공개). 꺼져 있으면 아래 테스트 계정만 지급.
+_MIGRATION_REWARD_OPEN_KEY = 'heyvoca:event:migration_20261227:open'
+_MIGRATION_REWARD_TEST_EMAILS = {'whrksp126@gmail.com'}
+
+
+@farm_bp.route('/event/migration-reward', methods=['POST'])
+@jwt_required
+def migration_reward():
+    """홈서버 이전 사과 보상 보호권 1개를 1회 지급한다. 실패해도 홈을 막지 않도록 200 으로 답한다."""
+    from app import cache, db
+    from app.models.models import FarmItem, FarmItemReason, User, UserFarmItemLog
+    from app.services.game.farm_v2 import inventory
+    from app.utils.db_lock import lock_user
+
+    def _no(reason):
+        return jsonify({'code': 200, 'data': {'granted': False, 'reason': reason}}), 200
+
+    try:
+        now = dt.datetime.utcnow()
+        if not (_MIGRATION_REWARD_START_UTC <= now < _MIGRATION_REWARD_END_UTC):
+            return _no('closed')
+
+        user_id = UUID(g.user_id)
+
+        try:
+            is_open = str(cache.get(_MIGRATION_REWARD_OPEN_KEY)) == '1'
+        except Exception:
+            _log.warning('서버 이전 보상 스위치 조회 실패 - 닫힘으로 간주', exc_info=True)
+            is_open = False
+        if not is_open:
+            email = db.session.query(User.email).filter(User.id == user_id).scalar()
+            if (email or '').strip().lower() not in _MIGRATION_REWARD_TEST_EMAILS:
+                db.session.rollback()
+                return _no('pending')
+
+        if not lock_user(user_id):
+            db.session.rollback()
+            return _no('error')
+
+        done = (db.session.query(UserFarmItemLog.id)
+                .filter(UserFarmItemLog.user_id == user_id,
+                        UserFarmItemLog.reason == FarmItemReason.EVENT,
+                        UserFarmItemLog.description == _MIGRATION_REWARD_DESC)
+                .first())
+        if done:
+            db.session.rollback()
+            return _no('already')
+
+        qty_after = inventory.grant(user_id, FarmItem.SHIELD, 1, FarmItemReason.EVENT,
+                                    description=_MIGRATION_REWARD_DESC)
+        db.session.commit()
+        return jsonify({'code': 200, 'data': {
+            'granted': True, 'item': 'SHIELD', 'amount': 1, 'qty_after': qty_after,
+        }}), 200
+    except Exception:
+        db.session.rollback()
+        _log.error('서버 이전 보상 지급 오류', exc_info=True)
+        return _no('error')
