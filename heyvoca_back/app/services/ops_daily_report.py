@@ -20,8 +20,8 @@ import datetime as dt
 from sqlalchemy import case, func, or_
 
 from app import db
-from app.models.models import (ContentReport, FarmEvent, FarmEventLog, UserStudyLog,
-                               UserStudySession)
+from app.models.models import (ContentReport, FarmEvent, FarmEventLog, UserFarmItemLog,
+                               UserStudyLog, UserStudySession)
 from app.services import codingpt_notify as cn
 
 KST = dt.timedelta(hours=9)
@@ -88,13 +88,29 @@ def _ops_stats(day):
     }
 
 
+_MIGRATION_REWARD_DESC = '서버 이전 보상 (12/27~29)'
+
+
+def _migration_reward_stats(day):
+    """홈서버 이전 사과 보상(보호권 1개, 1인 1회) 수령 — 그날 지급 수와 누계."""
+    lo, hi = _utc_range(day)
+    day_count = (db.session.query(func.count(UserFarmItemLog.id))
+                 .filter(UserFarmItemLog.description == _MIGRATION_REWARD_DESC,
+                         UserFarmItemLog.created_at >= lo,
+                         UserFarmItemLog.created_at < hi).scalar()) or 0
+    total = (db.session.query(func.count(UserFarmItemLog.id))
+             .filter(UserFarmItemLog.description == _MIGRATION_REWARD_DESC).scalar()) or 0
+    return {'migration_reward': int(day_count), 'migration_reward_total': int(total)}
+
+
 def collect(day):
     """하루치 지표 dict. 읽기 전용."""
     from app.routes.admin_user_stats import day_user_counts
     users = day_user_counts(day)
     excluded = users.pop('excluded_keys')
     try:
-        return {'day': day, **users, **_study_stats(day, excluded), **_ops_stats(day)}
+        return {'day': day, **users, **_study_stats(day, excluded), **_ops_stats(day),
+                **_migration_reward_stats(day)}
     finally:
         db.session.rollback()   # 읽기 전용 — 스케줄러 스레드의 세션을 깨끗이
 
@@ -141,6 +157,9 @@ def render(cur, prev):
         line('5xx 응답', 'errors_5xx') + f' (처리 안 된 예외 {_fmt(cur["unhandled"])})',
         line('신고 접수', 'reports'),
         line('TTS 대체 음성', 'tts_fallback'),
+        *( [line('서버 이전 보상 수령', 'migration_reward')
+            + f' · 누계 {_fmt(cur["migration_reward_total"])}']
+           if cur.get('migration_reward') else [] ),
         '',
         f'괄호는 전날({day_label(prev["day"])}) 대비. 관리자 제외 계정·온보딩 맛보기는 뺐다.' if prev else
         '관리자 제외 계정·온보딩 맛보기는 뺐다.',
@@ -151,6 +170,7 @@ def render(cur, prev):
         '정답률': None if cur['accuracy'] is None else f'{cur["accuracy"]}%',
         '씨앗': cur['seeds'], '5xx': cur['errors_5xx'], '신고': cur['reports'],
         'TTS대체': cur['tts_fallback'],
+        **({'이전보상': cur['migration_reward']} if cur.get('migration_reward') else {}),
     }
     return title, text, fields
 
