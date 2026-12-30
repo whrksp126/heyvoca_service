@@ -1,18 +1,9 @@
-"""어드민 '유저 관리' — 사용자 한 명의 학습 기록 상세 (2026-11-19 회의 QA).
+"""어드민 '유저 관리' — 사용자 한 명의 학습 기록 상세.
 
 원칙
-- **읽기 전용.** 앱 API 중 GET 이지만 쓰기가 섞인 것(/farm/streak 의 주간 보호권 지급·빈 날 정산,
-  /farm/overview 의 부패 확정·긴급 급수)은 관리자가 열었다는 이유로 사용자 상태가 바뀌면 안 되므로
-  쓰기 단계를 빼고, 앱이 쓰는 **읽기 함수만** 그대로 호출한다.
-    · 암기 상태 요약  = farm_v2.query.get_overview(refresh=False)  (홈 숫자와 같은 함수)
-    · 연속 학습       = query.get_overview 의 streak(홈 카드 값) + streak_v2 의 읽기 헬퍼
-                        (day_status · _pause_view · _earn_back_view · _next_milestone)
-    · 농장 방문 달력  = /farm/streak 의 calendar 와 같은 CheckIn 컬럼·같은 day_status 로 만든다
-    · 아이템·보석     = farm_v2.inventory.get_counts / User.gem_cnt (/farm/items 와 같음)
-    · 업적            = /mainpage/user_goals + /mainpage/achievement_criteria 와 같은 쿼리
-  저장된 health_state 가 아직 갱신되지 않은 작물도 effective_health_expr 이 부패를 시각 보정하므로
-  부패 수는 앱과 같다. (시듦 단계 전이는 앱 접속 때 갱신되므로 마지막 접속 시점 기준이다.)
+- 읽기 전용. 쓰기가 섞인 API 단계(보호권 지급·부패 확정 등)를 빼고 읽기 함수만 호출한다.
 - 민감 정보(토큰·refresh·apple_refresh_token 등)는 응답에 넣지 않는다.
+- 1.2.0 기준: 프로필·단어현황·연속학습·학습기록만 반환. farm 상세·아이템·업적 제거.
 """
 
 import datetime as dt
@@ -23,25 +14,13 @@ from uuid import UUID
 from sqlalchemy import case, func, or_
 
 from app import db
-from app.models.models import (CheckIn, FarmItem, GoalType, Goals, User, UserFarmItemLog, UserGoals,
-                               UserStreak, UserStudyLog, UserStudySession, UserVoca, UserVocaBook, UserVocaBookMap,
-                               UserVocaGame, VisualStage)
+from app.models.models import (CheckIn, FarmItem, User, UserFarmItemLog,
+                               UserStreak, UserStudyLog, UserStudySession, UserVoca, UserVocaBook, UserVocaBookMap)
 
 CALENDAR_DAYS_DEFAULT = 90
 CALENDAR_DAYS_MAX = 366
 _DAY = dt.timedelta(days=1)
 KST = dt.timedelta(hours=9)
-
-STAGE_KEYS = {
-    VisualStage.UNPLANTED_SEED: 'unplanted',
-    VisualStage.PLANTED_SEED: 'seed',
-    VisualStage.SPROUT: 'sprout',
-    VisualStage.LEAF: 'leaf',
-    VisualStage.CARROT: 'carrot',
-    VisualStage.GOLDEN: 'golden',
-}
-HEALTH_KEYS = {'FRESH': 'fresh', 'THIRSTY': 'thirsty', 'WILTED': 'wilted',
-               'CRITICAL': 'critical', 'ROTTEN': 'rotten', 'GOLDEN': 'golden'}
 
 
 def _iso(v):
@@ -58,8 +37,9 @@ def _utc_iso(v):
 # ──────────────────────────────────────────
 
 def _profile(user: User, listing: Optional[dict]) -> dict:
-    from app.services.game.farm_v2 import inventory, localday
+    from app.services.game.farm_v2 import localday
     listing = listing or {}
+    streak = db.session.query(UserStreak).filter(UserStreak.user_id == user.id).first()
     return {
         'id': str(user.id),
         'email': user.email,
@@ -67,33 +47,28 @@ def _profile(user: User, listing: Optional[dict]) -> dict:
         'username': user.username,
         'login': 'apple' if user.apple_id else ('google' if user.google_id else 'other'),
         'created_at': _utc_iso(user.created_at),
-        'signup_date': _iso(listing.get('signup')),
         'last_logged_at': _utc_iso(user.last_logged_at),
         'last_active': _iso(listing.get('last_active')),
         'platform': listing.get('platform') or 'unknown',
         'app_version': listing.get('app_version'),
         'real': listing.get('real'),
-        'real_at': _iso(listing.get('real_at')),
+        'activity_state': listing.get('activity_state'),
         'active_days': listing.get('active_days', 0),
         'study_days': listing.get('study_days', 0),
-        'churned': bool(listing.get('churned')),
         'app_deleted': bool(listing.get('app_deleted')),
         'excluded': bool(listing.get('excluded')),
         'learning_lang': user.learning_lang or 'en',
         'multi_lang_enabled': bool(user.multi_lang_enabled),
         'daily_new_limit': user.daily_new_limit,
-        'xp': user.xp,
         'gem_cnt': int(user.gem_cnt or 0),
-        'items': inventory.get_counts(user.id),
+        'streak_current': int(streak.current_streak or 0) if streak else 0,
+        'streak_best': int(streak.max_streak or 0) if streak else 0,
         'timezone': localday.get_timezone(user.id),
-        'source_channel': user.source_channel,
-        'learning_goal': user.learning_goal,
-        'onboarded': user.onboarding_ver == '1',
     }
 
 
 # ──────────────────────────────────────────
-# 암기 상태 — 전체 요약(앱 홈과 같은 함수) + 단어장별 분포
+# 단어 현황 — 오늘 복습·전체 단어 수·단어장 목록
 # ──────────────────────────────────────────
 
 def _langs(user: User) -> list:
@@ -104,77 +79,36 @@ def _langs(user: User) -> list:
     return [first] + sorted(l for l in langs if l != first)
 
 
-def _farm_summary(user_id: UUID, now: dt.datetime, langs: list) -> dict:
-    """언어별 query.get_overview — 앱 홈이 보는 숫자 그대로. refresh=False 라 쓰기가 없다."""
+def _word_summary(user_id: UUID, now: dt.datetime, langs: list) -> dict:
     from app.services.game.farm_v2 import query
-    out = {}
+    by_lang = {}
     for lang in langs:
         ov = query.get_overview(user_id, now, refresh=False, lang=lang)
-        out[lang] = {
-            'counts': ov['counts'], 'seed_detail': ov['seed_detail'], 'health': ov['health'],
-            'today': ov['today'], 'comeback': ov['comeback'],
+        counts = ov.get('counts') or {}
+        total = sum(counts.values())
+        today = ov.get('today') or {}
+        by_lang[lang] = {
+            'total': total,
+            'care_due_cnt': int(today.get('care_due_cnt') or 0),
+            'care_left_cnt': int(today.get('care_left_cnt') or 0),
         }
-    return out
-
-
-def _book_distribution(user_id: UUID, now: dt.datetime) -> list:
-    """단어장별 작물 단계(6단계)·건강 상태 분포. 게임 행이 없는 단어는 미학습으로 센다
-    (query._stage_counts 와 같은 규칙)."""
-    from app.services.game.farm_v2.query import effective_health_expr
 
     books = (db.session.query(UserVocaBook).filter(UserVocaBook.user_id == user_id)
              .order_by(UserVocaBook.created_at.asc()).all())
-    if not books:
-        return []
-    book_ids = [b.id for b in books]
+    totals = {}
+    if books:
+        for bid, cnt in (db.session.query(UserVocaBookMap.user_voca_book_id, func.count(UserVocaBookMap.id))
+                         .filter(UserVocaBookMap.user_voca_book_id.in_([b.id for b in books]))
+                         .group_by(UserVocaBookMap.user_voca_book_id).all()):
+            totals[bid] = int(cnt or 0)
 
-    health = effective_health_expr(now)
-    rows = (
-        db.session.query(UserVocaBookMap.user_voca_book_id, UserVocaGame.visual_stage, health, func.count())
-        .join(UserVocaGame, UserVocaGame.user_voca_id == UserVocaBookMap.user_voca_id)
-        .filter(UserVocaBookMap.user_voca_book_id.in_(book_ids))
-        .group_by(UserVocaBookMap.user_voca_book_id, UserVocaGame.visual_stage, health)
-        .all()
-    )
-    totals = dict(
-        db.session.query(UserVocaBookMap.user_voca_book_id, func.count(UserVocaBookMap.id))
-        .filter(UserVocaBookMap.user_voca_book_id.in_(book_ids))
-        .group_by(UserVocaBookMap.user_voca_book_id).all()
-    )
-
-    stage_by, health_by, games_by = {}, {}, {}
-    for bid, stage, hstate, n in rows:
-        k = bid.hex
-        n = int(n or 0)
-        st = stage_by.setdefault(k, {v: 0 for v in STAGE_KEYS.values()})
-        hs = health_by.setdefault(k, {v: 0 for v in HEALTH_KEYS.values()})
-        st[STAGE_KEYS.get(stage, 'unplanted')] += n
-        hk = HEALTH_KEYS.get(hstate)
-        # 미학습 씨앗은 밭에 없어 건강 상태가 없다(썩지 않음) — 건강 분포에서 뺀다.
-        if hk and stage != VisualStage.UNPLANTED_SEED:
-            hs[hk] += n
-        games_by[k] = games_by.get(k, 0) + n
-
-    out = []
-    for b in books:
-        k = b.id.hex
-        total = int(totals.get(b.id, 0) or 0)
-        stages = stage_by.get(k, {v: 0 for v in STAGE_KEYS.values()})
-        stages['unplanted'] += max(0, total - games_by.get(k, 0))
-        try:
-            color = json.loads(b.color) if b.color else None
-        except (TypeError, ValueError):
-            color = None
-        out.append({
+    return {
+        'by_lang': by_lang,
+        'books': [{
             'id': str(b.id), 'name': b.name, 'language': b.language or 'en',
-            'book_kind': b.book_kind, 'script_key': b.script_key,
-            'bookstore_id': b.bookstore_id, 'color': color,
-            'total': total, 'memorized': b.memorized_word_cnt,
-            'stages': stages,
-            'health': health_by.get(k, {v: 0 for v in HEALTH_KEYS.values()}),
-            'created_at': _utc_iso(b.created_at), 'updated_at': _utc_iso(b.updated_at),
-        })
-    return out
+            'bookstore_id': b.bookstore_id, 'total': totals.get(b.id, 0),
+        } for b in books],
+    }
 
 
 # ──────────────────────────────────────────
@@ -244,53 +178,6 @@ def _streak(user_id: UUID, now: dt.datetime, home_streak: dict, calendar_days: i
     }
 
 
-# ──────────────────────────────────────────
-# 업적 · 입문 퀘스트
-# ──────────────────────────────────────────
-
-def _achievements(user_id: UUID) -> list:
-    """/mainpage/user_goals(달성 레벨) + /mainpage/achievement_criteria(기준) + 진행 중 current_value."""
-    criteria = {}
-    for type_name, level, goal, reward, goal_text in (
-            db.session.query(GoalType.type, Goals.level, Goals.goal, Goals.reward_count, Goals.goal_text)
-            .join(Goals, GoalType.id == Goals.type_id).order_by(GoalType.id, Goals.level).all()):
-        criteria.setdefault(type_name, []).append({
-            'level': level, 'goal': goal_text or f'{type_name} {level}단계 달성',
-            'target_value': goal, 'reward': reward,
-        })
-
-    done = dict(
-        db.session.query(GoalType.type, func.max(Goals.level))
-        .select_from(UserGoals).join(Goals, UserGoals.goal_id == Goals.id)
-        .join(GoalType, Goals.type_id == GoalType.id)
-        .filter(UserGoals.user_id == user_id, UserGoals.completed_at.isnot(None))
-        .group_by(GoalType.type).all()
-    )
-    completed_at = {}
-    for type_name, level, at in (
-            db.session.query(GoalType.type, Goals.level, UserGoals.completed_at)
-            .select_from(UserGoals).join(Goals, UserGoals.goal_id == Goals.id)
-            .join(GoalType, Goals.type_id == GoalType.id)
-            .filter(UserGoals.user_id == user_id, UserGoals.completed_at.isnot(None)).all()):
-        completed_at[(type_name, level)] = at
-    progress = {}
-    for type_name, level, cur, target in (
-            db.session.query(GoalType.type, Goals.level, UserGoals.current_value, Goals.goal)
-            .select_from(UserGoals).join(Goals, UserGoals.goal_id == Goals.id)
-            .join(GoalType, Goals.type_id == GoalType.id)
-            .filter(UserGoals.user_id == user_id, UserGoals.is_completed.is_(False)).all()):
-        progress[type_name] = {'level': level, 'current': int(cur or 0), 'target': target}
-
-    out = []
-    for type_name, levels in criteria.items():
-        lv = int(done.get(type_name) or 0)
-        out.append({
-            'type': type_name, 'level': lv, 'max_level': len(levels),
-            'in_progress': progress.get(type_name),
-            'levels': [{**c, 'completed_at': _utc_iso(completed_at.get((type_name, c['level'])))}
-                       for c in levels],
-        })
-    return out
 
 
 # ──────────────────────────────────────────
@@ -311,10 +198,8 @@ def get_detail(user_id: UUID, listing: Optional[dict] = None, calendar_days: int
     return {
         'profile': _profile(user, listing),
         'languages': langs,
-        'farm': _farm_summary(user_id, now, langs),
-        'books': _book_distribution(user_id, now),
+        'words': _word_summary(user_id, now, langs),
         'streak': _streak(user_id, now, home_streak, calendar_days),
-        'achievements': _achievements(user_id),
         'sessions_total': sessions_total,
         'generated_at': _utc_iso(now),
     }
@@ -370,7 +255,7 @@ def get_history(user_id: UUID, page: int = 1, per_page: int = 30, include_empty:
         except (TypeError, ValueError):
             book_cnt = 0
         items.append({
-            'id': str(s.id), 'test_type': s.test_type, 'is_onboarding': bool(s.is_onboarding),
+            'id': str(s.id), 'test_type': s.test_type,
             'question_count': qc, 'correct_count': cc,
             'accuracy': round(cc * 100.0 / qc, 1) if qc else None,
             'duration_sec': dur, 'answer_time_sec': round(ms / 1000) if ms else None,
