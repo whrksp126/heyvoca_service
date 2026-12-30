@@ -25,7 +25,7 @@ docker exec -w /app heyvoca_back_local python3 -m pytest -q tests
 ## 백엔드
 
 - 1.2.0 앱은 `/v2/*`(`app/routes/v2`, `app/services/v2`)와 `/auth` `/tts` `/purchase` `/ota` `/ocr` `/report` `/fcm` `/farm` `/mainpage` 일부를 쓴다. 계약은 `docs/V2_STUDY_API.md`, `docs/V2_DATA_CONTRACT.md`.
-- 예전 웹 전용 라우트와 없어진 기획(입문 퀘스트·글자 학습·농장 꾸미기·실험실·채팅 학습)의 코드는 2026-12-30 지웠다. 남은 `/study` `/farm` `/vocaBooks` `/user_voca_book` 등은 `/v2` 가 안에서 함수를 부르므로 주소가 안 쓰여도 지우지 않는다. DB 표와 모델은 남아 있고 탈퇴 처리가 참조한다.
+- 예전 웹 전용 라우트와 없어진 기획(입문 퀘스트·글자 학습·농장 꾸미기·실험실·채팅 학습)의 코드는 2026-12-30 지웠다. 남은 `/study` `/farm` `/vocaBooks` `/user_voca_book` 등은 `/v2` 가 안에서 함수를 부르므로 주소가 안 쓰여도 지우지 않는다. 그 기획의 DB 표 6개도 같은 날 지웠다(마이그레이션 a4c6e8f0b213).
 - 사용자 API 에는 `@token_required`(`app/utils/jwt_utils.py`), 어드민 API 에는 `@admin_required`.
 - 보석은 `change_gem` 으로만 바꾼다. 여러 행을 잠글 때는 User 를 먼저 잠근다.
 - 강제 업데이트: `app_flag` 의 `launch_120` 이 켜지고 두 스토어에 게시돼야 `min_app_version` 이 오른다(`app/routes/version.py`). 스토어 버전은 자동 조회라 손으로 고치지 않는다.
