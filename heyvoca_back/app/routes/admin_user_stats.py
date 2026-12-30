@@ -1,7 +1,7 @@
 """어드민 '유저 관리' — 마케팅용 사용자 통계 (이슈 #25 12차, 2026-11).
 
 어드민 (admin_bp, X-Admin-API-Key)
-  GET    /admin/user-stats/overview?days=7|30|90  — 지표 전부(일별 시계열·분포·리텐션·온보딩)
+  GET    /admin/user-stats/overview?days=7|30|90  — 지표 전부(일별 시계열·분포·리텐션)
   GET    /admin/user-stats/users                  — 사용자 목록 {q, sort, order, real, page, per_page}
   GET    /admin/user-stats/excluded               — 통계 제외 이메일 목록
   POST   /admin/user-stats/excluded               — 등록 {email, memo}
@@ -9,15 +9,19 @@
 
 정의
 - 날짜는 전부 KST. user.created_at 은 naive UTC 라 +9h 해서 가입일을 정한다.
+- '학습한 날' = check_in 중 correct_word_cnt > 0 인 날(실제로 단어를 맞힌 날).
 - '사용한 날' = user_daily_activity(인증 요청이 있었던 날, 2026-11-10 기록 시작)
-                ∪ check_in(학습한 날 — 과거 소급용, 보호권으로만 이은 날 제외).
-- 실사용자 = 가입일 포함 7일(가입일~+6일) 안에 서로 다른 2일 이상 사용. 아직 7일이 안 지났고
-  2일을 못 채웠으면 '판정 대기'(pending).
+                ∪ 학습한 날(과거 소급용).
+- 실사용자 = 가입일 포함 7일(가입일~+6일) 안에 '학습한 날'이 서로 다른 2일 이상인 계정.
+  아직 7일이 안 지났고 2일을 못 채웠으면 '판정 대기'(pending).
+- 활성 등급(실사용자에 한함):
+    active   — 최근 7일 이내 사용한 날이 있음
+    at_risk  — 최근 7~30일 사용 없음 (잠재 이탈)
+    churned  — 최근 30일 이상 사용 없음 (이탈)
 - 관리자 제외: admin_excluded_email 의 이메일 계정은 모든 집계·목록 기본값에서 뺀다
   (탈퇴자는 이벤트의 이메일 해시로 대조).
 - 앱 삭제 추정: FCM 발송이 토큰 무효(Unregistered/InvalidArgument)로 실패해 토큰을 지운 계정 중
   지금 토큰이 하나도 없고 그 뒤로 접속이 없는 계정.
-- 이탈: 실사용자 중 최근 14일(오늘 포함) 사용한 날이 없는 계정.
 
 데이터 규모(수천 명)에선 원본 행을 한 번 읽어 파이썬에서 계산하는 편이 쿼리 여러 번보다 싸다.
 원본 묶음은 Redis 에 BASE_CACHE_SEC 동안 둔다(제외 목록 변경 시 즉시 무효화).
@@ -45,7 +49,8 @@ BASE_CACHE_KEY = 'admin:user_stats:base:v1'
 BASE_CACHE_SEC = 120
 REAL_WINDOW_DAYS = 7
 REAL_MIN_DAYS = 2
-CHURN_DAYS = 14
+ACTIVE_DAYS = 7      # 최근 N일 이내 사용 → active
+AT_RISK_DAYS = 30    # 최근 N일 이내 사용 → at_risk (초과면 churned)
 ALLOWED_PERIODS = (7, 30, 90)
 
 
@@ -130,7 +135,9 @@ def _load_base():
         }
 
     # 사용한 날 — 접속 기록 ∪ 학습한 날
+    # study_dates: uid → 실제로 단어를 맞힌 날(correct_word_cnt > 0) 집합 — 실사용자 판정 기준
     days = defaultdict(set)
+    study_dates = defaultdict(set)
     last_info = {}   # uid -> (date, platform, app_version)
     for uid, d, plat, ver in db.session.query(UserDailyActivity.user_id, UserDailyActivity.activity_date,
                                               UserDailyActivity.platform, UserDailyActivity.app_version).all():
@@ -148,6 +155,8 @@ def _load_base():
         k = uid.hex
         days[k].add(d)
         study_days[k] += 1
+        if cnt and cnt > 0:
+            study_dates[k].add(d)  # 실제로 단어를 맞힌 날
 
     # 생애 이벤트
     withdrawals = []          # (date, signup_date, excluded, uid_hex)
@@ -163,7 +172,8 @@ def _load_base():
     token_users = {uid.hex for (uid,) in db.session.query(UserHasToken.user_id).distinct().all()}
 
     base = {
-        'users': users, 'days': dict(days), 'last_info': last_info, 'study_days': dict(study_days),
+        'users': users, 'days': dict(days), 'study_dates': dict(study_dates),
+        'last_info': last_info, 'study_days': dict(study_days),
         'withdrawals': withdrawals, 'fcm_events': dict(fcm_events), 'token_users': token_users,
         'built_at': dt.datetime.utcnow().isoformat(),
     }
@@ -174,17 +184,32 @@ def _load_base():
     return base
 
 
-def _real_status(signup, day_set, today):
-    """('real', 판정일) | ('pending', None) | ('no', None)."""
+def _real_status(signup, study_date_set, today):
+    """실사용자 판정: 가입 7일 내 단어를 맞힌 날(study_dates)이 2일 이상.
+    ('real', 판정일) | ('pending', None) | ('no', None)."""
     if signup is None:
         return 'no', None
     end = signup + dt.timedelta(days=REAL_WINDOW_DAYS - 1)
-    in_window = sorted(d for d in day_set if signup <= d <= end)
+    in_window = sorted(d for d in study_date_set if signup <= d <= end)
     if len(in_window) >= REAL_MIN_DAYS:
         return 'real', in_window[REAL_MIN_DAYS - 1]
     if today <= end:
         return 'pending', None
     return 'no', None
+
+
+def _activity_state(real_status, last_day, today):
+    """실사용자의 활성 등급: active | at_risk | churned. 비실사용자는 None."""
+    if real_status != 'real':
+        return None
+    if last_day is None:
+        return 'churned'
+    gap = (today - last_day).days
+    if gap <= ACTIVE_DAYS:
+        return 'active'
+    if gap <= AT_RISK_DAYS:
+        return 'at_risk'
+    return 'churned'
 
 
 def _enrich(base):
@@ -193,12 +218,14 @@ def _enrich(base):
     out = []
     for k, u in base['users'].items():
         ds = base['days'].get(k, set())
-        status, real_at = _real_status(u['signup'], ds, today)
+        sds = base['study_dates'].get(k, set())
+        status, real_at = _real_status(u['signup'], sds, today)
         last_day = max(ds) if ds else None
         li = base['last_info'].get(k)
         fcm = base['fcm_events'].get(k) or []
         last_fcm = max(fcm) if fcm else None
         app_deleted = bool(last_fcm and k not in base['token_users'] and (last_day is None or last_day <= last_fcm))
+        act_state = _activity_state(status, last_day, today)
         out.append({
             **u, 'key': k, 'real': status, 'real_at': real_at,
             'last_active': last_day, 'active_days': len(ds),
@@ -206,7 +233,8 @@ def _enrich(base):
             'platform': (li[1] if li else None) or 'unknown',
             'app_version': li[2] if li else None,
             'app_deleted': app_deleted, 'app_deleted_at': last_fcm if app_deleted else None,
-            'churned': status == 'real' and (last_day is None or (today - last_day).days >= CHURN_DAYS),
+            'activity_state': act_state,
+            'churned': act_state == 'churned',  # 하위 호환
         })
     return out
 
@@ -323,6 +351,9 @@ def admin_user_stats_overview():
 
     period_signups = [u for u in rows if u['signup'] and u['signup'] >= start]
     real_users = [u for u in rows if u['real'] == 'real']
+    active_users = [u for u in real_users if u['activity_state'] == 'active']
+    at_risk_users = [u for u in real_users if u['activity_state'] == 'at_risk']
+    churned_users = [u for u in real_users if u['activity_state'] == 'churned']
 
     # 리텐션 — 기간 ≤30일이면 일 단위, 90일이면 주(월요일 시작) 단위 코호트
     weekly = period > 30
@@ -342,9 +373,7 @@ def admin_user_stats_overview():
             row[f'd{n}_n'] = len(eligible)
         retention.append(row)
 
-    # 가입 설정 완료(기간 내 가입자 기준)
     n_period = len(period_signups)
-    onboarded = sum(1 for u in period_signups if u['onboarded'])
 
     def dist(values):
         c = Counter(values)
@@ -356,7 +385,6 @@ def admin_user_stats_overview():
     return jsonify({'code': 200, 'data': {
         'period': period, 'start': start.isoformat(), 'today': today.isoformat(),
         'built_at': base['built_at'],
-        'activity_tracking_since': '2026-11-10',
         'totals': {
             'users': len(rows),
             'excluded': len(excluded_keys),
@@ -368,10 +396,11 @@ def admin_user_stats_overview():
             'dau': len(by_day.get(today, set())),
             'wau': len(active_between(today - dt.timedelta(days=6), today)),
             'mau': len(active_between(today - dt.timedelta(days=29), today)),
-            'churned': sum(1 for u in real_users if u['churned']),
-            'churn_rate': _pct(sum(1 for u in real_users if u['churned']), len(real_users)),
+            'active': len(active_users),
+            'at_risk': len(at_risk_users),
+            'churned': len(churned_users),
+            'churn_rate': _pct(len(churned_users), len(real_users)),
             'app_deleted': sum(1 for u in rows if u['app_deleted']),
-            'onboarded': onboarded, 'onboarded_rate': _pct(onboarded, n_period),
         },
         'daily': daily,
         'platforms': {'all': dist(u['platform'] for u in rows),
@@ -434,7 +463,7 @@ def admin_user_stats_users():
             'last_active': iso(u['last_active']), 'platform': u['platform'], 'app_version': u['app_version'],
             'login': u['login'], 'real': u['real'], 'real_at': iso(u['real_at']),
             'active_days': u['active_days'], 'study_days': u['study_days'],
-            'onboarded': u['onboarded'], 'churned': u['churned'],
+            'activity_state': u['activity_state'], 'churned': u['churned'],
             'app_deleted': u['app_deleted'], 'excluded': u['excluded'],
         } for u in chunk],
         'total': total, 'page': page, 'per_page': per_page, 'has_more': page * per_page < total,
