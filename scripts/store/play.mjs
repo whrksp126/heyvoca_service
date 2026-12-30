@@ -201,7 +201,9 @@ async function cmdUpload(argv) {
     console.log(`트랙 ${track} 에 릴리스 구성`);
 
     // 4) 커밋 = 심사 제출. ERROR_IF_IN_REVIEW 필수(기본값은 진행 중 심사를 취소한다).
-    await papi(token, `/applications/${PKG}/edits/${editId}:commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW`, { method: 'POST' });
+    //    --replace 는 심사 중인 우리 제출을 새 빌드로 바꿀 때만 쓴다.
+    const review = argv.includes('--replace') ? 'CANCEL_IN_REVIEW_AND_SUBMIT' : 'ERROR_IF_IN_REVIEW';
+    await papi(token, `/applications/${PKG}/edits/${editId}:commit?changesInReviewBehavior=${review}`, { method: 'POST' });
     console.log(`\n✅ 제출 완료 — \`play.mjs watch\` 로 심사 상태를 감시하세요.`);
   } catch (e) {
     // 실패하면 edit 을 버린다 — 열린 채 두면 다음 시도가 "이미 edit 이 있다" 로 막힌다.
