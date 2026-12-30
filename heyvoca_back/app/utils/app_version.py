@@ -20,7 +20,14 @@ def parse_app_version(user_agent=None, header_value=None):
     if header_value:
         m = _VER_RE.search(str(header_value))
         if m:
-            return {'platform': m.group(1), 'version': m.group(2), 'build': None}
+            platform = m.group(1)
+            version = m.group(2)
+            # X-App-Version 에 플랫폼이 없으면 User-Agent 에서 보완
+            if not platform:
+                ua_m = _UA_RE.search(user_agent or '')
+                if ua_m:
+                    platform = ua_m.group(1)
+            return {'platform': platform, 'version': version, 'build': None}
     m = _UA_RE.search(user_agent or '')
     if not m:
         return None
