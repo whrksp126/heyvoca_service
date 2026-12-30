@@ -15,7 +15,7 @@
 - [ ] 마이그레이션이 `flask db upgrade --directory migrations_dict`로 정상 적용 확인됨
 
 ### 사전 데이터 변경 (단어/뜻/예문/단어장 카탈로그)
-- [ ] `python scripts/dict_publish.py -m "..."` 실행 → MinIO 업로드 완료
+- [ ] 어드민 "사전 동기화"에서 발행 완료
 - [ ] `db/dict/dict_pointer.json` 변경됨 (sha256, version 갱신)
 - [ ] `db/dict/CHANGELOG.md`에 항목 자동 추가됨
 - [ ] (스키마 변경도 동반된 경우) 같은 PR에 `migrations_dict/`도 포함
