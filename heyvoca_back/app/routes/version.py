@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify
+from flask import jsonify
 from datetime import datetime
 
 from app.routes import version_bp

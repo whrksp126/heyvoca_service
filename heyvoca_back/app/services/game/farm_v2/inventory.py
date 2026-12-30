@@ -10,6 +10,7 @@
 from typing import Optional
 from uuid import UUID
 
+
 from sqlalchemy import func
 
 from app import db
@@ -110,21 +111,6 @@ def spend(user_id: UUID, item_type: str, amount: int = 1,
     return row.qty
 
 
-def audit(user_id: UUID, item_type: str) -> dict:
-    """원장 합계와 보유량이 맞는지 확인. 운영 도구용.
-
-    로그의 amount 합이 곧 잔량이어야 한다. 어긋났다면 어느 경로가 보유량만 건드렸다는 뜻이다.
-    """
-    ledger_sum = (
-        db.session.query(func.coalesce(func.sum(UserFarmItemLog.amount), 0))
-        .filter(UserFarmItemLog.user_id == user_id, UserFarmItemLog.item_type == item_type)
-        .scalar()
-    ) or 0
-    held = get_qty(user_id, item_type)
-    return {'item_type': item_type, 'held': held, 'ledger_sum': int(ledger_sum),
-            'matches': int(ledger_sum) == held}
-
-
 ITEM_LABEL = {
     FarmItem.SHOVEL:   '새심기 삽',
     FarmItem.NUTRIENT: '영양 회복제',
@@ -165,3 +151,18 @@ def grant_gem(user_id: UUID, amount: int, description: str,
     ))
     db.session.flush()
     return user.gem_cnt
+
+
+def audit(user_id: UUID, item_type: str) -> dict:
+    """원장 합계와 보유량이 맞는지 확인. 운영 도구용.
+
+    로그의 amount 합이 곧 잔량이어야 한다. 어긋났다면 어느 경로가 보유량만 건드렸다는 뜻이다.
+    """
+    ledger_sum = (
+        db.session.query(func.coalesce(func.sum(UserFarmItemLog.amount), 0))
+        .filter(UserFarmItemLog.user_id == user_id, UserFarmItemLog.item_type == item_type)
+        .scalar()
+    ) or 0
+    held = get_qty(user_id, item_type)
+    return {'item_type': item_type, 'held': held, 'ledger_sum': int(ledger_sum),
+            'matches': int(ledger_sum) == held}

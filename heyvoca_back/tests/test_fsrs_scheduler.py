@@ -5,7 +5,7 @@ scheduler.py — review 5회 연속, lapse, 단조 증가 테스트.
 import pytest
 from datetime import datetime, timedelta
 
-from app.services.fsrs.scheduler import review, schedule_initial
+from app.services.fsrs.scheduler import review
 from app.services.fsrs.state import DEFAULT_FSRS_NEW
 from app.services.fsrs.core import AGAIN, HARD, GOOD, EASY
 
@@ -159,15 +159,6 @@ class TestLapseHandling:
         # 정답으로 회복
         state = review(state, GOOD, now)
         assert state["stability"] > stability_after_lapse
-
-
-class TestScheduleInitial:
-    def test_initial_schedule_returns_valid_state(self):
-        """schedule_initial은 유효한 state dict를 반환."""
-        result = schedule_initial(BASE_TIME)
-        assert result["stability"] > 0
-        assert result["reps"] == 1
-        assert result["next_review"] is not None
 
 
 class TestNextReviewDate:

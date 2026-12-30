@@ -53,16 +53,6 @@ def normalize_meaning(s: str) -> str:
     return s or (o or '').strip()
 
 
-def concept_ids_for_word(meaning_concepts: Iterable[Iterable[int]]) -> list:
-    """meaning_concepts(뜻과 같은 순서/길이의 concept_id 리스트의 리스트)에서 distinct 전체를 추출."""
-    ids = []
-    for group in meaning_concepts or []:
-        for cid in group or []:
-            if cid is not None and cid not in ids:
-                ids.append(cid)
-    return ids
-
-
 def normalized_meanings_for_word(meanings: Iterable) -> list:
     """뜻 문자열(또는 {'meaning':...} 객체) 리스트 → 정규화된 문자열 distinct 리스트.
 
@@ -77,19 +67,6 @@ def normalized_meanings_for_word(meanings: Iterable) -> list:
         if n and n not in norms:
             norms.append(n)
     return norms
-
-
-def words_overlap(a_concepts, a_norms, b_concepts, b_norms) -> bool:
-    """두 단어가 뜻이 겹치는지 판정.
-
-    concept_id 교집합이 있으면 겹침. concept_id가 없는(사전 미연결/사용자 생성) 경우는
-    정규화된 뜻 문자열 교집합으로 폴백한다.
-    """
-    if a_concepts and b_concepts and (set(a_concepts) & set(b_concepts)):
-        return True
-    if a_norms and b_norms and (set(a_norms) & set(b_norms)):
-        return True
-    return False
 
 
 def load_dict_meaning_concepts(voca_ids: Iterable[Optional[int]]) -> dict:

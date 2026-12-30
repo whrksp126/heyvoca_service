@@ -7,15 +7,13 @@
 인증: X-Admin-Token 헤더 (admin.admin_required 데코레이터 재사용)
 Blueprint prefix: /admin/voca-books
 """
-import json
 import logging
 from datetime import datetime
 
 from flask import Blueprint, request, jsonify
-from sqlalchemy import func, or_, literal, case, select, union_all, text, Integer as SAInteger
+from sqlalchemy import func, or_, literal, case, select, union_all
 from sqlalchemy.orm import joinedload
 
-from app.utils.example_tagging import apply_emphasis
 
 from app import db
 from app.models.models import (
@@ -47,6 +45,9 @@ def _dict_bind_args():
     return {'mapper': AdminVocaBook.__mapper__}
 
 
+# 서점 단어장에 고를 수 있는 작물 종류
+CROP_IDS = {'carrot', 'corn', 'cucumber', 'pumpkin', 'radish', 'rice', 'strawberry', 'tomato'}
+
 admin_voca_books_bp = Blueprint(
     'admin_voca_books', __name__, url_prefix='/admin/voca-books'
 )
@@ -75,23 +76,6 @@ def _edit_disabled_response():
     새 저장 로직이 준비될 때까지 423(Locked)로 막는다.
     """
     return jsonify({'code': 423, 'message': '단어장 편집 기능은 개편 예정입니다.'}), 423
-
-
-def _parse_json_field(raw):
-    """admin_voca_book_map.voca_meanings/voca_examples 텍스트를 list로 파싱.
-
-    실패하거나 빈 값이면 (None, raw) 반환 — 호출자가 parse_error 판단.
-    """
-    if raw is None or raw == '':
-        return [], False
-    try:
-        parsed = json.loads(raw)
-        if isinstance(parsed, list):
-            return parsed, False
-        # list가 아닌 형태(dict, str 등)는 비정상으로 간주
-        return None, True
-    except (json.JSONDecodeError, TypeError):
-        return None, True
 
 
 def _bookstore_to_dict(bs):
@@ -360,40 +344,6 @@ def _recalc_word_count(book_id):
     return cnt
 
 
-def _normalize_meanings(value):
-    """프론트에서 list 또는 string으로 올 수 있음. 항상 list[str]로 정규화."""
-    if value is None:
-        return []
-    if isinstance(value, list):
-        return [str(x) for x in value if str(x).strip() != '']
-    if isinstance(value, str):
-        s = value.strip()
-        if not s:
-            return []
-        # 콤마 구분 fallback
-        return [t.strip() for t in s.split(',') if t.strip()]
-    return []
-
-
-def _normalize_examples(value):
-    """list[{origin,meaning}] 형태로 정규화. 빈 항목 제거.
-
-    하위 호환: 과거 키 `en`/`ko`도 받아 새 키로 변환.
-    """
-    if not isinstance(value, list):
-        return []
-    out = []
-    for it in value:
-        if not isinstance(it, dict):
-            continue
-        origin = str(it.get('origin', it.get('en', '')) or '').strip()
-        meaning = str(it.get('meaning', it.get('ko', '')) or '').strip()
-        if not origin and not meaning:
-            continue
-        out.append({'origin': origin, 'meaning': meaning})
-    return out
-
-
 # ──────────────────────────────────────────────────────────
 # 4. PATCH /admin/voca-books/<book_id>/words/<map_id> — 단어 의미/예문/level 수정
 # ──────────────────────────────────────────────────────────
@@ -511,7 +461,6 @@ def toggle_bookstore(book_id):
         bs.gem = gem
         bs.hide = 'N'
         bs.level_id = level_id
-        from app.services.farm_lab import CROP_IDS
         _crop = str(payload.get('crop_type') or '').strip()
         bs.crop_type = _crop if _crop in CROP_IDS else None
         bs.book_id = None
@@ -575,7 +524,6 @@ def patch_bookstore(book_id):
             except (TypeError, ValueError):
                 return jsonify({'code': 400, 'message': f"'{k}' 은(는) 정수여야 합니다."}), 400
         if k == 'crop_type':
-            from app.services.farm_lab import CROP_IDS
             v = (str(v).strip() if v not in (None, '') else None)
             if v is not None and v not in CROP_IDS:
                 return jsonify({'code': 400, 'message': '알 수 없는 작물 종류입니다.'}), 400
@@ -734,16 +682,6 @@ def _build_legacy_select(q_filter):
         stmt = stmt.where(vb.c.book_nm.ilike(f'%{q_filter}%'))
 
     return stmt
-
-
-def _col_expr(subq, sort_by, sort_dir):
-    """서브쿼리 컬럼 + 방향 → SQLAlchemy order_by expression."""
-    col = subq.c[sort_by]
-    if sort_dir == 'asc':
-        expr = col.asc()
-    else:
-        expr = col.desc()
-    return expr
 
 
 @admin_voca_books_bp.route('/unified', methods=['GET'])

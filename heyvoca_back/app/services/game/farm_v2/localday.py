@@ -18,9 +18,6 @@ from app import db
 from app.models.models import UserFarmSetting
 
 DEFAULT_TZ = 'Asia/Seoul'
-# 시간대 변경 쿨다운(기획 6.3). 자정 직전에 시간대를 옮겨 하루를 두 번 벌거나
-# 부패를 계속 미루는 걸 막는다.
-TZ_CHANGE_COOLDOWN = dt.timedelta(hours=24)
 
 
 def _tzinfo(tz_name: str):
@@ -86,64 +83,3 @@ def iso_utc(value: Optional[dt.datetime]) -> Optional[str]:
 def week_monday(day: dt.date) -> dt.date:
     """그 주의 월요일. 보호권 주간 지급 판정용(기획 11.3)."""
     return day - dt.timedelta(days=day.weekday())
-
-
-def get_or_create_setting(user_id: UUID) -> UserFarmSetting:
-    """설정 행을 잠그고(없으면 만들고) 돌려준다. 커밋하지 않는다.
-
-    User 를 먼저 잠근다(전역 순서) — 없는 행을 두 요청이 동시에 만들면 PK 충돌(1062)이 나고,
-    있는 행을 잠그지 않고 읽어 판정하면(쿨다운) 두 요청이 모두 통과한다.
-    """
-    from app.utils.db_lock import lock_user
-
-    lock_user(user_id)
-    row = (
-        db.session.query(UserFarmSetting)
-        .filter(UserFarmSetting.user_id == user_id)
-        .with_for_update()
-        .populate_existing()
-        .first()
-    )
-    if row is None:
-        row = UserFarmSetting(user_id=user_id)
-        db.session.add(row)
-        db.session.flush()
-    return row
-
-
-def set_timezone(user_id: UUID, tz_name: str,
-                 now_utc: Optional[dt.datetime] = None) -> dict:
-    """시간대 변경. 24시간 쿨다운 중이면 거부한다.
-
-    Raises:
-        ValueError      — 알 수 없는 시간대
-        PermissionError — 쿨다운 중
-    """
-    now = now_utc or dt.datetime.utcnow()
-    try:
-        pytz.timezone(tz_name)
-    except pytz.UnknownTimeZoneError:
-        raise ValueError('알 수 없는 시간대입니다.')
-
-    from app.utils.db_lock import begin_user_tx
-
-    begin_user_tx(user_id)
-    setting = get_or_create_setting(user_id)
-    if setting.timezone == tz_name:
-        db.session.commit()   # 새로 만든 설정 행이 있으면 남긴다(없으면 잠금만 푼다)
-        return {'timezone': setting.timezone, 'changed': False}
-
-    if setting.tz_changed_at is not None:
-        elapsed = now - setting.tz_changed_at
-        if elapsed < TZ_CHANGE_COOLDOWN:
-            remain = TZ_CHANGE_COOLDOWN - elapsed
-            db.session.rollback()
-            raise PermissionError(
-                f'시간대는 24시간에 한 번만 바꿀 수 있어요. '
-                f'{int(remain.total_seconds() // 3600) + 1}시간 뒤에 다시 시도해 주세요.'
-            )
-
-    setting.timezone = tz_name
-    setting.tz_changed_at = now
-    db.session.commit()
-    return {'timezone': tz_name, 'changed': True}

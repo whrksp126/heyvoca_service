@@ -9,7 +9,7 @@ app.services.fill_blank_typing / app.services.typing_guard 를 검증한다.
 from app.services.sentence_puzzle import (
     normalize_sentence_text, sentence_hash, puzzle_usable, build_arrange_payload,
 )
-from app.services.fill_blank_typing import build_typing_payload, _extract_blank
+from app.services.fill_blank_typing import _extract_blank
 from app.services.typing_guard import edits1, blocked_typos_for
 
 
@@ -178,26 +178,6 @@ class TestFillInTheBlankTyping:
     def test_no_tag_returns_none(self):
         blank_text, blank_fill = _extract_blank('I need to check in for my flight online.')
         assert blank_fill is None
-
-    def test_build_payload_happy_path(self):
-        examples = [{'origin': ORIGIN, 'meaning': MEANING}]
-        payload = build_typing_payload('check in', examples)
-        assert payload['answer_text'] == 'check in'
-        assert payload['base_form'] == 'check in'
-        assert '____' in payload['blank_text']
-
-    def test_build_payload_skips_untagged_examples(self):
-        examples = [
-            {'origin': 'plain sentence with no tag.', 'meaning': '태그 없는 문장.'},
-            {'origin': ORIGIN, 'meaning': MEANING},
-        ]
-        payload = build_typing_payload('check in', examples)
-        assert payload is not None
-        assert payload['answer_text'] == 'check in'
-
-    def test_build_payload_none_when_no_tagged_example(self):
-        examples = [{'origin': 'plain sentence.', 'meaning': '태그 없음.'}]
-        assert build_typing_payload('word', examples) is None
 
 
 # ──────────────────────────────────────────────

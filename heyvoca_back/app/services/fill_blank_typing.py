@@ -64,35 +64,6 @@ def build_typing_payload_for_example(base_word: str, example: dict) -> Optional[
     }
 
 
-def build_typing_payload(base_word: str, examples: list) -> Optional[dict]:
-    """examples(item.examples, origin/meaning 또는 legacy en/ko) 중 강조 태그가 있는 첫
-    예문으로 payload를 만든다. 없으면 None(=이 유형 출제 불가, 호출부가 걸러야 함).
-
-    Returns:
-      {
-        'blank_text': str,     # 빈칸 표시용 평문("____" 포함)
-        'answer_text': blank_fill,  # 정답(활용형)
-        'base_form': base_word,     # 기본형(형태 안내용, 정답 아님)
-        'ko': str,                  # 한국어 예문(강조 유지) — 프론트가 하이라이트에 사용
-        'blocked_typos': [str, ...],
-      }
-    """
-    for ex in examples or []:
-        origin = example_origin_text(ex)
-        blank_text, blank_fill = _extract_blank(origin)
-        if not blank_fill:
-            continue
-        meaning = example_meaning_text(ex)
-        return {
-            'blank_text':    blank_text,
-            'answer_text':   blank_fill,
-            'base_form':     base_word,
-            'ko':            meaning,
-            'blocked_typos': blocked_typos_for(blank_fill),
-        }
-    return None
-
-
 # ─────────────────────────────────────────────────────────────────────────────
 # 일본어(ja) — 정답을 "빈칸의 히라가나 읽기"로 채점한다(WaniKani·Bunpro 방식).
 # 예문 강조 표기가 한자(鋭い)여도 사용자는 히라가나(するどい)로 쓰므로, 서버가 빈칸 구간의

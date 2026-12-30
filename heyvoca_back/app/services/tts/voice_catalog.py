@@ -34,12 +34,6 @@ DEFAULT_VOICE = {
     'ja': 'ja-JP-NanamiNeural',
 }
 
-# 미리듣기 샘플 텍스트(언어별 고정). voice별로 한 번 생성·캐싱된다.
-SAMPLE_TEXT = {
-    'en': 'Hello! This is a sample of my voice.',
-    'ko': '안녕하세요! 제 목소리 샘플이에요.',
-    'ja': 'こんにちは。これは私の声のサンプルです。',
-}
 
 _VALID = {lang: {v['voice'] for v in vs} for lang, vs in CURATED_VOICES.items()}
 

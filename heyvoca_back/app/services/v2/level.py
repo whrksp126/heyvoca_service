@@ -4,10 +4,8 @@
 (수확은 '로그에 stability>=60 이 한 번이라도 찍힌 단어' 기준이라 이후 lapse 로 stability 가 내려가도 유지).
 """
 import datetime as dt
-import json
 
-import pytz
-from sqlalchemy import func, distinct, text, or_
+from sqlalchemy import func, distinct, text
 
 from app import db, cache
 from app.models.models import UserStudyLog, UserVocaGame, UserVoca

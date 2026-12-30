@@ -32,12 +32,6 @@ def _load_word_set() -> Set[str]:
     return _WORD_SET_CACHE
 
 
-def reset_word_set_cache() -> None:
-    """테스트/수동 갱신용. 사전 발행 직후 필요하면 호출한다(현재 자동 훅 없음)."""
-    global _WORD_SET_CACHE
-    _WORD_SET_CACHE = None
-
-
 def edits1(word: str) -> Set[str]:
     """word와 편집거리 1인 모든 문자열(삭제·인접 전치·치환·삽입) — Norvig spell-corrector 방식."""
     splits = [(word[:i], word[i:]) for i in range(len(word) + 1)]

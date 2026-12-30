@@ -27,7 +27,6 @@ from app.models.models import (
     User,
     UserStudyLog,
     UserStudySession,
-    UserOnboardingMission,
 )
 
 KST = pytz.timezone('Asia/Seoul')
@@ -45,16 +44,6 @@ TEAM_EMAIL_SHA16 = {
 #  - Play 사전 출시 보고서 로봇 계정: 이름성.5자리숫자@gmail.com (예: abcdef.01234@gmail.com)
 BOT_EMAIL_DOMAINS = ('cloudtestlabaccounts.com',)
 BOT_EMAIL_RE = re.compile(r'^[a-z]+\.\d{5}@gmail\.com$')
-
-# 온보딩 퀘스트(폐지) 전부 완료 판정 — 과거 기록 (app/constants/onboarding_quest.py).
-#  - v3(이슈 #25 2차, 순서 무관 7개): 7개 키를 모두 가짐
-#  - v1(선형 체인, ai_test 로 시작): 종료 미션 free_test 를 가짐
-MISSION_V3_KEYS = frozenset({'buy_book', 'plant_seed', 'care_farm', 'search_word',
-                             'make_book', 'free_test', 'focus_study'})
-
-
-def _missions_all_done(keys):
-    return MISSION_V3_KEYS <= keys or ('ai_test' in keys and 'free_test' in keys)
 
 STORE_DOWNLOADS_NOTE = (
     '스토어 다운로드 수는 아직 자동 수집하지 않는다. '
@@ -184,13 +173,6 @@ def build_report(start, end, extra_exclude_emails=(), today=None):
         d = _kst_day(u.created_at)
         if start <= d <= end:
             cohort[d].append(u)
-    cohort_ids = [u.id for us in cohort.values() for u in us]
-    missions = defaultdict(set)
-    if cohort_ids:
-        for m in (db.session.query(UserOnboardingMission.user_id, UserOnboardingMission.mission_key)
-                  .filter(UserOnboardingMission.user_id.in_(cohort_ids)).all()):
-            missions[m.user_id].add(m.mission_key)
-
     days = []
     tot = defaultdict(int)
     d = start
@@ -204,8 +186,6 @@ def build_report(start, end, extra_exclude_emails=(), today=None):
         n = len(us)
         first_study = sum(1 for u in us if d in active_days[u.id])
         setup_done = sum(1 for u in us if u.onboarding_ver == '1')
-        mission_any = sum(1 for u in us if missions[u.id])
-        mission_done = sum(1 for u in us if _missions_all_done(missions[u.id]))
 
         def _ret(offsets):
             if d + dt.timedelta(days=max(offsets)) > last_closed:
@@ -226,8 +206,6 @@ def build_report(start, end, extra_exclude_emails=(), today=None):
             'onboarding_setup_done': setup_done,
             'first_study_same_day': first_study,
             'first_study_rate': _rate(first_study, n),
-            'onboarding_mission_started': mission_any,
-            'onboarding_mission_completed': mission_done,
             'd1_retained': d1,
             'd1_rate': _rate(d1, n) if d1 is not None else None,
             'd7_retained': d7,
@@ -244,7 +222,7 @@ def build_report(start, end, extra_exclude_emails=(), today=None):
         }
         days.append(row)
         for k in ('signups', 'onboarding_setup_done', 'first_study_same_day',
-                  'onboarding_mission_started', 'onboarding_mission_completed', 'sessions', 'questions'):
+                  'sessions', 'questions'):
             tot[k] += row[k]
         for k in ('d1', 'd7', 'w1'):
             if row[f'{k}_retained'] is not None:
@@ -262,7 +240,6 @@ def build_report(start, end, extra_exclude_emails=(), today=None):
         'onboarding_setup_done': tot['onboarding_setup_done'],
         'first_study_same_day': tot['first_study_same_day'],
         'first_study_rate': _rate(tot['first_study_same_day'], tot['signups']),
-        'onboarding_mission_completed': tot['onboarding_mission_completed'],
         'd1_rate': _rate(tot['d1_retained'], tot['d1_cohort']),
         'd1_retained': tot['d1_retained'], 'd1_cohort': tot['d1_cohort'],
         'd7_rate': _rate(tot['d7_retained'], tot['d7_cohort']),
@@ -307,7 +284,7 @@ def render_markdown(rep):
         '## 요약',
         '',
         f"- 신규 가입 **{s['signups']}명** — 가입 당일 첫 학습 {s['first_study_same_day']}명({_pct(s['first_study_rate'])}), "
-        f"가입 설정(온보딩) 완료 {s['onboarding_setup_done']}명, 온보딩 미션 6단계 완주 {s['onboarding_mission_completed']}명",
+        f"가입 설정(온보딩) 완료 {s['onboarding_setup_done']}명",
         f"- 재방문 D1 {_pct(s['d1_rate'])} ({s['d1_retained']}/{s['d1_cohort']}) · "
         f"D7 {_pct(s['d7_rate'])} ({s['d7_retained']}/{s['d7_cohort']}) · "
         f"1주 내 재방문 {_pct(s['w1_rate'])} ({s['w1_retained']}/{s['w1_cohort']})",

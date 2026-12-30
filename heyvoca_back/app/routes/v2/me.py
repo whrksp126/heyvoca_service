@@ -2,9 +2,7 @@ from uuid import UUID
 
 from flask import g
 
-from app.models.models import User
 from app.routes.v2 import v2_bp, auth_required
-from app.services.v2.level import compute_level
 from app.services.v2.responses import ok, fail
 
 

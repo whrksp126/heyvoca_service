@@ -130,8 +130,3 @@ def _fallback_to_raw_json(map_ids, result):
         '샘플 map_id=%s',
         len(map_ids), map_ids[:10],
     )
-
-
-def load_admin_book_texts_for_maps(maps):
-    """AdminVocaBookMap 인스턴스 리스트 버전(.id 추출 후 load_admin_book_texts 위임)."""
-    return load_admin_book_texts([m.id for m in maps])

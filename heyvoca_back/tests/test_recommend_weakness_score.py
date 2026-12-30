@@ -9,12 +9,7 @@ import random
 import datetime as dt
 
 from app.services.recommend.pool import CandidateItem
-from app.services.recommend.ranking import (
-    compute_weakness,
-    is_known_word,
-    rank_by_weakness,
-    weighted_sample_without_replacement,
-)
+from app.services.recommend.ranking import compute_weakness, weighted_sample_without_replacement
 
 NOW = dt.datetime(2026, 5, 8, 12, 0, 0)
 
@@ -114,48 +109,6 @@ class TestComputeWeakness:
             last_studied_at="2026-05-08T11:00:00Z",  # 1h 전 — recency_penalty=1.0(최대)
         )
         assert compute_weakness(item, NOW) >= 0.0
-
-
-class TestIsKnownWord:
-    def test_streak_below_threshold_not_known(self):
-        item = _make_item(1, recent=[True, True, False])  # streak=2
-        assert is_known_word(item, NOW) is False
-
-    def test_streak_met_but_too_long_ago_not_known(self):
-        item = _make_item(1, recent=[True, True, True], last_studied_at="2026-04-01T00:00:00Z")
-        assert is_known_word(item, NOW) is False
-
-    def test_streak_met_and_recent_is_known(self):
-        item = _make_item(1, recent=[True, True, True], last_studied_at="2026-05-08T00:00:00Z")  # 12h 전
-        assert is_known_word(item, NOW) is True
-
-    def test_exactly_24h_boundary_is_known(self):
-        item = _make_item(1, recent=[True, True, True], last_studied_at="2026-05-07T12:00:00Z")  # 정확히 24h
-        assert is_known_word(item, NOW) is True
-
-    def test_no_last_studied_at_not_known(self):
-        item = _make_item(1, recent=[True, True, True], last_studied_at=None)
-        assert is_known_word(item, NOW) is False
-
-    def test_custom_threshold(self):
-        item = _make_item(1, recent=[True, True], last_studied_at="2026-05-08T00:00:00Z")  # streak=2
-        assert is_known_word(item, NOW, streak_threshold=2) is True
-        assert is_known_word(item, NOW, streak_threshold=3) is False
-
-
-class TestRankByWeakness:
-    def test_sorted_descending(self):
-        weak = _make_item(1, recent=[False, False, False])
-        mid = _make_item(2, recent=[True, False])
-        strong = _make_item(3, recent=[True, True, True, True, True])
-        result = rank_by_weakness([mid, strong, weak], NOW)
-        assert [it.user_voca_id for it in result] == [1, 2, 3]
-
-    def test_original_not_mutated(self):
-        items = [_make_item(1, recent=[False]), _make_item(2, recent=[True])]
-        original_order = [it.user_voca_id for it in items]
-        rank_by_weakness(items, NOW)
-        assert [it.user_voca_id for it in items] == original_order
 
 
 class TestWeightedSampleWithoutReplacement:

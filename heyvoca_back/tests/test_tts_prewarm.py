@@ -8,7 +8,7 @@ Redis/MinIO/Edge TTS 실접속 없이 cache·service를 가짜로 대체해 검�
   5. resolve는 프리워밍 진행 중 텍스트를 잠깐 기다렸다 캐시로 응답한다.
 """
 import os
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import jwt
 import pytest
@@ -58,9 +58,7 @@ def app():
 def fake_cache():
     fc = FakeCache()
     with patch.object(tts_routes, 'cache', fc):
-        tts_routes._local_prewarm_queues.clear()
         yield fc
-        tts_routes._local_prewarm_queues.clear()
 
 
 @pytest.fixture
@@ -86,67 +84,6 @@ def _key(text, language='ja'):
 
 
 # ── prewarm ─────────────────────────────────────────────────────────────
-def test_prewarm_returns_202_immediately_and_skips_cached(app, fake_cache, auth_headers):
-    cached_key = _key('猫')
-    fake_cache.set(tts_routes._flag_key(cached_key), '1')
-    with patch.object(tts_routes.service, 'exists', return_value=False), \
-         patch.object(tts_routes.service, 'ensure_cached') as ensure, \
-         patch.object(tts_routes, '_exists_in_dict', return_value=True), \
-         patch.object(tts_routes, '_daily_gen_count', return_value=1), \
-         patch.object(tts_routes, '_start_prewarm_drain') as start:
-        resp = app.test_client().post('/tts/prewarm', headers=auth_headers, json={'items': [
-            {'text': '猫', 'language': 'ja'},
-            {'text': '犬', 'language': 'ja'},
-            {'text': '鳥', 'language': 'ja'},
-            {'text': '犬', 'language': 'ja'},  # 중복
-        ]})
-    assert resp.status_code == 202
-    body = resp.get_json()
-    assert body['queued'] == 2 and body['cached'] == 1
-    assert body['data']['requested'] == 3
-    ensure.assert_not_called()            # 요청 스레드에서 합성하지 않음
-    start.assert_called_once_with(USER_ID)
-    queued = [j['key'] for j in tts_routes._local_prewarm_queues[USER_ID]]
-    assert cached_key not in queued and len(queued) == 2
-    for k in queued:
-        assert fake_cache.get(tts_routes._pending_key(k))
-
-
-def test_prewarm_merges_inflight_text(app, fake_cache, auth_headers):
-    fake_cache.set(tts_routes._pending_key(_key('犬')), '1')
-    with patch.object(tts_routes.service, 'exists', return_value=False), \
-         patch.object(tts_routes, '_exists_in_dict', return_value=True), \
-         patch.object(tts_routes, '_daily_gen_count', return_value=1) as daily, \
-         patch.object(tts_routes, '_start_prewarm_drain') as start:
-        resp = app.test_client().post('/tts/prewarm', headers=auth_headers,
-                                      json={'items': [{'text': '犬', 'language': 'ja'}]})
-    body = resp.get_json()
-    assert resp.status_code == 202
-    assert body['queued'] == 0 and body['data']['inflight'] == 1
-    start.assert_not_called()
-    daily.assert_not_called()
-
-
-def test_drain_generates_and_cleans_up(app, fake_cache):
-    k1, k2 = _key('犬'), _key('鳥')
-    with app.app_context():
-        for k in (k1, k2):
-            fake_cache.set(tts_routes._pending_key(k), '1')
-        fake_cache.set(tts_routes._prewarm_lock_key(USER_ID, 0), '1')
-        tts_routes._queue_push(USER_ID, [
-            {'text': '犬', 'language': 'ja', 'voice': None, 'key': k1},
-            {'text': '鳥', 'language': 'ja', 'voice': None, 'key': k2},
-        ])
-    with patch.object(tts_routes.service, 'ensure_cached',
-                      side_effect=lambda t, lang, **kw: (_key(t), True, None)) as ensure, \
-         patch.object(tts_routes, '_record_gen_stats'):
-        tts_routes._prewarm_drain(app, USER_ID, 0)
-    assert ensure.call_count == 2
-    for k in (k1, k2):
-        assert fake_cache.get(tts_routes._flag_key(k)) == '1'
-        assert fake_cache.get(tts_routes._pending_key(k)) is None
-    assert fake_cache.get(tts_routes._prewarm_lock_key(USER_ID, 0)) is None
-    assert not tts_routes._local_prewarm_queues.get(USER_ID)
 
 
 # ── resolve ─────────────────────────────────────────────────────────────

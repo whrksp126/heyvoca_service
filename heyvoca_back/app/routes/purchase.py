@@ -1,16 +1,13 @@
 import logging
 
-from flask import Blueprint, jsonify, request, g, current_app
-from datetime import datetime
-import requests
+from flask import jsonify, request, g, current_app
 import json
-import base64
 import os
 from uuid import UUID
 from app.routes import purchase_bp
 from app.utils.jwt_utils import jwt_required
 from app import limiter
-from app.models.models import User, DailySentence, UserGoals, CheckIn, Goals, GoalType, UserRecentStudy, RecentStudyType, Voca, VocaMeaning, VocaExample, VocaBookMap, VocaMeaningMap, VocaExampleMap, UserVocaBook, Bookstore, Product, Purchase, GemReason, GemLog
+from app.models.models import Product, Purchase, GemReason
 from app import db
 from sqlalchemy.exc import IntegrityError
 from app.utils.db_lock import retry_on_deadlock
@@ -167,158 +164,6 @@ def verify_purchase():
         }), 500
 
 
-@purchase_bp.route('/history', methods=['GET'])
-@jwt_required
-def get_purchase_history():
-    """사용자 구매 내역 조회 API"""
-    try:
-        # user_id를 UUID 객체로 변환
-        user_id = UUID(g.user_id)
-        
-        # 페이지네이션 파라미터
-        page = request.args.get('page', 1, type=int)
-        per_page = request.args.get('per_page', 20, type=int)
-        
-        # 구매 내역 조회
-        purchases = Purchase.query.filter_by(
-            user_id=user_id
-        ).order_by(Purchase.created_at.desc()).paginate(
-            page=page, per_page=per_page, error_out=False
-        )
-        
-        # 응답 데이터 구성
-        purchase_list = []
-        for purchase in purchases.items:
-            purchase_list.append({
-                'id': str(purchase.id),
-                'product_id': purchase.product_id,
-                'transaction_id': purchase.transaction_id,
-                'platform': purchase.platform,
-                'gem_amount': purchase.gem_amount,
-                'price': purchase.price,
-                'status': purchase.status,
-                'verified_at': purchase.verified_at.isoformat() if purchase.verified_at else None,
-                'created_at': purchase.created_at.isoformat()
-            })
-        
-        return jsonify({
-            'code': 200,
-            'message': '구매 내역을 조회했습니다.',
-            'data': {
-                'purchases': purchase_list,
-                'pagination': {
-                    'page': purchases.page,
-                    'per_page': purchases.per_page,
-                    'total': purchases.total,
-                    'pages': purchases.pages,
-                    'has_next': purchases.has_next,
-                    'has_prev': purchases.has_prev
-                }
-            }
-        }), 200
-        
-    except Exception as e:
-        logging.getLogger(__name__).error('구매 내역 조회 오류', exc_info=True)
-        return jsonify({
-            'code': 500,
-            'message': '서버 오류가 발생했습니다.'
-        }), 500
-
-
-@purchase_bp.route('/gem-history', methods=['GET'])
-@jwt_required
-def get_gem_history():
-    """사용자 보석 적립/사용 내역 조회 API (GemLog)"""
-    try:
-        user_id = UUID(g.user_id)
-
-        page = request.args.get('page', 1, type=int)
-        per_page = request.args.get('per_page', 20, type=int)
-
-        logs = GemLog.query.filter_by(
-            user_id=user_id
-        ).order_by(GemLog.created_at.desc()).paginate(
-            page=page, per_page=per_page, error_out=False
-        )
-
-        log_list = []
-        for log in logs.items:
-            log_list.append({
-                'id': str(log.id),
-                'amount': log.amount,            # 적립=양수, 사용=음수
-                'reason': log.reason.value if hasattr(log.reason, 'value') else log.reason,
-                'description': log.description,
-                'balance_after': log.balance_after,
-                'created_at': log.created_at.isoformat() if log.created_at else None
-            })
-
-        return jsonify({
-            'code': 200,
-            'message': '보석 내역을 조회했습니다.',
-            'data': {
-                'logs': log_list,
-                'pagination': {
-                    'page': logs.page,
-                    'per_page': logs.per_page,
-                    'total': logs.total,
-                    'pages': logs.pages,
-                    'has_next': logs.has_next,
-                    'has_prev': logs.has_prev
-                }
-            }
-        }), 200
-
-    except Exception as e:
-        logging.getLogger(__name__).error('보석 내역 조회 오류', exc_info=True)
-        return jsonify({
-            'code': 500,
-            'message': '서버 오류가 발생했습니다.'
-        }), 500
-
-
-@purchase_bp.route('/products', methods=['GET'])
-def get_products():
-    """상품 목록 조회 API"""
-    try:
-        platform = request.args.get('platform', 'all')
-        
-        # 플랫폼별 상품 조회 (1.2.0 새 상품은 /v2/shop/gems 전용)
-        from app.services.economy import NEW_GEM_PRODUCT_IDS
-        query = Product.query.filter_by(is_active=True).filter(~Product.product_id.in_(NEW_GEM_PRODUCT_IDS))
-        if platform != 'all':
-            query = query.filter_by(platform=platform)
-        
-        products = query.order_by(Product.price.asc()).all()
-        
-        # 응답 데이터 구성
-        product_list = []
-        for product in products:
-            product_list.append({
-                'id': product.id,
-                'product_id': product.product_id,
-                'name': product.name,
-                'description': product.description,
-                'gem_amount': product.gem_amount,
-                'price': product.price,
-                'platform': product.platform
-            })
-        
-        return jsonify({
-            'code': 200,
-            'message': '상품 목록을 조회했습니다.',
-            'data': {
-                'products': product_list
-            }
-        }), 200
-        
-    except Exception as e:
-        logging.getLogger(__name__).error('상품 목록 조회 오류', exc_info=True)
-        return jsonify({
-            'code': 500,
-            'message': '서버 오류가 발생했습니다.'
-        }), 500
-
-
 @retry_on_deadlock
 def _grant_iap_gems(user_id, data, platform, product, quantity, total_gem_amount):
     """영수증 기록 + 보석 지급을 한 트랜잭션으로 커밋한다. 스토어 API 는 부르지 않는다.
@@ -385,61 +230,7 @@ def _grant_iap_gems(user_id, data, platform, product, quantity, total_gem_amount
 
 
 # 단어장 1개당 차감되는 보석 단가
-BOOK_PRICE_PER_UNIT = 3
 # 한 번에 구매 가능한 최대 단어장 수
-BOOK_PURCHASE_MAX_AMOUNT = 100
-
-
-@purchase_bp.route('/book', methods=['POST'])
-@jwt_required
-def purchase_book():
-    """빈 단어장 구매 API - 보석 차감 후 사용자 book_cnt 증가"""
-    try:
-        data = request.get_json() or {}
-        amount = data.get('amount')
-
-        if not isinstance(amount, int) or amount < 1 or amount > BOOK_PURCHASE_MAX_AMOUNT:
-            return jsonify({
-                'code': 400,
-                'message': f'amount는 1~{BOOK_PURCHASE_MAX_AMOUNT} 사이의 정수여야 합니다.'
-            }), 400
-
-        cost = amount * BOOK_PRICE_PER_UNIT
-        user_id = UUID(g.user_id)
-
-        try:
-            result = _purchase_book_tx(user_id, amount, cost)
-            if result == 'no_user':
-                return jsonify({
-                    'code': 404,
-                    'message': '사용자를 찾을 수 없습니다.'
-                }), 404
-            if result == 'short':
-                return jsonify({
-                    'code': 400,
-                    'message': '보석이 부족합니다.'
-                }), 400
-
-            return jsonify({
-                'code': 200,
-                'message': '구매가 완료되었습니다.',
-                'data': result
-            }), 200
-
-        except Exception as e:
-            db.session.rollback()
-            logging.getLogger(__name__).error('구매 처리 오류 (purchase_book)', exc_info=True)
-            return jsonify({
-                'code': 500,
-                'message': '구매 처리 중 오류가 발생했습니다.'
-            }), 500
-
-    except Exception as e:
-        logging.getLogger(__name__).error('서버 오류 (purchase_book)', exc_info=True)
-        return jsonify({
-            'code': 500,
-            'message': '서버 오류가 발생했습니다.'
-        }), 500
 
 
 @retry_on_deadlock

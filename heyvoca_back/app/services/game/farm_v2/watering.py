@@ -285,29 +285,6 @@ def _due_items(user_id: UUID, now: dt.datetime) -> List[dict]:
     return items
 
 
-def today_queue(user_id: UUID, now: Optional[dt.datetime] = None,
-                limit: Optional[int] = None) -> dict:
-    """오늘 학습 목록 (기획 12.1).
-
-    순서는 부패 직전 → 예정일 지남 → 오늘 예정이다. 같은 순위 안에서는 부패 예정이
-    이른 것부터 — 오늘 20개만 할 수 있다면 "가장 먼저 썩을 것"부터 살리는 게 맞다.
-
-    limit 을 넘긴 항목도 잘라서 버리지 않고 총계를 함께 돌려준다. 홈 카드가
-    "오늘 돌볼 작물 18개"를 말해야 하고(12.1), 무료 긴급 급수 판정도 총계가 필요하다.
-    """
-    now = now or dt.datetime.utcnow()
-    cap = daily_limit(user_id) if limit is None else max(1, int(limit))
-    items = _due_items(user_id, now)
-    critical_cnt = sum(1 for it in items if it['reason'] == REASON_CRITICAL)
-    return {
-        'items': items[:cap],
-        'total': len(items),
-        'critical_first': critical_cnt,
-        'recommended_limit': cap,
-        'over_limit': max(0, len(items) - cap),
-    }
-
-
 # ──────────────────────────────────────────────────────────────
 # 무료 긴급 급수 (기획 8.4)
 # ──────────────────────────────────────────────────────────────

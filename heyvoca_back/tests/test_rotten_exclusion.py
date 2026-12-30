@@ -169,32 +169,12 @@ def test_study_routes_do_not_use_v1_dead_filter():
     assert 'import dead_user_voca_ids' not in src
 
 
-def test_study_routes_use_rotten_helper_twice():
-    # /study/recommend 와 /study/chat-session 두 진입 모두.
-    assert _study_source().count('rotten_user_voca_ids(user_id') == 2
-
-
 def test_rotten_filter_runs_before_target_states_filter():
     """필터가 target_states 분기보다 앞이어야 AI 추천·자유 설정 테스트·quick 전부에 걸린다."""
     src = _study_source()
     filter_pos = src.index('rotten_user_voca_ids(user_id')
     target_states_pos = src.index('allowed_stages = expand_target_states(target_states)')
     assert filter_pos < target_states_pos
-
-
-def test_study_routes_fsrs_dict_includes_last_review_reps_lapses():
-    """/study/recommend, /study/chat-session 응답의 fsrs 객체 — 프론트가 "N일 전 학습"
-    표시에 쓰는 last_review/reps/lapses 가 두 곳 모두에 내려가야 한다."""
-    src = _study_source()
-    fsrs_dict_blocks = [
-        src[m.end():src.index('}', m.end())]
-        for m in __import__('re').finditer(r"'fsrs':\s*\{", src)
-    ]
-    # get_recommend / get_chat_session 두 곳 모두에 'fsrs': {...} 슬라이스 딕셔너리가 있어야 한다.
-    assert len(fsrs_dict_blocks) == 2
-    for block in fsrs_dict_blocks:
-        for key in ("'last_review'", "'reps'", "'lapses'"):
-            assert key in block, '{} 누락: {}'.format(key, block)
 
 
 # ──────────────────────────────────────────────
@@ -209,58 +189,3 @@ class _FakeGame:
         self.highest_stage = highest_stage or visual_stage
 
 
-def _farm_payload(game, fsrs):
-    from app.routes.voca_indexs import _farm_state
-    from app.services.game.farm_v2 import answer as farm_answer
-    from app.services.game.farm_v2 import growth as farm_growth
-    from app.services.game.farm_v2 import health as farm_health
-    return _farm_state(game, fsrs, NOW, farm_answer, farm_growth, farm_health)
-
-
-def test_voca_indexs_farm_payload_for_rotten_word():
-    fsrs = {'state': 'review', 'stability': 10.0,
-            'next_review': (NOW - dt.timedelta(days=30)).isoformat() + 'Z'}
-    payload = _farm_payload(_FakeGame(VisualStage.CARROT, HealthState.CRITICAL), fsrs)
-
-    # 화면이 읽는 필드가 모두 있어야 한다 — crop/stage 로 그림, health 로 상태 문구,
-    # studiable 로 학습 차단을 고른다.
-    for key in ('stage', 'crop', 'highest_stage', 'health', 'pct',
-                'days_to_review', 'days_to_rot', 'studiable'):
-        assert key in payload, key
-
-    assert payload['health'] == HealthState.ROTTEN   # 저장값이 CRITICAL 이어도 조회 시 계산이 이긴다
-    assert payload['studiable'] is False
-    assert payload['crop'] == 'carrot'               # 썩어도 성장 단계 그림은 유지된다(기획 6)
-    assert payload['stage'] == VisualStage.CARROT
-    assert payload['days_to_rot'] == 0
-
-
-def test_voca_indexs_farm_payload_studiable_for_healthy_and_golden():
-    fsrs_ok = {'state': 'review', 'stability': 10.0,
-               'next_review': (NOW + dt.timedelta(days=5)).isoformat() + 'Z'}
-    healthy = _farm_payload(_FakeGame(VisualStage.LEAF, HealthState.FRESH), fsrs_ok)
-    assert healthy['studiable'] is True and healthy['health'] == HealthState.FRESH
-
-    fsrs_old = {'state': 'review', 'stability': 90.0,
-                'next_review': (NOW - dt.timedelta(days=400)).isoformat() + 'Z'}
-    golden = _farm_payload(_FakeGame(VisualStage.GOLDEN, HealthState.GOLDEN), fsrs_old)
-    assert golden['studiable'] is True and golden['health'] == HealthState.GOLDEN
-
-
-def test_voca_indexs_and_helper_agree():
-    """같은 단어에 대해 /vocaIndexs 의 studiable 과 추천 필터의 판정이 어긋나면 안 된다."""
-    cases = [
-        (VisualStage.CARROT, HealthState.CRITICAL, -30, True),    # 시간상 부패
-        (VisualStage.CARROT, HealthState.ROTTEN,   -30, True),    # 저장값 부패
-        (VisualStage.LEAF,   HealthState.FRESH,     +5, False),   # 건강
-        (VisualStage.GOLDEN, HealthState.GOLDEN,  -400, False),   # 황금
-        (VisualStage.UNPLANTED_SEED, HealthState.FRESH, -400, False),  # 보유 씨앗
-    ]
-    for stage, health, offset, expect_rotten in cases:
-        fsrs = {'state': 'review', 'stability': 10.0,
-                'next_review': (NOW + dt.timedelta(days=offset)).isoformat() + 'Z'}
-        payload = _farm_payload(_FakeGame(stage, health), fsrs)
-        rows = [_row(1, json.dumps({'schema_version': 3, 'fsrs': fsrs}), stage=stage, health=health)]
-        excluded = 1 in rotten_ids_from_rows(rows, NOW)
-        assert excluded == expect_rotten, (stage, health, offset)
-        assert payload['studiable'] is not excluded, (stage, health, offset)

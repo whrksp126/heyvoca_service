@@ -1,6 +1,5 @@
 import logging
 import os
-import re
 import json
 from functools import wraps
 from datetime import datetime
@@ -53,7 +52,7 @@ def _admin_book_language(requested):
 
 # Strong 태그 삽입 헬퍼는 app/utils/example_tagging.py 로 이동 (voca_books 와 공용)
 from app.utils.example_tagging import (
-    _tag_en, _tag_ko, _tag_batch_gpt, tag_example_pair, apply_emphasis, STRONG,
+    _tag_en, _tag_ko, _tag_batch_gpt, tag_example_pair, apply_emphasis,
 )
 
 

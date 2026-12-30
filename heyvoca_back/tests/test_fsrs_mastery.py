@@ -3,7 +3,6 @@ tests/test_fsrs_mastery.py — app/services/fsrs/state.py의 mastery 블록(get_
 set_mastery) 유닛 테스트. DB 의존성 없음.
 """
 
-import pytest
 
 from app.services.fsrs.state import (
     get_mastery,

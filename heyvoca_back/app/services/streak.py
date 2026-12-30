@@ -6,7 +6,6 @@ CheckIn.daily_mission_complete == True 인 날짜만 카운팅.
 """
 
 from datetime import date, datetime, timedelta
-from uuid import UUID
 
 from app import db
 from app.models.models import CheckIn
@@ -24,20 +23,6 @@ def _streak_from_dates(date_set: set, today: date) -> tuple:
         streak += 1
         cursor -= timedelta(days=1)
     return streak, today_completed
-
-
-def get_user_streak(user_id: UUID, today: date = None) -> tuple:
-    """단일 사용자 데일리 미션 연속 달성 streak. (streak, today_completed) 반환."""
-    if today is None:
-        today = kst_today()
-    rows = (
-        db.session.query(CheckIn.attendence_date)
-        .filter(CheckIn.user_id == user_id)
-        .filter(CheckIn.daily_mission_complete == True)
-        .filter(CheckIn.attendence_date >= today - timedelta(days=365))
-        .all()
-    )
-    return _streak_from_dates({r.attendence_date for r in rows}, today)
 
 
 def get_streaks_batch(user_ids, today: date = None) -> dict:

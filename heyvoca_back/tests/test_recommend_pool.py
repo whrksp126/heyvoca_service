@@ -4,9 +4,7 @@ tests/test_recommend_pool.py — pool 빌드 유닛 테스트.
 DB 의존성 없이 _classify_bucket, 즉석 v1→v2 변환 로직만 테스트.
 """
 
-import pytest
 import datetime as dt
-from unittest.mock import MagicMock, patch
 
 from app.services.recommend.pool import _classify_bucket, CandidateItem
 
@@ -115,7 +113,6 @@ class TestV1ToV2Migration:
 
     def test_v2_data_unchanged(self):
         """v2 payload는 migrate_v1_to_v2 통과해도 변형 없음."""
-        import json
         from app.services.fsrs.state import is_v1, migrate_v1_to_v2
 
         v2_payload = {
@@ -133,7 +130,7 @@ class TestV1ToV2Migration:
 
     def test_v1_unlearned_gets_new_bucket(self):
         """v1 미학습(repetition=0, interval=0) → fsrs.state='new' → bucket='new'."""
-        from app.services.fsrs.state import parse_user_voca_data, is_v1, migrate_v1_to_v2, get_fsrs_state
+        from app.services.fsrs.state import parse_user_voca_data, migrate_v1_to_v2, get_fsrs_state
 
         v1_json = '{"ef": 2.5, "repetition": 0, "interval": 0, "nextReview": null, "lastStudyDate": null, "beforeScheduleCount": 0}'
         payload = parse_user_voca_data(v1_json)
@@ -145,7 +142,7 @@ class TestV1ToV2Migration:
 
     def test_v1_long_term_gets_review_bucket(self):
         """v1 장기 기억(interval=90) → fsrs.stability=90 → bucket='long'."""
-        from app.services.fsrs.state import parse_user_voca_data, is_v1, migrate_v1_to_v2, get_fsrs_state
+        from app.services.fsrs.state import parse_user_voca_data, migrate_v1_to_v2, get_fsrs_state
 
         import json
         v1_data = {

@@ -150,7 +150,7 @@ def _pick_review(user_id, count):
     기존 추천(/study/recommend)은 썩은 단어를 빼므로 이 경로에서는 쓰지 않는다. 대상이 0이면 기존 추천의
     '다음 차례' 채우기를 쓰고, 모자라면 아직 예정일 전인 썩은 단어로 더 채운다.
     """
-    from app.routes.study import create_session, get_recommend
+    from app.routes.study import get_recommend
     from app.services.game.farm_v2.query import rotten_user_voca_ids
     from app.services.recommend.pool import build_candidate_pool
 

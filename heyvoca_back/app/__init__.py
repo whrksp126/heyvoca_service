@@ -250,22 +250,15 @@ def create_app():
   from app.routes.search import search_bp
   from app.routes.tts import tts_bp
   from app.routes.fcm import fcm_bp
-  from app.routes.drive import drive_bp
   from app.routes.mainpage import mainpage_bp
   from app.routes.version import version_bp
   from app.routes.ota import ota_bp
   from app.routes.user_voca_book import user_voca_book_bp
   from app.routes.purchase import purchase_bp
   from app.routes.ocr import ocr_bp
-  from app.routes.voca_indexs import voca_indexs_bp
   from app.routes.voca_books import voca_books_bp
   from app.routes.study import study_bp
-  from app.routes.lab import lab_bp
-  from app.routes.study_insights import insights_bp
-  from app.routes.game import game_bp
   from app.routes.farm import farm_bp
-  from app.routes.farm_lab import farm_lab_bp
-  from app.routes.script import script_bp
   from app.routes.admin import admin_bp
   from app.routes.admin_voca_books import admin_voca_books_bp
   from app.routes import admin_dashboard  # noqa: F401  (admin_bp에 라우트 등록 — Blueprint 별도 없음. `import app.routes...`는 함수 내 지역변수 app(Flask)을 모듈로 가려 register_blueprint 깨짐)
@@ -273,7 +266,6 @@ def create_app():
   from app.routes import admin_daily_report  # noqa: F401  (일별 실사용자 리포트 — admin_bp에 /report/* 라우트 등록)
   from app.routes import admin_user_stats  # noqa: F401  (admin_bp에 /user-stats/* 등록 — 어드민 유저 관리)
   from app.routes import admin_support  # noqa: F401  (고객 문의 — admin_bp에 /support/* 등록)
-  from app.routes.onboarding_legacy import onboarding_legacy_bp  # 예전 웹용 /onboarding 대체 응답
   from app.routes.content_report import report_bp  # 오류 신고 — /report + admin_bp에 /reports/* 등록
 
   app.register_blueprint(health_bp)
@@ -281,24 +273,16 @@ def create_app():
   app.register_blueprint(search_bp)
   app.register_blueprint(tts_bp)
   app.register_blueprint(fcm_bp)
-  app.register_blueprint(drive_bp)
   app.register_blueprint(mainpage_bp)
   app.register_blueprint(version_bp)
   app.register_blueprint(ota_bp)
   app.register_blueprint(user_voca_book_bp)
   app.register_blueprint(purchase_bp)
   app.register_blueprint(ocr_bp)
-  app.register_blueprint(voca_indexs_bp)
   app.register_blueprint(voca_books_bp)
   app.register_blueprint(study_bp)
-  app.register_blueprint(lab_bp)
-  app.register_blueprint(insights_bp)
-  app.register_blueprint(game_bp)
   app.register_blueprint(farm_bp)
-  app.register_blueprint(farm_lab_bp)
-  app.register_blueprint(script_bp)
   app.register_blueprint(report_bp)
-  app.register_blueprint(onboarding_legacy_bp)
   app.register_blueprint(admin_bp)
   app.register_blueprint(admin_voca_books_bp)
   from app.routes.v2 import v2_bp

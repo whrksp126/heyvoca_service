@@ -185,15 +185,3 @@ def record_answer(user_id, lang: str, *, question_type: str, was_correct: bool,
     row.theta, row.answers = out['theta'], out['answers']
     row.type_stats, row.error_stats = out['type_stats'], out['error_stats']
     return {'theta_before': before, 'theta': row.theta, 'b': b}
-
-
-def profile_response(row, lang: str, level_id: Optional[int] = None) -> dict:
-    theta = row.theta if row is not None else initial_theta(level_id)
-    return {
-        'lang':        lang,
-        'theta':       round(float(theta), 2),
-        'cefr':        cefr_name(score_to_cefr(theta)),
-        'answers':     int(row.answers) if row is not None else 0,
-        'type_stats':  (row.type_stats or {}) if row is not None else {},
-        'error_stats': (row.error_stats or {}) if row is not None else {},
-    }

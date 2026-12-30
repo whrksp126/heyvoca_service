@@ -19,7 +19,7 @@ from uuid import UUID
 
 from app import db
 from app.models.models import (
-    User, UserCombo, GemReason, Goals, GoalType, UserGoals,
+    UserCombo, GemReason, Goals, GoalType, UserGoals,
 )
 from app.utils.gem import InsufficientGem, change_gem, lock_user_row
 from app.utils.db_lock import begin_user_tx, retry_on_deadlock

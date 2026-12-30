@@ -16,7 +16,7 @@ admin_voca_book_map의 예문으로 통째로 교체한다:
     강조 태그가 없음
   - {"en","ko"} 레거시 키가 남아 있음
 
-교체 후 user_voca.voca_examples 에도 app.routes.voca_indexs.merge_examples 로 합산한다
+교체 후 user_voca.voca_examples 에도 app.utils.word_merge.merge_examples 로 합산한다
 (migrate_user_book_examples.py 와 동일한 합산 방식).
 
 --stale 옵션(기본 off — 안 주면 기존 동작 그대로): 위 기준 외에, user 예문 집합이 admin
@@ -348,7 +348,7 @@ def main():
     from uuid import UUID as UUIDType
     from app import create_app, db
     from app.models.models import UserVocaBook, UserVocaBookMap, UserVoca, Bookstore, AdminVocaBookMap, Voca
-    from app.routes.voca_indexs import merge_examples
+    from app.utils.word_merge import merge_examples
 
     user_id = None
     if args.user_id:

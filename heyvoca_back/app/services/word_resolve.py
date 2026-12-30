@@ -284,32 +284,6 @@ def resolve_word_info_ja(raw_word):
     return voca
 
 
-def resolve_word_info_detailed(raw_word):
-    """`/word-info` 응답용 — (Voca, matched_form, base_form) 반환. 못 찾으면 (None, None, None).
-
-    matched_form: 정제된(구두점 등 제거) 원래 탭 표기.
-    base_form: 최종 매칭된 사전 표기(voca.word) — ja 활용형이면 기본형, en 은 lemma/접미사
-    보정이 적용된 표기. matched_form == base_form 이면 활용형이 아니라 원래부터 사전형.
-    """
-    lang = get_dict_lang()
-    if lang == 'ja':
-        cleaned = str(raw_word).strip().strip(_JA_STRIP_CHARS) if raw_word else ''
-        if not cleaned:
-            return None, None, None
-        voca, _matched = lookup_voca_ja_deinflected(cleaned)
-        if not voca:
-            return None, None, None
-        return voca, cleaned, voca.word
-
-    cleaned = clean_word_token(raw_word)
-    if not cleaned:
-        return None, None, None
-    voca = resolve_word_info(raw_word)
-    if not voca:
-        return None, None, None
-    return voca, cleaned, voca.word
-
-
 def resolve_word_info(raw_word):
     """탭한 원시 토큰(raw_word) -> 매칭된 Voca 인스턴스, 없으면 None.
 

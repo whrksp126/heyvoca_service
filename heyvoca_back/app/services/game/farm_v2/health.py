@@ -134,7 +134,7 @@ HEALTH_LABEL = {
     HealthState.GOLDEN:   '황금이에요',
 }
 
-# 학습 가능 여부 (기획 6.1). 부패만 회복/다시 심기 전까지 막힌다.
+
 def is_studiable(state: str) -> bool:
     from app.services.economy import v2_economy
     return state != HealthState.ROTTEN or v2_economy()

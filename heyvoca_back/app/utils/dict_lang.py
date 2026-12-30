@@ -32,10 +32,6 @@ def normalize_lang(value, default=None):
     return v if v in SUPPORTED_LEARNING_LANGS else default
 
 
-def is_supported_lang(value):
-    return normalize_lang(value) is not None
-
-
 def get_dict_lang():
     """현재 요청의 사전 언어. 앱 컨텍스트 밖이거나 미설정이면 'en'."""
     if not has_app_context():

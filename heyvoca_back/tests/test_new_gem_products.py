@@ -5,7 +5,6 @@
 """
 import uuid
 
-import pytest
 
 from tests.test_purchase_forgery import app, user  # noqa: F401  (같은 준비 재사용)
 
@@ -21,21 +20,6 @@ def test_v2_shop_lists_only_new(app):
             got = {r['product_id']: (r['gems'], r['price']) for r in rows}
             assert got == NEW, (platform, got)
             assert [r['gems'] for r in rows] == [100, 550, 1200]
-
-
-@pytest.mark.parametrize('path', ['/mainpage/products?platform=ios', '/mainpage/products?platform=android',
-                                  '/purchase/products?platform=ios', '/purchase/products?platform=android'])
-def test_old_lists_exclude_new(app, path):
-    r = app.test_client().get(path)
-    assert r.status_code == 200, r.get_data(as_text=True)
-    body = r.get_json()
-    items = body.get('data') or body.get('products') or []
-    if isinstance(items, dict):
-        items = items.get('products', [])
-    ids = {p['product_id'] for p in items}
-    assert ids, body
-    assert not ids & set(NEW), ids
-    assert 'com.heyvoca.gems_10' in ids
 
 
 def test_new_product_purchase_pays_row_amount(app, user, monkeypatch):  # noqa: F811

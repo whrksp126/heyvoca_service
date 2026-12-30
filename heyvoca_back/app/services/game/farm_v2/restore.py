@@ -33,12 +33,10 @@ from app.services.fsrs.state import (DEFAULT_FSRS_NEW, get_fsrs_state,
                                      serialize_user_voca_data, set_fsrs_state)
 from app.services.game.farm_v2 import events, growth, health, inventory, localday
 from app.utils.db_lock import begin_user_tx, lock_user
-from app.utils.script_scope import script_user_voca_ids_subquery
 
 # 예약 취소 창 (기획 7.2 확인 문구 → 오조작 되돌리기용).
 # 짧게 두는 이유는 이 창이 "실수로 눌렀다"를 위한 것이지 "생각해 보고 무르기"가 아니어서다.
 CANCEL_WINDOW_SECONDS = 10
-ALL_IDS_LIMIT = 2000
 
 # 다시 심은 작물의 재시작 안정성. 씨앗 구간(잎 임계값 10일 미만)이어야
 # growth 의 씨앗 판정(심은 씨앗 → 새싹)이 다시 돌아간다.
@@ -237,91 +235,6 @@ def _soften_fsrs_for_recover(user_voca: UserVoca, now: dt.datetime) -> dict:
     state['next_review'] = now.isoformat()
     _store_state(user_voca, payload, state, now)
     return {'stability_before': round(before, 2), 'stability_after': after}
-
-
-# ──────────────────────────────────────────────────────────────
-# 조회
-# ──────────────────────────────────────────────────────────────
-
-def list_rotten(user_id: UUID, limit: int = 50, cursor: Optional[int] = None) -> dict:
-    """썩은 작물 보관소 목록 (기획 7.1).
-
-    커서를 user_voca_id 로 잡은 이유는 계약서가 정수 커서를 쓰기 때문이다.
-    rotten_at 정렬이 보기에는 더 자연스럽지만, 그러면 커서에 (시각, id) 쌍이 필요하다.
-    id 오름차순은 페이지 사이에 새 부패가 끼어들어도 항목이 건너뛰이지 않는 장점이 있다.
-
-    total 을 같이 주는 이유는 화면이 "썩은 작물 N개"를 먼저 말하기 때문이다.
-    첫 페이지에서만 세면 될 것 같지만, 페이지를 넘기는 동안 헤더 숫자가 사라진다.
-    """
-    limit = max(1, min(int(limit or 50), 100))
-    # 현재 학습 언어 단어만(되살리기 학습도 그 언어 풀에서 진행되므로)
-    from app.utils.dict_lang import get_dict_lang
-    lang = get_dict_lang()
-    # 글자 밭(book_kind='script')은 제외 — 부패 보관소는 일반 단어만 본다.
-    script_ids = script_user_voca_ids_subquery(user_id)
-
-    base = (
-        db.session.query(UserVocaGame, UserVoca.word, UserVoca.voca_meanings)
-        .join(UserVoca, UserVoca.id == UserVocaGame.user_voca_id)
-        .filter(UserVocaGame.user_id == user_id,
-                UserVoca.dict_lang == lang,
-                UserVocaGame.health_state == HealthState.ROTTEN,
-                ~UserVoca.id.in_(script_ids))
-    )
-    if cursor:
-        base = base.filter(UserVocaGame.user_voca_id > int(cursor))
-
-    rows = base.order_by(UserVocaGame.user_voca_id.asc()).limit(limit + 1).all()
-
-    total = (
-        db.session.query(db.func.count(UserVocaGame.user_voca_id))
-        .join(UserVoca, UserVoca.id == UserVocaGame.user_voca_id)
-        .filter(UserVocaGame.user_id == user_id,
-                UserVoca.dict_lang == lang,
-                UserVocaGame.health_state == HealthState.ROTTEN,
-                ~UserVoca.id.in_(script_ids))
-        .scalar()
-    ) or 0
-
-    has_more = len(rows) > limit
-    rows = rows[:limit]
-
-    items = []
-    for game, word, meanings in rows:
-        highest = game.highest_stage or VisualStage.UNPLANTED_SEED
-        items.append({
-            'user_voca_id': game.user_voca_id,
-            'word': word or '',
-            'meaning': first_meaning(meanings),
-            'highest_stage': highest,
-            'crop': CROP_KEY.get(highest, 'seed'),
-            'rotten_at': localday.iso_utc(game.rotten_at) if game.rotten_at else None,
-            # 진단을 못 끝낸 작물은 "이어서 하기"로 보여야 한다(7.2 다시 심기 미완료).
-            # 이 값이 있으면 화면은 아이템 선택지를 다시 묻지 않는다.
-            'pending_action': game.pending_action,
-        })
-
-    result = {
-        'items': items,
-        'total': int(total),
-        'next_cursor': items[-1]['user_voca_id'] if (has_more and items) else None,
-    }
-    # 첫 페이지(cursor 없음)에만 전체 id — '모두 선택'이 불러온 분량에 묶이지 않게 한다.
-    if not cursor:
-        id_rows = (
-            db.session.query(UserVocaGame.user_voca_id)
-            .join(UserVoca, UserVoca.id == UserVocaGame.user_voca_id)
-            .filter(UserVocaGame.user_id == user_id,
-                    UserVoca.dict_lang == lang,
-                    UserVocaGame.health_state == HealthState.ROTTEN,
-                    ~UserVoca.id.in_(script_ids))
-            .order_by(UserVocaGame.user_voca_id.asc())
-            .limit(ALL_IDS_LIMIT + 1).all()
-        )
-        ids = [r[0] for r in id_rows]
-        result['all_ids_truncated'] = len(ids) > ALL_IDS_LIMIT
-        result['all_ids'] = ids[:ALL_IDS_LIMIT]
-    return result
 
 
 # ──────────────────────────────────────────────────────────────
@@ -721,31 +634,3 @@ def complete_diagnosis(user_id: UUID, user_voca_id: int, was_correct: bool,
         'rot_due_at': localday.iso_utc(game.rot_due_at) if game.rot_due_at else None,
         'next_review_at': localday.iso_utc(due_at) if due_at else None,
     }
-
-
-def pending_targets(user_id: UUID) -> List[dict]:
-    """진단을 못 끝낸 작물 목록 (기획 7.2 '다시 심기 미완료').
-
-    다음 진입에서 이어가려면 화면이 "무엇이 남았는지"를 알아야 한다.
-    부패 목록과 따로 두는 이유는, 이쪽은 아이템 선택을 다시 묻지 않고
-    바로 진단으로 들어가야 하기 때문이다.
-    """
-    rows = (
-        db.session.query(UserVocaGame.user_voca_id, UserVocaGame.pending_action,
-                         UserVocaGame.pending_started_at, UserVoca.word,
-                         UserVoca.voca_meanings)
-        .join(UserVoca, UserVoca.id == UserVocaGame.user_voca_id)
-        .filter(UserVocaGame.user_id == user_id,
-                UserVocaGame.pending_action.isnot(None),
-                # 글자 밭은 제외 — 예전 복귀 보상이 글자에 남긴 진단 표시가 목록에 뜨지 않게
-                ~UserVocaGame.user_voca_id.in_(script_user_voca_ids_subquery(user_id)))
-        .order_by(UserVocaGame.pending_started_at.asc())
-        .all()
-    )
-    return [{
-        'user_voca_id': r[0],
-        'pending_action': r[1],
-        'started_at': localday.iso_utc(r[2]) if r[2] else None,
-        'word': r[3] or '',
-        'meaning': first_meaning(r[4]),
-    } for r in rows]

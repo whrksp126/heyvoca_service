@@ -1,35 +1,19 @@
-from app.utils.book_price import book_gem_price, bookstore_price
+from app.utils.book_price import bookstore_price
 import json
 import logging
 import re
-import os
-from flask import render_template, redirect, url_for, request, session, jsonify, g
-from sqlalchemy import text, select, case, func, bindparam, or_
-from sqlalchemy.orm import joinedload, contains_eager
+from flask import render_template, request, jsonify
+from sqlalchemy import text, case, func, bindparam, or_
 from app.routes import search_bp
-from app.models.models import db, VocaBook, Voca, VocaMeaning, VocaExample, VocaBookMap, VocaMeaningMap, VocaExampleMap, Bookstore, UserVoca, VocaJa
-from app.utils.jwt_utils import jwt_required, optional_user_id
+from app.models.models import db, Voca, VocaMeaning, VocaExample, VocaMeaningMap, VocaExampleMap, Bookstore, UserVoca, VocaJa
+from app.utils.jwt_utils import optional_user_id
 from app.utils.dict_lang import get_dict_lang, dict_schema
 from app.utils.word_payload import (
     load_ja_word_extras, load_ja_example_tokens, serialize_voca, serialize_example, apply_word_fields,
 )
-from app.utils.example_tagging import _get_spacy
-from app.services.word_resolve import (
-    clean_word_token as _clean_word_token,
-    lookup_voca_exact as _lookup_voca_exact,
-    word_info_suffix_candidates as _word_info_suffix_candidates,
-    resolve_word_info as _resolve_word_info,
-    resolve_word_info_detailed as _resolve_word_info_detailed,
-)
-from app.services.ko_reverse_lookup import search_by_korean_meaning as _search_by_korean_meaning
 from app.services.admin_book_refs import load_admin_book_texts
 from flask_caching import Cache
-import redis
 from uuid import UUID
-# NOTE: 아래 `cache = Cache()`는 어디서도 init_app 되지 않은 미사용 로컬 인스턴스라
-# (Redis 미연결) 실제 캐싱에는 쓸 수 없다 — `app.__init__`의 전역 인스턴스를
-# `app_cache`로 따로 가져와 word-info 캐싱에 사용한다.
-from app import cache as app_cache
 
 cache = Cache()
 
@@ -38,33 +22,6 @@ cache = Cache()
 def index():
     # 부분 입력에 따른 단어 검색 기능
     return render_template('index.html')
-
-################
-# 사전 검색 API #
-################
-## 영어(단어) 전체 검색
-@search_bp.route('/en', methods=['GET'])
-def search_voca_word_en():
-
-    word = request.args.get('word')
-    print('word : ', word)
-    
-
-    if not word:
-        return jsonify(['잘못된 요청'])
-
-    # 해당 단어와 완전히 일치하는 id (오름차순 기준 최대 10개까지)
-    id_rows = (db.session.query(Voca.id)
-               .filter(Voca.word == word)  # 완전 일치 검색
-               .order_by(Voca.word.asc())
-               .limit(10)
-               .all())
-    voca_ids = [r[0] for r in id_rows]
-
-    word_map = _build_word_objects(voca_ids)
-    data = [word_map[vid] for vid in voca_ids if vid in word_map]
-
-    return jsonify({'code': 200, 'data': data}), 200
 
 
 def _like_prefix(q):
@@ -284,77 +241,6 @@ def get_unicode_range_for_initial(char):
     start = chr(0xAC00 + initial_index * 21 * 28) # 가
     end = chr(0xAC00 + (initial_index + 1) * 21 * 28 - 1) # 깋
     return f'[{start}-{end}]' # [가-깋]
-
-
-##############
-## 서점 검색 ##
-##############
-
-
-## 서점 단어 검색 API (사전 페이지 전용)
-@search_bp.route('/bookstore/word', methods=['GET'])
-def search_bookstore_word():
-    lang = get_dict_lang()
-    partial_word = request.args.get('word')
-    # 최소 길이: en 2자, ja 1자(한자 한 글자 단어가 흔하다)
-    min_len = 1 if lang == 'ja' else 2
-    if not partial_word or len(partial_word) < min_len:
-        return jsonify({'code': 400, 'message': '잘못된 요청'}), 400
-
-    # 사전 페이지에서 사용자가 선택한 단어 기준 — 완전 일치만 노출
-    # (부분 일치 시 "tea"에 teamwork 등이 섞여 나옴). MySQL 기본 collation이
-    # 대소문자 무시라 "tea" = "Tea" 로 매칭됨. ja 는 표기 또는 읽기 완전 일치.
-    exact_word = partial_word
-
-    # NOTE: 모든 사전 테이블에 현재 언어 사전 schema prefix — default bind는 heyvoca_user이라.
-    S = dict_schema()
-    if lang == 'ja':
-        ja_cols = ", vj.reading, vj.romaji, vj.jlpt"
-        ja_join = f"LEFT JOIN {S}.voca_ja vj ON vj.voca_id = v.id"
-        where = "(v.word = :word OR vj.reading = :word)"
-    else:
-        ja_cols, ja_join, where = "", "", "v.word = :word"
-    query = text(f"""
-        SELECT
-            bs.id AS bookstore_id,
-            bs.name AS bookstore_name,
-            bs.color,
-            v.id AS voca_id,
-            v.word,
-            v.pronunciation,
-            GROUP_CONCAT(DISTINCT vm.meaning ORDER BY vm.id SEPARATOR '|||') AS meanings
-            {ja_cols}
-        FROM {S}.bookstore bs
-        JOIN {S}.admin_voca_book avb ON bs.admin_voca_book_id = avb.id
-        JOIN {S}.admin_voca_book_map avbm ON avb.id = avbm.book_id
-        JOIN {S}.voca v ON avbm.voca_id = v.id
-        {ja_join}
-        LEFT JOIN {S}.voca_meaning_map vmm ON v.id = vmm.voca_id
-        LEFT JOIN {S}.voca_meaning vm ON vmm.meaning_id = vm.id
-        WHERE {where}
-          AND bs.hide <> 'Y'
-        GROUP BY bs.id, v.id
-        LIMIT 10
-    """)
-    results = db.session.execute(query, {'word': exact_word}).fetchall()
-
-    data = []
-    for row in results:
-        meanings = row.meanings.split('|||') if row.meanings else []
-        item = {
-            'bookstore_id': row.bookstore_id,
-            'bookstore_name': row.bookstore_name,
-            'color': row.color,
-            'word': row.word,
-            'pronunciation': row.pronunciation,
-            'meanings': meanings,
-            'vocaId': row.voca_id,
-        }
-        extras = ({row.voca_id: {'reading': row.reading, 'romaji': row.romaji, 'jlpt': row.jlpt}}
-                  if lang == 'ja' else None)
-        data.append(apply_word_fields(item, row.voca_id, extras, lang))
-
-    return jsonify({'code': 200, 'data': data}), 200
 
 
 ## 서점 "추천" 탭 (이슈 #25 8차) ─────────────────────────────────────────
@@ -606,223 +492,3 @@ def get_bookstore_detail(bookstoreId):
             "words": vocas
         }
     }), 200
-
-
-# 서점 다운로드 수 증가
-@search_bp.route('/bookstore/download', methods=['POST'])
-def bookstore_download():
-    data = request.json
-    id = data.get('id')
-
-    if not id:
-        return jsonify({'code': 400, 'message': '없는 ID 입니다.'}), 400
-    
-    try:
-        # id에 해당하는 bookstore 검색
-        bookstore = db.session.query(Bookstore).filter_by(id=id).first()
-
-        if not bookstore:
-            return jsonify({'code': 404, 'message': '해당하는 서점이 없습니다.'}), 404
-
-        # downloads 값 1 증가 — SQL 표현식으로(UPDATE … SET downloads = COALESCE(downloads,0) + 1).
-        # 읽은 값에 +1 해 쓰면 동시에 누른 수만큼 사라진다(lost update).
-        db.session.query(Bookstore).filter(Bookstore.id == bookstore.id).update(
-            {Bookstore.downloads: func.coalesce(Bookstore.downloads, 0) + 1},
-            synchronize_session=False)
-        db.session.commit()
-        db.session.refresh(bookstore)
-
-        return jsonify({'code': 200, 'data': {'id': id, 'downloads': bookstore.downloads}}), 200
-
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({'code': 500, 'message': 'Internal Server Error'}), 500
-
-## 서점 단어장 색상 샘플
-# {"main":"#FF8DD4", "sub":"#FFD2EF", "background":"#FFEFFA"}
-# {"main":"#CD8DFF", "sub":"#EAD2FF", "background":"#F6EFFF"}
-# {"main":"#74D5FF", "sub":"#C6ECFF", "background":"#EAF6FF"}
-# {"main":"#42F98B", "sub":"#B2FDCC", "background":"#E2FFE8"}
-# {"main":"#FFBD3C", "sub":"#FFE5AE", "background":"#FFF6DF"}
-
-
-####################
-# 예문 단어 탭 팝업 #
-####################
-
-# 학습 화면에서 영어 예문 속 단어를 탭했을 때 뜨는 사전 요약 팝업.
-# 입력은 활용형/구두점 포함 가능("kept", "desks,", "Empire.") — 정제 후
-# 정확 일치 → spaCy lemma → 접미사 fallback 순으로 사전(Voca)에서 찾는다.
-
-_WORD_INFO_CACHE_TTL = 60 * 60 * 24  # 1일
-_WORD_INFO_MAX_MEANINGS = 4
-
-
-def _voca_meanings(voca_id, limit=_WORD_INFO_MAX_MEANINGS, with_pos=False):
-    """voca_id의 뜻 목록(저장 순서, 최대 limit개). with_pos=True 면 (뜻 리스트, 품사 리스트)."""
-    rows = (
-        db.session.query(VocaMeaning.meaning, VocaMeaning.pos)
-        .join(VocaMeaningMap, VocaMeaningMap.meaning_id == VocaMeaning.id)
-        .filter(VocaMeaningMap.voca_id == voca_id)
-        .order_by(VocaMeaningMap.meaning_id.asc())
-        .limit(limit)
-        .all()
-    )
-    if with_pos:
-        return [r[0] for r in rows], [(r[1] if r[1] and r[1] != 'X' else None) for r in rows]
-    return [r[0] for r in rows]
-
-
-## 예문 단어 탭 → 사전 요약 팝업
-@search_bp.route('/word-info', methods=['GET'])
-@jwt_required
-def word_info():
-    # 한국어 뜻 -> 단어 역방향 조회(예: ?q=계단을&from=ko). 기존 word(표기) 조회와
-    # 경로를 공유해 인증/블루프린트 등록을 그대로 재사용한다.
-    if request.args.get('from') == 'ko':
-        return _word_info_from_korean()
-
-    raw_word = request.args.get('word', '')
-    cleaned = _clean_word_token(raw_word)
-    if not cleaned:
-        return jsonify({'code': 200, 'data': None}), 200
-
-    # 캐시 키에 언어 포함 — en 은 기존 키 형식 유지(배포 직후 캐시 무효화 방지), ja 는 대소문자 보존.
-    lang = get_dict_lang()
-    if lang == 'en':
-        cache_key = f'search:wordinfo:{cleaned.lower()}'
-    else:
-        cache_key = f'search:wordinfo:{lang}:{cleaned}'
-    cached = app_cache.get(cache_key)
-    if cached:
-        return jsonify({'code': 200, 'data': cached}), 200
-
-    # ja 는 word_resolve 가 영어 lemma/접미사 규칙 대신 표기/읽기 정확 일치 → 활용형
-    # 역활용(deinflection) 순으로 찾는다. matched_form(탭한 표기)/base_form(사전 기본형)도
-    # 함께 받아 둘이 다르면(활용형이었으면) 응답에 실어 프론트가 "~의 기본형" 표시를 할 수 있게 한다.
-    voca, matched_form, base_form = _resolve_word_info_detailed(raw_word)
-    if not voca:
-        return jsonify({'code': 200, 'data': None}), 200
-
-    info_meanings, info_pos = _voca_meanings(voca.id, with_pos=True)
-    data = {
-        'query': raw_word,
-        'word': voca.word,
-        'pronunciation': voca.pronunciation,
-        'meanings': info_meanings,
-        'meaningPos': info_pos,
-        'voca_id': voca.id,
-        'vocaId': voca.id,
-        'matched_form': matched_form,
-        'base_form': base_form,
-    }
-    extras = load_ja_word_extras([voca.id], lang) if lang == 'ja' else None
-    apply_word_fields(data, voca.id, extras, lang)
-    app_cache.set(cache_key, data, timeout=_WORD_INFO_CACHE_TTL)
-
-    return jsonify({'code': 200, 'data': data}), 200
-
-
-## 한국어 뜻 -> 단어 역방향 조회 (예문 단어 탭 팝업 보조 — /word-info?from=ko&q=<한국어>)
-def _word_info_from_korean():
-    raw_q = request.args.get('q') or request.args.get('word', '')
-    q = (raw_q or '').strip()
-    if not q or len(q) > 30:
-        return jsonify({'code': 200, 'data': []}), 200
-
-    lang = get_dict_lang()
-    cache_key = f'search:wordinfo:ko:{lang}:{q}'
-    cached = app_cache.get(cache_key)
-    if cached is not None:
-        return jsonify({'code': 200, 'data': cached}), 200
-
-    voca_ids = _search_by_korean_meaning(q, lang=lang, limit=3)
-    if not voca_ids:
-        app_cache.set(cache_key, [], timeout=_WORD_INFO_CACHE_TTL)
-        return jsonify({'code': 200, 'data': []}), 200
-
-    extras = load_ja_word_extras(voca_ids, lang) if lang == 'ja' else None
-    data = []
-    for voca_id in voca_ids:
-        voca = db.session.query(Voca).filter(Voca.id == voca_id).first()
-        if not voca:
-            continue
-        item = {
-            'query': q,
-            'word': voca.word,
-            'pronunciation': voca.pronunciation,
-            'meanings': _voca_meanings(voca.id),
-            'voca_id': voca.id,
-            'vocaId': voca.id,
-        }
-        apply_word_fields(item, voca.id, extras, lang)
-        data.append(item)
-
-    app_cache.set(cache_key, data, timeout=_WORD_INFO_CACHE_TTL)
-    return jsonify({'code': 200, 'data': data}), 200
-
-
-## 단어장에 담을 기본 뜻·예문 (QA #19, 2026-10-28)
-# 말풍선 '단어장에 추가'·사전 찾기 담기·단어 추가 시트 검색 선택이 사전의 뜻·예문을 통째로
-# 넣어(physical: 뜻 4개·예문 10개+) 단어 상세가 너무 길어졌다. 담기 직전에 이걸 불러
-# 대표 뜻 2개(사전 저장 순 = word-info 와 같은 순서) + 사용자 수준에 맞는 예문 2개를 기본값으로 쓴다.
-# 수준은 UserSkillProfile.theta(없으면 가입 수준 초기값) → 목표 score(P≈0.8) 이하·짧은 예문 우선
-# (example_select.pick_display_examples). 응답 예문 모양은 /search/partial/en 과 같다.
-_WORD_PICK_MEANINGS = 2
-
-
-@search_bp.route('/word-picks', methods=['GET'])
-@jwt_required
-def word_picks():
-    from app.models.models import User, VocaExampleMeta
-    from app.services.example_select import pick_display_examples
-    from app.services.skill_level import load_profile_row, initial_theta, target_score_for
-
-    try:
-        voca_id = int(request.args.get('voca_id', ''))
-    except (TypeError, ValueError):
-        return jsonify({'code': 400, 'message': 'voca_id 가 필요합니다.'}), 400
-
-    lang = get_dict_lang()
-    if not db.session.query(Voca.id).filter(Voca.id == voca_id).scalar():
-        return jsonify({'code': 200, 'data': None}), 200
-
-    meanings = _voca_meanings(voca_id, limit=_WORD_PICK_MEANINGS)
-
-    if lang == 'ja':
-        from app.models.models import VocaExampleJaMeta as MetaModel
-    else:
-        MetaModel = VocaExampleMeta
-    rows = (
-        db.session.query(VocaExample.id, VocaExample.exam_en, VocaExample.exam_ko,
-                         MetaModel.score, MetaModel.word_count)
-        .join(VocaExampleMap, VocaExampleMap.example_id == VocaExample.id)
-        .outerjoin(MetaModel, MetaModel.example_id == VocaExample.id)
-        .filter(VocaExampleMap.voca_id == voca_id)
-        .order_by(VocaExample.id.asc())
-        .all()
-    )
-    candidates = [
-        {'id': ex_id, 'origin': origin, 'meaning': meaning,
-         'meta': {'score': score, 'word_count': word_count}}
-        for ex_id, origin, meaning, score, word_count in rows
-    ]
-
-    user_id = UUID(g.user_id)
-    profile = load_profile_row(user_id, lang)
-    if profile is not None:
-        theta = float(profile.theta)
-    else:
-        level_id = db.session.query(User.level_id).filter(User.id == user_id).scalar()
-        theta = initial_theta(level_id)
-    picked = pick_display_examples(candidates, target_score_for(theta))
-
-    tokens_map = load_ja_example_tokens([ex['id'] for ex in picked], lang)
-    examples = [serialize_example(ex['id'], ex['origin'], ex['meaning'], tokens_map, lang) for ex in picked]
-
-    return jsonify({'code': 200, 'data': {
-        'voca_id': voca_id,
-        'vocaId': voca_id,
-        'meanings': meanings,
-        'examples': examples,
-    }}), 200

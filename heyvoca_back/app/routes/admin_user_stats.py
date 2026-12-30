@@ -33,9 +33,8 @@ from flask import jsonify, request
 from sqlalchemy import func
 
 from app import cache, db
-from app.constants.onboarding_quest import ONBOARDING_MISSIONS
 from app.models.models import (AdminExcludedEmail, CheckIn, User, UserDailyActivity, UserHasToken,
-                               UserLifecycleEvent, UserOnboardingMission)
+                               UserLifecycleEvent)
 from app.routes import admin_bp
 from app.routes.admin import admin_required
 
@@ -163,14 +162,10 @@ def _load_base():
 
     token_users = {uid.hex for (uid,) in db.session.query(UserHasToken.user_id).distinct().all()}
 
-    missions = defaultdict(set)
-    for uid, key in db.session.query(UserOnboardingMission.user_id, UserOnboardingMission.mission_key).all():
-        missions[uid.hex].add(key)
-
     base = {
         'users': users, 'days': dict(days), 'last_info': last_info, 'study_days': dict(study_days),
         'withdrawals': withdrawals, 'fcm_events': dict(fcm_events), 'token_users': token_users,
-        'missions': dict(missions), 'built_at': dt.datetime.utcnow().isoformat(),
+        'built_at': dt.datetime.utcnow().isoformat(),
     }
     try:
         cache.set(BASE_CACHE_KEY, base, timeout=BASE_CACHE_SEC)
@@ -347,13 +342,8 @@ def admin_user_stats_overview():
             row[f'd{n}_n'] = len(eligible)
         retention.append(row)
 
-    # 온보딩·입문 퀘스트(기간 내 가입자 기준)
-    missions_def = sorted(ONBOARDING_MISSIONS, key=lambda m: m['order'])
+    # 가입 설정 완료(기간 내 가입자 기준)
     n_period = len(period_signups)
-    quest_steps = []
-    for m in missions_def:
-        cnt = sum(1 for u in period_signups if m['key'] in base['missions'].get(u['key'], set()))
-        quest_steps.append({'key': m['key'], 'title': m['title'], 'count': cnt, 'rate': _pct(cnt, n_period)})
     onboarded = sum(1 for u in period_signups if u['onboarded'])
 
     def dist(values):
@@ -390,7 +380,6 @@ def admin_user_stats_overview():
         'app_versions': dist(f"{u['platform']} {u['app_version']}" for u in active_rows
                              if u['app_version'] and u['platform'] in ('ios', 'android')),
         'retention': {'unit': 'week' if weekly else 'day', 'rows': retention},
-        'quest_steps': quest_steps,
     }})
 
 

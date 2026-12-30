@@ -43,7 +43,6 @@ EASY  = 4
 
 # 카드 상태 문자열 상수
 STATE_NEW       = "new"
-STATE_LEARNING  = "learning"
 STATE_REVIEW    = "review"
 STATE_RELEARNING = "relearning"
 

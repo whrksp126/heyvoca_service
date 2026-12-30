@@ -22,10 +22,6 @@ _TAG_RE = re.compile(r'<[^>]+>')
 _WS_RE = re.compile(r'\s+')
 
 
-def current_lang():
-    return get_dict_lang()
-
-
 def is_ja(lang=None):
     return (lang or get_dict_lang()) == 'ja'
 

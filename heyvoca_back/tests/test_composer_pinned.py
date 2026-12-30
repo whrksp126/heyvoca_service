@@ -1,6 +1,5 @@
 """composer._compose_recommend / compose — pinned_ids(오늘 할 일 우선 포함) 테스트. DB 없음."""
 
-import datetime as dt
 import random
 
 from app.services.recommend.pool import CandidateItem

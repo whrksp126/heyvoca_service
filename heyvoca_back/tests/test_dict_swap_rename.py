@@ -54,7 +54,6 @@ def test_import_session_candidates_cover_write_amplification():
 
 
 # ── 언어별(ja) ──────────────────────────────────────────────
-import io
 import json
 
 import pytest

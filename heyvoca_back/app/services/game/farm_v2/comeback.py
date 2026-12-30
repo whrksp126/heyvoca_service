@@ -298,40 +298,6 @@ def _day_plan(user_id: UUID, now: dt.datetime) -> dict:
             'progress': _effective_progress(mission, today), 'state': None}
 
 
-# ──────────────────────────────────────────────────────────────
-# 보상
-# ──────────────────────────────────────────────────────────────
-
-def grant_reward(user_id: UUID, mission: UserComebackMission,
-                 now: Optional[dt.datetime] = None) -> dict:
-    """복귀 전용 영양 회복 — 1회성 서버 보상 (기획 7.4).
-
-    영양 회복제와 **효능은 같고 아이템은 오가지 않는다**. 그래서 inventory.spend 를
-    부르지 않고, restore.py 도 고치지 않는다. 대신 아이템 소비를 뺀 회복 효과만
-    여기서 직접 적용한다 — 회복제 경로에 '공짜 플래그'를 뚫으면 그 플래그가
-    언젠가 다른 곳에서 쓰이고, 재화 없이 회복되는 경로가 조용히 늘어난다.
-
-    대상은 **복귀 시점에 이미 썩어 있던** 작물만이다. 미션 3일 동안 새로 썩은 것까지
-    덤으로 주면 미션 중 방치가 이득이 된다.
-
-    Raises:
-        ValueError — 이미 보상을 받은 미션
-    """
-    now = now or dt.datetime.utcnow()
-    mission_id = mission.id
-    begin_user_tx(user_id)
-    mission = (db.session.query(UserComebackMission)
-               .filter(UserComebackMission.id == mission_id,
-                       UserComebackMission.user_id == user_id)
-               .with_for_update().populate_existing().first())
-    if mission is None:
-        db.session.rollback()
-        raise ValueError('복귀 미션을 찾을 수 없어요.')
-    result = _apply_reward(user_id, mission, now)
-    db.session.commit()
-    return result
-
-
 def _apply_reward(user_id: UUID, mission: UserComebackMission, now: dt.datetime) -> dict:
     """grant_reward 본체 — **커밋하지 않는다.** 호출부가 begin_user_tx 로 연 트랜잭션 안에서 부른다.
 

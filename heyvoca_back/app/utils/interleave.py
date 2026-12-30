@@ -13,7 +13,7 @@ Phase 2.2: 임베딩 없이 단순 휴리스틱 사용.
   - 연속 배치가 불가피하면 그냥 넣음 (완전한 인터리빙 보장 X, 최선)
 """
 
-from typing import List, TypeVar, Optional
+from typing import TypeVar, Optional
 
 T = TypeVar("T")
 

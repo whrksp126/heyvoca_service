@@ -389,16 +389,3 @@ class TestFsrsHealth:
 # 5. _fmt_uuid_hex 헬퍼 단위 테스트
 # ──────────────────────────────────────────────────────────
 
-class TestFmtUuidHex:
-    def test_32_char_hex_formatted(self):
-        from app.routes.admin import _fmt_uuid_hex
-        result = _fmt_uuid_hex('A' * 32)
-        assert result == 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
-
-    def test_none_returns_none(self):
-        from app.routes.admin import _fmt_uuid_hex
-        assert _fmt_uuid_hex(None) is None
-
-    def test_short_hex_returned_as_is(self):
-        from app.routes.admin import _fmt_uuid_hex
-        assert _fmt_uuid_hex('abc') == 'abc'

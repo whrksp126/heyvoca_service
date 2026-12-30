@@ -571,78 +571,9 @@ def invite_goal(app):
             db.session.commit()
 
 
-def test_two_invitees_same_inviter(app, users, invite_goal, monkeypatch):
-    from app import db
-    from app.models.models import GoalType, Goals, User, UserGoals
-    from app.routes import auth
-    inviter = users()
-    a, b = users(), users()
-    with app.app_context():
-        code = db.session.query(User.invite_code).filter(User.id == inviter).scalar()
-
-    gate = threading.Event()
-    original = auth.update_user_goal
-
-    def gated(*args, **kw):
-        out = original(*args, **kw)   # 초대자 목표 행을 만든/올린 뒤, 커밋 전
-        if threading.current_thread().name == 'first' and not gate.is_set():
-            gate.set()
-            time.sleep(GATE)
-        return out
-
-    monkeypatch.setattr(auth, 'update_user_goal', gated)
-
-    def enter(uid):
-        def run():
-            with app.test_client() as c:
-                r = c.post('/auth/save_invite_code', json={'invite_code': code}, headers=_auth(uid))
-                return r.status_code
-        return run
-
-    out = _run_gated(enter(a), enter(b), gate)
-    assert out == {'first': 200, 'second': 200}, out
-    with app.app_context():
-        rows = (db.session.query(UserGoals.goal_id, UserGoals.current_value, UserGoals.is_completed)
-                .join(Goals, UserGoals.goal_id == Goals.id)
-                .join(GoalType, Goals.type_id == GoalType.id)
-                .filter(UserGoals.user_id == inviter, GoalType.type == '초대왕')
-                .all())
-        # 레벨 목표가 1이면 첫 초대로 1레벨이 완료되고 2레벨 행이 생긴다 — 레벨 합으로 본다.
-        assert sum(r[1] for r in rows) == 2, '초대왕 진행 {}'.format(rows)
-        assert sum(1 for r in rows if not r[2]) <= 1, '진행 중 목표가 둘 {}'.format(rows)
-
-
 # ──────────────────────────────────────────────────────────────
 # 8. 퀴즐렛 업로드 — 남은 단어장 1개로 두 업로드가 모두 통과 (book_cnt lost update)
 # ──────────────────────────────────────────────────────────────
-
-def test_quizlet_upload_respects_book_cnt(app, users, monkeypatch):
-    from app import db
-    from app.models.models import User, UserVocaBook
-    from app.routes import voca_books
-    uid = users(book_cnt=1)
-    original = voca_books.bulk_persist_vocas
-
-    def slow(*a, **k):
-        time.sleep(GATE)
-        return original(*a, **k)
-
-    monkeypatch.setattr(voca_books, 'bulk_persist_vocas', slow)
-
-    def upload():
-        with app.test_client() as c:
-            r = c.post('/user_voca_book/upload/quizlet',
-                       json={'title': 'q', 'text': 'apple\t사과\nbanana\t바나나', 'language': 'en'},
-                       headers=_auth(uid))
-            return r.status_code
-
-    out = _run_parallel([('a', upload), ('b', upload)])
-    with app.app_context():
-        books = db.session.query(UserVocaBook).filter(UserVocaBook.user_id == uid).count()
-        cnt = db.session.query(User.book_cnt).filter(User.id == uid).scalar()
-    assert books == 1, '단어장 {}개 생성(남은 개수 1) — {}'.format(books, out)
-    assert cnt == 0
-    assert sorted(out.values()) == [200, 400], out
 
 
 # ──────────────────────────────────────────────────────────────

@@ -7,7 +7,6 @@ def test_studied_words_matches_studied_today():
         from app import create_app, db
         from app.models.models import UserStudyLog
         from app.services.game.farm_v2 import query
-        from app.services.study_day import logical_day_start_utc
         import datetime as dt
         app = create_app()
     except Exception as e:  # pragma: no cover

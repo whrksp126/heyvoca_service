@@ -32,7 +32,7 @@ import logging
 from typing import Optional
 from uuid import UUID
 
-from sqlalchemy import and_, case, func, or_
+from sqlalchemy import and_, case, func
 
 from app import cache, db
 from app.models.models import (CheckIn, FarmEvent, FarmEventLog, FarmItem, FarmItemReason,
@@ -58,31 +58,6 @@ def _lang(lang=None) -> str:
     """
     return normalize_lang(lang) or get_dict_lang()
 
-
-def _attach_ja_reading(pairs, lang: str) -> None:
-    """(item, user_voca) 쌍의 item 에 ja 읽기(reading)를 붙인다 — voca_id 일괄 1쿼리."""
-    if lang != 'ja' or not pairs:
-        return
-    from app.services.ja_fields import load_ja_word_info
-    info = load_ja_word_info(uv.voca_id for _item, uv in pairs)
-    for item, uv in pairs:
-        item['reading'] = (info.get(uv.voca_id) or {}).get('reading')
-
-# 홈 4그룹 → 해당 성장 단계. growth.HOME_GROUP 의 역방향이다.
-# 'golden' 은 별도 그룹이 아니라 당근 그룹의 하위 집합이다(계약 counts 의 golden 과 같은 뜻).
-# 'unplanted' / 'planted_seed' 는 'seed' 그룹의 하위 집합이다 — 전체 목록 시트가
-# "아직 심지 않은 씨앗만" 을 걸러 봐야 할 때 쓴다(golden 과 같은 패턴).
-# 'unplanted' 는 UNPLANTED_SEED 하나뿐이라 list_plants 의
-# `if VisualStage.UNPLANTED_SEED in stages` 분기를 그대로 타서 게임 행이 없는 보유 씨앗도 잡힌다.
-GROUP_STAGES = {
-    'seed':          (VisualStage.UNPLANTED_SEED, VisualStage.PLANTED_SEED),
-    'sprout':        (VisualStage.SPROUT,),
-    'leaf':          (VisualStage.LEAF,),
-    'carrot':        (VisualStage.CARROT, VisualStage.GOLDEN),
-    'golden':        (VisualStage.GOLDEN,),
-    'unplanted':     (VisualStage.UNPLANTED_SEED,),
-    'planted_seed':  (VisualStage.PLANTED_SEED,),
-}
 
 # 계약 overview.health 의 키. GOLDEN 은 건강 축에서 빠진다 — 부패 면역이라
 # "돌봐야 할 작물"을 세는 이 지표에 넣으면 사용자가 할 일이 있는 것처럼 보인다.
@@ -370,11 +345,6 @@ def split_care_progress(live_ids, studied_ids, snapshot_ids, wilted_ids, rotten_
     return remaining, done
 
 
-def get_care_due_count(user_id: UUID, now: Optional[dt.datetime] = None, lang: Optional[str] = None) -> int:
-    """`get_care_due_ids` 의 개수. 홈 overview.today.care_due_cnt 가 이걸 쓴다."""
-    return len(get_care_due_ids(user_id, now, lang))
-
-
 # ──────────────────────────────────────────────────────────────
 # GET /farm/overview
 # ──────────────────────────────────────────────────────────────
@@ -584,36 +554,6 @@ def _migration_notice(user_id: UUID) -> Optional[dict]:
         'shield': int(row.shield_granted or 0),
         'gem': int(row.gem_granted or 0),
     }
-
-
-def mark_migration_seen(user_id: UUID, now: Optional[dt.datetime] = None) -> dict:
-    """전환 안내를 봤다고 표시 (기획 15.2 "첫 접속 결과 슬라이드에서 안내").
-
-    사용자가 안내를 닫았을 때 화면이 부른다. 서버에 남기지 않으면 기기를 바꾸거나
-    브라우저 저장소를 비웠을 때 이미 확인한 안내가 다시 뜬다 — 화면 쪽 저장만으로는
-    "한 번만 보여 준다"를 지킬 수 없다.
-
-    이미 표시돼 있으면 시각을 덮어쓰지 않는다. 처음 본 시각이 이행 검증에 쓰이는 값이다.
-    """
-    now = now or dt.datetime.utcnow()
-    row = (
-        db.session.query(UserFarmMigration)
-        .filter(UserFarmMigration.user_id == user_id)
-        .first()
-    )
-    if row is None:
-        # 전환 대상이 아니었던 사용자(신규 가입)도 이 요청을 보낼 수 있다. 오류가 아니다.
-        return {'seen': False}
-    if row.seen_at is None:
-        # 조건부 UPDATE(… WHERE seen_at IS NULL) — 두 요청이 동시에 와도 처음 본 시각만 남는다.
-        # 읽은 값으로 판정해 덮어쓰면 뒤에 커밋한 쪽이 '처음 본 시각'을 늦은 값으로 바꾼다.
-        db.session.query(UserFarmMigration).filter(
-            UserFarmMigration.user_id == user_id,
-            UserFarmMigration.seen_at.is_(None),
-        ).update({UserFarmMigration.seen_at: now}, synchronize_session=False)
-        db.session.commit()
-        db.session.refresh(row)
-    return {'seen': True, 'seen_at': localday.iso_utc(row.seen_at)}
 
 
 # ──────────────────────────────────────────────────────────────
@@ -927,245 +867,6 @@ def get_today_tasks(user_id: UUID, now: Optional[dt.datetime] = None,
         'week': week,
         'streak': {'current': streak_state['current'], 'best': streak_state['best']},
         'language': lang,
-    }
-
-
-# ──────────────────────────────────────────────────────────────
-# GET /farm/hero-plants (홈 히어로 밭 경량 목록)
-# ──────────────────────────────────────────────────────────────
-
-def _stable_sample_key(uv_id: int) -> int:
-    """id → 32비트 결정적 해시(Knuth 곱셈 해시, 홀수 상수라 mod 2^32 위에서 전단사).
-
-    이 정렬 키로 상위 N개를 뽑으면:
-      - 같은 id는 항상 같은 키를 가지므로 호출마다 같은 표본이 나온다(재현 가능).
-      - id 오름차순이 아니라서 "오래된 단어만 영원히 뽑힌다"가 안 생긴다.
-      - 무작위 셔플이 아니라서 새 id 가 하나 늘어도 **기존 id들의 키는 그대로**다 —
-        표본은 새 id 가 우연히 기존 표본보다 앞자리를 뽑았을 때만 한 자리 바뀐다.
-        전체를 다시 섞으면 새 단어 하나에도 96개 전체가 요동친다.
-    """
-    return (int(uv_id) * 2654435761) & 0xFFFFFFFF
-
-
-def get_hero_plants(user_id: UUID, now: Optional[dt.datetime] = None,
-                    limit: int = 96, lang: Optional[str] = None) -> dict:
-    """홈 히어로 밭 경량 목록 (계약 GET /farm/hero-plants).
-
-    미학습(UNPLANTED_SEED, 게임 행이 아예 없는 경우 포함)은 제외 — 밭에 심어야 보인다.
-    부패는 **포함**한다 — health 로 구분해서 그리는 건 화면 몫이다.
-
-    `/farm/plants` 목록(list_plants/_plant_item)과 달리 행마다 FSRS JSON 을 파싱하지
-    않는다. 히어로 밭은 표본만 있으면 되고, 필요한 건 이미 컬럼인 visual_stage/
-    health_state 뿐이라 그 비용을 들일 이유가 없다(overview 와 같은 판단 —
-    effective_health_expr 문서 참고. 부패만 SQL 로 보정, 그 외 저장값 그대로).
-
-    `stage`/`health` 값 형식은 `/farm/plants` 항목과 동일하다(raw `VisualStage`/
-    `HealthState` 문자열 — 예: "CARROT"/"WILTED").
-    """
-    now = now or dt.datetime.utcnow()
-    lang = _lang(lang)
-    limit = max(1, min(int(limit or 96), 96))
-    eff = effective_health_expr(now)
-    # 글자 밭(book_kind='script')은 제외 — 히어로 밭은 일반 단어만 심는다.
-    script_ids = script_user_voca_ids_subquery(user_id)
-
-    rows = (
-        db.session.query(UserVoca.id, UserVocaGame.visual_stage, eff)
-        .select_from(UserVocaGame)
-        .join(UserVoca, UserVoca.id == UserVocaGame.user_voca_id)
-        .filter(UserVocaGame.user_id == user_id, UserVoca.dict_lang == lang,
-                UserVocaGame.visual_stage != VisualStage.UNPLANTED_SEED,
-                ~UserVoca.id.in_(script_ids))
-        .all()
-    )
-
-    total = len(rows)
-    rows.sort(key=lambda r: _stable_sample_key(r[0]))
-    sample = rows[:limit]
-
-    plants = [{'id': uv_id, 'stage': stage, 'health': state} for uv_id, stage, state in sample]
-    return {'plants': plants, 'total': total}
-
-
-# ──────────────────────────────────────────────────────────────
-# GET /farm/plants
-# ──────────────────────────────────────────────────────────────
-
-def list_plants(user_id: UUID, now: Optional[dt.datetime] = None,
-                group: Optional[str] = None, health: Optional[str] = None,
-                limit: int = 50, cursor: Optional[int] = None,
-                lang: Optional[str] = None) -> dict:
-    """작물 목록 (계약 GET /farm/plants). 커서 페이지네이션. 현재 학습 언어 단어만.
-
-    커서를 offset 대신 user_voca_id 로 잡은 이유는, 스크롤 도중 학습이 끝나 정렬 대상이
-    바뀌어도 이미 본 항목이 다시 나오거나 건너뛰지 않기 때문이다. id 는 변하지 않는다.
-
-    health 필터는 SQL 보정값(저장값 + 부패)으로 거르고, 카드에 찍히는 값은 행마다
-    다시 계산한다. 저장값이 밀린 사이에는 '시듦'으로 걸러진 카드가 '심한 시듦'으로
-    보일 수 있다. 그래도 필터에서 떨어뜨리지 않는 이유는, 걸러내면 페이지 크기가
-    들쭉날쭉해져 커서 페이지네이션이 빈 페이지를 내놓기 때문이다.
-
-    Raises:
-        ValueError — 알 수 없는 group / health 값
-    """
-    now = now or dt.datetime.utcnow()
-    limit = max(1, min(int(limit or 50), 100))
-    lang = _lang(lang)
-
-    # **UserVoca 를 기준으로 LEFT JOIN 한다.** 게임 행(UserVocaGame)은 그 단어를 한 번이라도
-    # 학습해야 생기므로, 게임 행을 기준으로 조인하면 아직 심지 않은 보유 씨앗이 목록에서
-    # 통째로 빠진다. 실측으로 단어 514개 중 145개만 나왔다 — 밭의 대부분을 차지하는
-    # 씨앗이 사라지는 셈이라 홈의 카운트(514)와도 어긋났다.
-    # 글자 밭(book_kind='script')은 제외 — 작물 목록은 일반 단어만 본다.
-    script_ids = script_user_voca_ids_subquery(user_id)
-    q = (
-        db.session.query(UserVocaGame, UserVoca)
-        .select_from(UserVoca)
-        .outerjoin(UserVocaGame, UserVocaGame.user_voca_id == UserVoca.id)
-        .filter(UserVoca.user_id == user_id, UserVoca.dict_lang == lang,
-                ~UserVoca.id.in_(script_ids))
-    )
-
-    if group:
-        stages = GROUP_STAGES.get(str(group).lower())
-        if stages is None:
-            raise ValueError('알 수 없는 작물 그룹이에요.')
-        # 게임 행이 없으면 보유 씨앗이다 — seed 그룹을 물으면 그것들도 함께 나와야 한다.
-        cond = UserVocaGame.visual_stage.in_(stages)
-        if VisualStage.UNPLANTED_SEED in stages:
-            cond = or_(cond, UserVocaGame.user_voca_id.is_(None))
-        q = q.filter(cond)
-
-    if health:
-        want = str(health).upper()
-        if want not in _HEALTH_KEYS and want != HealthState.GOLDEN:
-            raise ValueError('알 수 없는 건강 상태예요.')
-        if want == HealthState.FRESH:
-            # 게임 행이 없는 보유 씨앗은 영구 FRESH 다(기획 6.4)
-            q = q.filter(or_(effective_health_expr(now) == want,
-                             UserVocaGame.user_voca_id.is_(None)))
-        else:
-            q = q.filter(effective_health_expr(now) == want)
-
-    if cursor:
-        q = q.filter(UserVoca.id > int(cursor))
-
-    rows = q.order_by(UserVoca.id.asc()).limit(limit + 1).all()
-    has_more = len(rows) > limit
-    rows = rows[:limit]
-
-    pairs = [(_plant_item(game, user_voca, now), user_voca) for game, user_voca in rows]
-    _attach_ja_reading(pairs, lang)
-    items = [item for item, _uv in pairs]
-    return {
-        'items': items,
-        'next_cursor': rows[-1][1].id if (has_more and rows) else None,
-    }
-
-
-def home_feed(user_id: UUID, now: Optional[dt.datetime] = None,
-              limit: int = 5, lang: Optional[str] = None) -> dict:
-    """홈 아래쪽에 붙는 "지금 볼 만한 단어" 묶음.
-
-    홈은 히어로·연속 학습·성과 카드까지만 규정돼 있어서, 급한 일이 없는 날에는
-    스크롤 영역이 사실상 비었다. 그렇다고 지표를 늘리면 §7("홈에는 진행 지표가 없다")과
-    부딪힌다. 그래서 **지표가 아니라 단어 자체**를 내려 준다 — 사용자가 홈에서
-    실제로 궁금해하는 건 "몇 %"가 아니라 "무슨 단어를 봐야 하나"다.
-
-    네 묶음을 한 번에 주고 무엇을 그릴지는 화면이 상태에 따라 고른다. 각각을 따로
-    호출하면 홈 첫 진입에 왕복이 네 번 늘어난다.
-
-        care     지금 물이 필요한 작물 — 급한 순(부패 마감이 가까운 순)
-        rotten   되살릴 수 있는 썩은 작물 — 최근에 썩은 순
-        seeds    아직 심지 않은 보유 씨앗 — 최근에 담은 순
-        recent   최근에 심은 단어 — 심은 순
-
-    정렬을 rot_due_at 으로 잡은 이유: 실제 복습 예정일은 FSRS state(TEXT) 안에 있어
-    SQL 로 정렬할 수 없다. rot_due_at 은 컬럼이고 '예정일 + 유예'라 예정일과 같은
-    순서를 준다. 인덱스(ix_uvg_user_rotdue)도 이미 이 컬럼에 걸려 있다.
-    """
-    now = now or dt.datetime.utcnow()
-    limit = max(1, min(int(limit or 5), 20))
-    lang = _lang(lang)   # 현재 학습 언어 단어만
-    # 글자 밭(book_kind='script')은 제외 — 홈 아래쪽 "지금 볼 만한 단어"는 일반 단어만.
-    script_ids = script_user_voca_ids_subquery(user_id)
-
-    def rows(build):
-        q = build(
-            db.session.query(UserVocaGame, UserVoca)
-            .select_from(UserVoca)
-            .outerjoin(UserVocaGame, UserVocaGame.user_voca_id == UserVoca.id)
-            .filter(UserVoca.user_id == user_id, UserVoca.dict_lang == lang,
-                    ~UserVoca.id.in_(script_ids))
-        )
-        pairs = [(_plant_item(game, uv, now), uv) for game, uv in q.limit(limit).all()]
-        _attach_ja_reading(pairs, lang)
-        return [item for item, _uv in pairs]
-
-    eff = effective_health_expr(now)
-
-    # **날짜 기준**(get_care_due_ids)으로 바꿨다 — 예전에는 건강 상태(THIRSTY 이상)로
-    # 걸러서, 카운트(overview.today.care_due_cnt)는 예정일이 오늘인 단어를 세는데
-    # 정작 이 목록에는 정확한 시각이 지나야 뜨는 어긋남이 있었다("총량 23인데
-    # 목록은 비어 있음"). 같은 집합이어야 카드 숫자와 실제로 펼친 목록이 맞는다.
-    care_due_ids = get_care_due_ids(user_id, now, lang)
-    care = (rows(lambda q: q
-                .filter(UserVocaGame.user_voca_id.in_(care_due_ids))
-                # 마감이 없는 행은 뒤로 — MySQL 은 NULL 을 먼저 놓는다
-                .order_by(UserVocaGame.rot_due_at.is_(None).asc(),
-                          UserVocaGame.rot_due_at.asc()))
-            if care_due_ids else [])
-
-    rotten = rows(lambda q: q
-                  .filter(eff == HealthState.ROTTEN)
-                  # MySQL 에는 NULLS LAST 문법이 없다 — 불리언 정렬로 대신한다
-                  .order_by(UserVocaGame.rotten_at.is_(None).asc(),
-                            UserVocaGame.rotten_at.desc(),
-                            UserVoca.id.desc()))
-
-    # 게임 행이 아예 없거나 아직 심기 전인 것 둘 다 "보유 씨앗"이다(기획 5.1).
-    seeds = rows(lambda q: q
-                 .filter(or_(UserVocaGame.user_voca_id.is_(None),
-                             UserVocaGame.visual_stage == VisualStage.UNPLANTED_SEED))
-                 .order_by(UserVoca.id.desc()))
-
-    recent = rows(lambda q: q
-                  .filter(UserVocaGame.first_planted_at.isnot(None))
-                  .order_by(UserVocaGame.first_planted_at.desc()))
-
-    return {'care': care, 'rotten': rotten, 'seeds': seeds, 'recent': recent}
-
-
-def _plant_item(game: UserVocaGame, user_voca: UserVoca, now: dt.datetime) -> dict:
-    """카드 1장. 여기서는 행마다 정확히 계산한다 — 페이지당 수십 건이라 감당 가능하고,
-    사용자가 실제로 읽는 숫자("3일 뒤")는 반올림 오차도 티가 나기 때문이다."""
-    fsrs_state = growth.load_fsrs_state(user_voca)
-    due_at = growth.parse_fsrs_due(fsrs_state)
-    # game 이 None 이면 한 번도 학습하지 않은 단어다 — 보유 씨앗이고 썩지 않는다(6.4).
-    # 여기서 행을 만들지는 않는다. 목록 조회가 쓰기를 하면 첫 진입이 통째로 느려진다.
-    stage = (game.visual_stage if game else None) or VisualStage.UNPLANTED_SEED
-
-    h = health_calc.compute_health(
-        due_at, growth._stability(fsrs_state), now,
-        visual_stage=stage,
-        protection_days=(game.protection_days if game else 0) or 0,
-        is_golden=(stage == VisualStage.GOLDEN),
-        already_rotten=bool(game and game.health_state == HealthState.ROTTEN),
-    )
-
-    return {
-        'user_voca_id': user_voca.id,
-        'word': user_voca.word or '',
-        'meaning': _first_meaning(user_voca.voca_meanings),
-        'language': user_voca.dict_lang or 'en',
-        'stage': stage,
-        'crop': answer.CROP_KEY.get(stage, 'seed'),
-        'health': h['state'],
-        'pct': answer.stage_progress(game, fsrs_state, now) if game else 0,
-        'days_to_review': health_calc.ceil_days(due_at - now) if due_at else None,
-        'days_to_rot': h['days_to_rot'],
-        'rot_due_at': localday.iso_utc(h['rot_due_at']) if h['rot_due_at'] else None,
-        'studiable': health_calc.is_studiable(h['state']),
     }
 
 

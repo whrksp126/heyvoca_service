@@ -19,7 +19,6 @@
 | 로그인 수단 | `google_id`/`apple_id` 유무 → google · apple · google+apple · other | Apple 로그인이 같은 이메일의 기존 계정에 붙으면 둘 다 생긴다 |
 | 플랫폼 | **Apple = iOS 확정, 나머지 미상** | 가입 플랫폼 컬럼이 없다. Apple 로그인은 iOS 앱(`heyvoca_app` `Platform.OS==='ios'`)에만 있고, Google 은 iOS·Android·웹 공통이라 구분 불가 |
 | 가입 설정(온보딩) 완료 | `user.onboarding_ver == '1'` (현재 상태) | `/onboarding/migrate` 가 레벨·목표 저장 후 세팅 |
-| 온보딩 미션 | 미션 1개 이상 시작 / 6단계 종료 미션(`free_test`) 완료 | `user_onboarding_mission` |
 | 가입 당일 첫 학습 | 가입한 날 **정규 학습 답안**이 1개 이상 | 아래 '학습'의 정의 |
 | D1 / D7 재방문 | 가입일 +1일 / +7일 **그날**에 학습한 가입자 수 | 고전적 Dn 리텐션. 그날이 아직 안 끝났으면 `-`(미확정) |
 | 1주 내 재방문(w1) | 가입일 +1 ~ +7일 중 하루라도 학습 | 표본이 작아 D7 정확일보다 덜 흔들린다 (JSON·요약에만) |

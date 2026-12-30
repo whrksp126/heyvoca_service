@@ -121,16 +121,6 @@ def clean_meaning_list(meanings: Iterable) -> tuple:
     return texts, pos_map
 
 
-def clean_meanings(meanings: Iterable) -> list:
-    """텍스트만 필요할 때 — clean_meaning_list 의 첫 값."""
-    return clean_meaning_list(meanings)[0]
-
-
-def has_pos_marker(text) -> bool:
-    parts = split_meaning_pos(text)
-    return any(p for _, p in parts)
-
-
 # ──────────────────────────────────────────────
 # 사용자 단어의 명시 pos 저장(user_voca.meaning_pos JSON {텍스트: pos})
 # ──────────────────────────────────────────────

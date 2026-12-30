@@ -10,7 +10,6 @@ FSRS 필드:
   last_review, next_review, params_version
 """
 
-import math
 from datetime import datetime, timedelta
 from typing import Optional
 

@@ -24,7 +24,6 @@ import datetime as dt
 from typing import Callable, List, Optional
 
 from app.services.recommend.pool import CandidateItem
-from app.services.fsrs.core import _retrievability as _fsrs_retrievability
 from app.services.recommend.stage import crop_stage
 
 # ──────────────────────────────────────────────
@@ -120,27 +119,6 @@ def _get_retrievability(item: CandidateItem) -> float:
     return float(item.fsrs_state.get("retrievability") or 0.0)
 
 
-def _current_retrievability(item: CandidateItem, now: dt.datetime) -> float:
-    """
-    지금 시점의 retrievability(R) — FSRS 공식(core._retrievability)으로
-    "마지막 학습 이후 경과 시간"을 반영해 새로 계산한다.
-
-    fsrs_state.retrievability는 마지막 복습 '당시' 스냅샷이라(위 _get_retrievability 참조)
-    방금 학습한 단어와 며칠 전 학습한 단어를 구분하지 못한다 — short/medium/long 버킷
-    정렬(rank_by_weakness)은 항상 이 함수로 다시 계산한 값을 쓴다.
-    stability<=0(비정상 데이터)이면 0.0(가장 취약)으로 취급.
-    """
-    stability = _get_stability(item)
-    if stability <= 0:
-        return 0.0
-    last_studied = _parse_last_studied_at(item.mastery)
-    if last_studied is None or now is None:
-        # 학습 이력 시각을 알 수 없으면 stale 스냅샷으로 폴백(완전히 망가진 데이터 방어용).
-        return _get_retrievability(item)
-    elapsed_days = max(0.0, (now - last_studied).total_seconds() / 86400.0)
-    return _fsrs_retrievability(elapsed_days, stability)
-
-
 def _studied_recently(item: CandidateItem, now: dt.datetime, *, hours: float = _RECENT_STUDY_PUSH_BACK_HOURS) -> bool:
     """마지막 학습이 hours시간 이내인지. rank_by_weakness에서 정렬 맨 뒤로 미루는 데 사용."""
     last_studied = _parse_last_studied_at(item.mastery)
@@ -148,11 +126,6 @@ def _studied_recently(item: CandidateItem, now: dt.datetime, *, hours: float = _
         return False
     elapsed_hours = (now - last_studied).total_seconds() / 3600.0
     return 0 <= elapsed_hours <= hours
-
-
-def _get_stability(item: CandidateItem) -> float:
-    """stability 값 반환."""
-    return float(item.fsrs_state.get("stability") or 0.0)
 
 
 def _get_difficulty(item: CandidateItem) -> float:
@@ -240,28 +213,6 @@ def compute_weakness(item: CandidateItem, now: dt.datetime) -> float:
     if _studied_recently(item, now):
         score *= _RECENT_STUDY_WEAKNESS_MULTIPLIER
     return score
-
-
-def is_known_word(item: CandidateItem, now: dt.datetime, *, streak_threshold: int = 3,
-                   recency_hours: float = 24.0) -> bool:
-    """
-    "지금 아는 단어" 판정 — 연속 정답 streak_threshold회 이상 && 마지막 학습이
-    recency_hours시간 이내.
-
-    (2026-09 재설계로 composer.py는 더 이상 이 함수로 후보를 통째로 제외하지 않는다 —
-    그 규칙이 "방금 맞힌 단어 제외 → 빈 세션 → 방금 푼 단어로 리필"이라는 버그의 원인이었다.
-    지금은 compute_priority의 elapsed/I 값이 방금 학습한 단어를 자연히 뒤로 미룬다.
-    함수 자체는 다른 참조/테스트를 위해 남겨 둔다.)
-    """
-    mastery = item.mastery or {}
-    streak = int(mastery.get("streak") or 0)
-    if streak < streak_threshold:
-        return False
-    last = _parse_last_studied_at(mastery)
-    if last is None or now is None:
-        return False
-    hours = (now - last).total_seconds() / 3600.0
-    return 0 <= hours <= recency_hours
 
 
 # ──────────────────────────────────────────────
@@ -356,41 +307,6 @@ def compute_priority(item: CandidateItem, now: dt.datetime = None, *, is_lapse: 
     return priority
 
 
-def rank_overdue(items: List[CandidateItem], now: dt.datetime = None) -> List[CandidateItem]:
-    """
-    overdue 단어 정렬.
-    1차: next_review가 가장 오래된 순(오름차순) — 오래 묵은 단어 먼저.
-    2차(동률 tie-break): 약함 점수 내림차순.
-    """
-    now = now or dt.datetime.utcnow()
-    return sorted(
-        items,
-        key=lambda it: (_parse_next_review(it), -compute_weakness(it, now))
-    )
-
-
-def rank_today(items: List[CandidateItem], now: dt.datetime = None) -> List[CandidateItem]:
-    """
-    today 단어 정렬.
-    셔플 기반(고정 정렬 키가 없어 tie-break 개념이 적용되지 않는다 — 의도적으로 유지).
-    """
-    result = list(items)
-    random.shuffle(result)
-    return result
-
-
-def rank_long_interleave(items: List[CandidateItem]) -> List[CandidateItem]:
-    """
-    (레거시) retrievability·stability 오름차순 정렬.
-    2026-09부터 'long' 버킷은 rank_by_weakness를 쓰므로 composer.py에서 더 이상 호출하지
-    않지만, 다른 코드/테스트가 참조할 수 있어 함수 자체는 남겨 둔다.
-    """
-    return sorted(
-        items,
-        key=lambda it: (_get_retrievability(it), _get_stability(it))
-    )
-
-
 def rank_new(items: List[CandidateItem]) -> List[CandidateItem]:
     """
     미학습 단어 정렬.
@@ -399,57 +315,6 @@ def rank_new(items: List[CandidateItem]) -> List[CandidateItem]:
     result = list(items)
     random.shuffle(result)
     return result
-
-
-def rank_short_medium(items: List[CandidateItem], now: dt.datetime = None) -> List[CandidateItem]:
-    """
-    (lapse 버킷 전용, 2026-09부터) retrievability 낮은 것(망각 위험) 우선.
-    동률 tie-break로 약함 점수 내림차순을 추가.
-    short/medium 버킷은 더 이상 이 함수를 쓰지 않는다 — rank_by_weakness 참조.
-
-    최우선 규칙(rank_by_weakness와 동일, 2026-09 추가): 최근
-    `_RECENT_STUDY_PUSH_BACK_HOURS`시간 이내에 학습한 단어는 정렬 맨 뒤로 보낸다(제외는
-    아님) — 방금 세션에서 맞힌 lapse 단어가 곧바로 다음 세션에도 최우선으로 다시
-    뽑히는 것을 막는다.
-    """
-    now = now or dt.datetime.utcnow()
-    return sorted(
-        items,
-        key=lambda it: (
-            _studied_recently(it, now),
-            _get_retrievability(it),
-            -compute_weakness(it, now),
-        )
-    )
-
-
-def rank_by_weakness(items: List[CandidateItem], now: dt.datetime = None) -> List[CandidateItem]:
-    """
-    short/medium/long 버킷 정렬 (2026-09 정정).
-
-    1차: 지금 시점 retrievability(R, _current_retrievability) 오름차순 —
-         "지금 까먹었을 가능성이 높은 단어"(R 낮음)가 앞.
-    2차(동률 tie-break): 약함 점수(compute_weakness) 내림차순 — 더 취약한 쪽이 앞.
-    최우선 규칙: 최근 _RECENT_STUDY_PUSH_BACK_HOURS시간 이내에 학습한 단어는 R/약함
-         점수와 무관하게 정렬 맨 뒤로 보낸다(제외는 아님 — 후보가 그것뿐이면 그래도 나온다).
-
-    (예전 버전은 fsrs_state에 저장된 "마지막 복습 시점" retrievability 스냅샷을 그대로 써서
-    방금 처음 맞힌 단어(경과 시간 0 → R≈1.0로 저장되지만, 약함 점수 자체에는 recency가 약하게만
-    반영돼 며칠 전 학습한 단어와 거의 동률로 취급됐다)가 다음 세션에 바로 다시 뽑히는 버그가
-    있었다 — _current_retrievability로 항상 지금 시점 R을 재계산해 해결.)
-
-    composer.py는 이 정렬 결과의 상위 min(len, 3*quota)만 후보로 삼아 그 안에서
-    점수 가중 랜덤 샘플링을 한다(매 세션 top-N 고정 반복 방지). 시그니처/반환 형태는 그대로다.
-    """
-    now = now or dt.datetime.utcnow()
-    return sorted(
-        items,
-        key=lambda it: (
-            _studied_recently(it, now),       # False(0) 먼저 → 최근 학습 단어는 True(1)로 맨 뒤
-            _current_retrievability(it, now), # 오름차순 — R 낮을수록(망각 위험) 앞
-            -compute_weakness(it, now),       # tie-break: 약함 점수 내림차순
-        ),
-    )
 
 
 def weighted_sample_without_replacement(

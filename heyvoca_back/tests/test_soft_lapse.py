@@ -11,13 +11,12 @@ scheduler.py — Phase 2.3 부드러운 lapse (FSRS_SOFT_LAPSE) 단위 테스트
   - FSRS_SOFT_LAPSE=false → 표준 FSRS 그대로 (소프트 보정 없음)
 """
 
-import os
 import pytest
 from datetime import datetime, timedelta
 
 from app.services.fsrs.scheduler import review, _apply_soft_lapse
 from app.services.fsrs.state import DEFAULT_FSRS_NEW
-from app.services.fsrs.core import AGAIN, GOOD, EASY, DEFAULT_PARAMS, fsrs_review as _fsrs_review
+from app.services.fsrs.core import AGAIN, GOOD, EASY, fsrs_review as _fsrs_review
 
 BASE_TIME = datetime(2026, 5, 7, 12, 0, 0)
 

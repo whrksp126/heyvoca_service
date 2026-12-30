@@ -1,8 +1,7 @@
-from flask import render_template, redirect, url_for, request, session, jsonify, g, make_response
-from functools import wraps
+from flask import request, jsonify, g, make_response
 from app import db, limiter
 from app.routes import auth_bp
-from app.models.models import User, Bookstore, GoalType, UserGoals, Goals, InviteMap, GemReason, UserHasToken, CheckIn, UserRecentStudy, UserVocaBook, Purchase, GemLog, UserVoca, UserVocaBookMap, UserCombo, UserVocaGame, UserStudySession, UserStudyLog, UserQuestionTypeStat, UserOnboardingMission, UserStreak, UserComebackMission, UserFarmItem, UserFarmItemLog, UserFarmSetting, UserFarmMigration, FarmEventLog, UserScriptProgress, UserV2Pref, UserComboLang, UserWeekGift, UserConfusedPair, GemRewardClaim, RelaunchReward
+from app.models.models import User, UserGoals, InviteMap, GemReason, UserHasToken, CheckIn, UserRecentStudy, UserVocaBook, Purchase, GemLog, UserVoca, UserVocaBookMap, UserCombo, UserVocaGame, UserStudySession, UserStudyLog, UserQuestionTypeStat, UserOnboardingMission, UserStreak, UserComebackMission, UserFarmItem, UserFarmItemLog, UserFarmSetting, UserFarmMigration, FarmEventLog, UserScriptProgress, UserV2Pref, UserComboLang, UserWeekGift, UserConfusedPair, GemRewardClaim, RelaunchReward
 from app.routes.mainpage import update_user_goal
 from app.constants.user import DEFAULT_USERNAME
 from app.utils.db_lock import begin_user_tx, retry_on_deadlock
@@ -13,27 +12,12 @@ from uuid import UUID
 from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 
-from flask_login import current_user, login_required, logout_user
 import requests
 
-from werkzeug.security import generate_password_hash, check_password_hash
 
-import io
-import json
-from google.oauth2.credentials import Credentials
-from googleapiclient.discovery import build
-from googleapiclient.http import MediaIoBaseUpload, MediaFileUpload, MediaIoBaseDownload
-from google.oauth2 import id_token as google_id_token
-from google.auth.transport import requests as google_requests
-
-from urllib.parse import urlencode
-
-from requests_oauthlib import OAuth2Session
 from jwt import PyJWKClient
-from config import GOOGLE_WEB_CLIENT_ID, ACCESS_SECRET, REFRESH_SECRET, OAUTH_CLIENT_SECRET, FRONT_END_URL
 
-from dotenv import load_dotenv
-import os, time, jwt
+import os, jwt
 from datetime import datetime, timedelta, timezone
 
 # 하루 새 단어 수 허용 범위 (학습 설정, PUT 사용자 정보)
@@ -143,113 +127,6 @@ def _revoke_apple_refresh_token(refresh_token):
         print(f'[Apple SignIn] revoke 요청 오류: {e}')
 
 
-# # ## 구글 로그인(앱) ##
-# # # access, refresh 백엔드 처리
-@auth_bp.route('/google/oauth/app', methods=['POST'])
-def google_oauth_app():
-    data = request.json
-    id_token = data.get('id_token')
-    google_id = data.get('google_id')
-    email = data.get('email')
-    name = data.get('name')
-
-    try:
-        try:
-            # 1-2) 구글 토큰 검증
-            req = google_requests.Request()
-
-            # 3) 페이로드 추출
-            payload = google_id_token.verify_oauth2_token(
-                id_token, req, audience=GOOGLE_WEB_CLIENT_ID
-            )
-        except Exception as e:
-            return jsonify({'code': 400, 'message': 'Google 토큰 검증 실패'}), 400
-
-        # 4) 사용자 조회 또는 생성
-        google_sub = payload.get("sub")         # Google 고유 ID
-        email = payload.get("email")
-        name = payload.get("name")
-
-        if not email or not google_sub:
-            return jsonify({'code': 400, 'message': 'Google 토큰에 email 또는 sub(google_id)가 없습니다.'}), 400
-
-        # 4-1) 사용자 정보 확인
-        user = User.query.filter_by(email=email).first()
-        if user is None:
-            # 사용자가 존재하지 않으면 회원가입 처리 (신규 생성)
-            user = User(
-                level_id=None,
-                email = email,
-                google_id = google_id,
-                username = DEFAULT_USERNAME,
-                name = name,
-                phone = None,
-                refresh_token = '',
-                code = '',
-                book_cnt = 3,
-                gem_cnt = 0,
-                set_goal_cnt = 3,
-                daily_new_limit = 5,   # 새 단어 학습 기본 5개(2026-12-22)
-                last_logged_at = None
-            )
-            db.session.add(user)
-            try:
-                db.session.commit()
-                grant_signup_gems(user.id)  # dev 전용 가입 축하 보석
-            except IntegrityError:
-                # 같은 계정의 첫 로그인이 동시에 두 번 들어오면(연타·재시도) 둘 다 '없음'을 보고
-                # INSERT 한다. DB 의 user.email 유니크가 한쪽을 막는다 — 진 쪽은 이긴 쪽이 만든
-                # 계정으로 그대로 로그인시킨다(400 으로 떨어뜨리면 첫 로그인이 실패처럼 보인다).
-                db.session.rollback()
-                user = User.query.filter_by(email=email).first()
-                if user is None:
-                    return jsonify({'code': 400, 'message': '사용자 저장 중 에러'}), 400
-            except Exception:
-                db.session.rollback()
-                return jsonify({'code': 400, 'message': '사용자 저장 중 에러'}), 400
-        
-        # 5) JWT 발급
-        access_token = generate_access_token(user.id, user.email)
-        refresh_token = generate_refresh_token(user.id, user.email, user.token_version)
-
-        # 5) Refresh Token DB 저장 (UPDATE)
-        user.refresh_token = refresh_token
-        # user.last_logged_at = datetime.now(tz=KST)
-        db.session.add(user)
-        db.session.commit()
-
-        # 6) 응답 생성 - accessToken은 JSON으로, refreshToken은 httponly 쿠키로
-        response = make_response(jsonify({
-            "code": 200,
-            "status": "success",
-            "accessToken": access_token,
-            "user": {
-                "id": user.id,
-                "email": user.email,
-                "name": getattr(user, "name", None),
-            }
-        }), 200)
-        
-        # refreshToken을 httponly 쿠키로 설정
-        # local 환경만 HTTP, 나머지(development, staging, production)는 HTTPS
-        is_local = os.getenv('FLASK_CONFIG') == 'local'
-        response.set_cookie(
-            'refresh_token',
-            refresh_token,
-            httponly=True,  # JavaScript에서 접근 불가 (보안 강화)
-            secure=not is_local,  # local이 아니면 HTTPS 사용
-            samesite='Lax',
-            max_age=60*60*24*90  # 90일
-        )
-        
-        return response
-
-
-    except Exception as e:
-        print('== login_google 에러 == ', e)
-        return jsonify({'code': 400, 'message': '로그인 처리 오류'}), 400
-
-
 # --------------------------------------------------------------------------------
 # 개발자 로그인 (Local ONLY)
 # --------------------------------------------------------------------------------
@@ -340,7 +217,6 @@ def dev_login():
     except Exception as e:
         print('== dev_login 에러 == ', e)
         return jsonify({'code': 500, 'message': '서버 오류'}), 500
-
 
 
 # --------------------------------------------------------------------------------
@@ -502,87 +378,6 @@ def apple_oauth_app():
         return jsonify({'code': 500, 'message': '서버 오류'}), 500
 
 
-# 로그인 라우트: 구글 OAuth2 인증 요청
-@auth_bp.route('/google/oauth/web')
-def google_oauth_web():
-    print('/google')
-    device_type = request.args.get('device_type', 'web')
-    session['device_type'] = device_type
-    # OAuth2Session 생성
-    oauth = OAuth2Session(
-        GOOGLE_WEB_CLIENT_ID, 
-        scope=[
-            'https://www.googleapis.com/auth/userinfo.profile', 
-            'https://www.googleapis.com/auth/userinfo.email', 
-            'openid',
-        ],
-        redirect_uri= request.host_url.rstrip('/') + '/auth/google/oauth/web/callback'
-    )
-    print('oauth:', oauth)
-
-
-    # 인증 요청을 생성합니다.
-    authorization_url, state = oauth.authorization_url(
-        'https://accounts.google.com/o/oauth2/auth',
-        access_type="offline",
-        prompt="consent"
-    )
-
-    print('authorization_url:', authorization_url)
-
-    # 상태(state)를 세션에 저장
-    session['oauth_state'] = state
-
-    print('state:', state)
-
-    return redirect(authorization_url)
-
-
-# 인증 콜백 라우트: OAuth2 인증 완료 후 실행
-@auth_bp.route('/google/oauth/web/callback')
-def google_oauth_web_callback():
-    print('/google/web/callback')
-    state = session.pop('oauth_state', None)
-    authorization_response = request.url
-    if state is None or state != request.args.get('state'):
-        return 'Invalid OAuth state', 400
-
-    oauth = OAuth2Session(
-        GOOGLE_WEB_CLIENT_ID,
-        redirect_uri= request.host_url.rstrip('/') + '/auth/google/oauth/web/callback',
-        state=state,
-        scope=[
-            'https://www.googleapis.com/auth/userinfo.profile',
-            'https://www.googleapis.com/auth/userinfo.email',
-            'openid',
-        ]
-    )
-    try:
-        token = oauth.fetch_token(
-            'https://accounts.google.com/o/oauth2/token',
-            authorization_response=authorization_response,
-            client_secret=OAUTH_CLIENT_SECRET
-        )
-        userinfo = oauth.get('https://www.googleapis.com/oauth2/v1/userinfo').json()
-    except Exception as e:
-        print(f"Error during token fetch or userinfo fetch: {str(e)}")
-        return "서버 오류가 발생했습니다.", 500
-
-    print('token:', token)
-    print('userinfo:', userinfo)
-
-    # 사용자 정보를 프론트엔드로 전달 (쿼리스트링)
-    front_end_url = f'{FRONT_END_URL}/login'  # 프론트에서 이 경로에서 처리하도록 맞춰야 함
-    query_params = {
-        'googleId': userinfo.get('id'),
-        'email': userinfo.get('email'),
-        'name': userinfo.get('name', ''),
-        'type': 'web',
-        'status': 200
-    }
-    redirect_url = f"{front_end_url}?{urlencode(query_params)}"
-    return redirect(redirect_url)
-
 # # 토큰 갱신 함수
 # def refresh_access_token(user):
 #     token_url = "https://accounts.google.com/o/oauth2/token"
@@ -643,7 +438,6 @@ def logout():
         return response
         
     except Exception as e:
-        import traceback
         db.session.rollback()
         return jsonify({
             'code': 500,
@@ -687,103 +481,6 @@ def get_user_info():
     return jsonify({'code':200, 'data': user_item})
 
 
-@auth_bp.route('/update_user_info', methods=['PATCH'])
-@jwt_required
-def update_user_info():
-    data = request.json
-    
-    if not data:
-        return jsonify({'code': 400, 'message': '요청 데이터가 없습니다.'}), 400
-
-    user_id = UUID(g.user_id)  # 문자열을 UUID로 변환
-    user_item = db.session.query(User).filter(User.id == user_id).first()
-
-    if not user_item:
-        return jsonify({'code': 404, 'message': '사용자 정보를 찾을 수 없습니다.'}), 404
-
-    # 변경할 필드만 업데이트
-    if 'level_id' in data:
-        user_item.level_id = data['level_id']
-    if 'username' in data:
-        user_item.username = data['username']
-    if 'daily_new_limit' in data:
-        # 하루 신규 단어 수 — 4~200 정수(이슈 #25 2차 QA 21, 프론트 학습 설정과 같은 범위).
-        # 예전 '무제한'(0)은 더 이상 새로 저장하지 않는다(기존 저장값은 그대로 둔다).
-        try:
-            v = int(data['daily_new_limit'])
-        except (TypeError, ValueError):
-            return jsonify({'code': 400, 'message': '하루 새 단어 수가 올바르지 않습니다.'}), 400
-        if v < DAILY_NEW_LIMIT_MIN or v > DAILY_NEW_LIMIT_MAX:
-            return jsonify({'code': 400, 'message': f'하루 새 단어는 {DAILY_NEW_LIMIT_MIN}~{DAILY_NEW_LIMIT_MAX}개로 정할 수 있어요.'}), 400
-        user_item.daily_new_limit = v
-    if 'learning_lang' in data:
-        # 학습 언어 전환 — 지원 언어(config.SUPPORTED_LEARNING_LANGS)만 허용
-        from app.utils.dict_lang import normalize_lang
-        lang = normalize_lang(data.get('learning_lang'))
-        if lang is None:
-            return jsonify({'code': 400, 'message': '지원하지 않는 학습 언어입니다.'}), 400
-        user_item.learning_lang = lang
-
-    try:
-        db.session.commit()
-        return jsonify({'code': 200, 'status': 'success', 'learning_lang': user_item.learning_lang or 'en'})
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({'code': 500, 'message': '서버 오류가 발생했습니다.'}), 500
-
-
-@auth_bp.route('/deduct_gem', methods=['POST'])
-@jwt_required
-def deduct_gem():
-
-    data = request.json
-    print('data:', data)
-    if not data:
-        return jsonify({'code': 400, 'message': '요청 데이터가 없습니다.'}), 400
-
-    # 차감할 보석 개수 확인
-    deduct_amount = data.get('gem_cnt')
-    if deduct_amount is None:
-        return jsonify({'code': 400, 'message': '차감할 보석 개수가 필요합니다.'}), 400
-    
-    if not isinstance(deduct_amount, int) or deduct_amount <= 0:
-        return jsonify({'code': 400, 'message': '차감할 보석 개수는 양의 정수여야 합니다.'}), 400
-
-    user_id = UUID(g.user_id)
-
-    # bookstore_id가 제공된 경우 Bookstore 정보 조회 (사전 DB 읽기 — 잠금 전에 끝낸다)
-    bookstore_id = data.get('bookstore_id')
-    description = f'보석 차감: {deduct_amount}개'
-    if bookstore_id:
-        bookstore_item = db.session.query(Bookstore).filter(Bookstore.id == bookstore_id).first()
-        if bookstore_item:
-            description = f'단어장 구매: {bookstore_item.name}'
-
-    try:
-        result = _deduct_gem_tx(user_id, deduct_amount, description)
-    except Exception as e:
-        db.session.rollback()
-        print(f"###error in deduct_gem: {e}")
-        return jsonify({'code': 500, 'message': '서버 오류가 발생했습니다.'}), 500
-
-    if result == 'no_user':
-        return jsonify({'code': 404, 'message': '사용자 정보를 찾을 수 없습니다.'}), 404
-    if isinstance(result, InsufficientGem):
-        return jsonify({
-            'code': 400,
-            'message': f'보석이 부족합니다. 현재 보유 보석: {result.balance}개, 필요 보석: {deduct_amount}개'
-        }), 400
-
-    return jsonify({
-        'code': 200,
-        'message': f'{deduct_amount}개의 보석이 차감되었습니다.',
-        'data': {
-            'remaining_gem_cnt': result,
-            'deducted_gem_cnt': deduct_amount
-        }
-    }), 200
-
-
 @retry_on_deadlock
 def _deduct_gem_tx(user_id, deduct_amount, description):
     """보석 차감 — User 잠금 안에서 잔액 검사 + 차감 + 원장, 커밋 한 번.
@@ -804,53 +501,6 @@ def _deduct_gem_tx(user_id, deduct_amount, description):
     return balance
 
         
-# 초대 코드 유효성 검사
-@auth_bp.route('/validate_invite_code', methods=['POST'])
-@jwt_required
-def validate_invite_code():
-    data = request.json
-    invite_code = data.get('invite_code')
-    user_id = UUID(g.user_id)
-    
-    if not invite_code:
-        return jsonify({'code': 400, 'message': '초대 코드를 입력해주세요.'}), 400
-
-    invite_user = db.session.query(User).filter(User.invite_code == invite_code).first()
-    if invite_user is None:
-        return jsonify({'code': 404, 'message': '존재하지 않는 초대 코드입니다.'}), 404
-    
-    if str(user_id) == str(invite_user.id):
-        return jsonify({'code': 400, 'message': '자기 자신은 초대할 수 없습니다.'}), 400
-        
-    return jsonify({'code': 200, 'status': 'success', 'message': '유효한 코드입니다.'})
-
-# 초대자 코드 저장 및 보상 지급
-@auth_bp.route('/save_invite_code', methods=['POST'])
-@jwt_required
-def save_invite_code():
-    data = request.json
-    invite_code = data.get('invite_code')
-    user_id = UUID(g.user_id)
-    if not invite_code:
-        return jsonify({'code': 400, 'message': '초대 코드를 입력해주세요.'}), 400
-
-    try:
-        result = _save_invite_tx(user_id, invite_code)
-    except Exception as e:
-        db.session.rollback()
-        print(f"Error in save_invite_code: {e}")
-        return jsonify({'code': 500, 'message': '보상 처리 중 서버 오류가 발생했습니다.'}), 500
-
-    if isinstance(result, tuple):
-        code, message = result
-        return jsonify({'code': code, 'message': message}), code
-    return jsonify({
-        'code': 200,
-        'status': 'success',
-        'data': {
-            'my_gem_cnt': result
-        }
-    })
 
 
 INVITE_REWARD_GEM = 10
@@ -906,145 +556,6 @@ def _save_invite_tx(user_id, invite_code):
 
     db.session.commit()
     return my_balance
-
-
-@auth_bp.route('/invites', methods=['GET'])
-@jwt_required
-def get_invites():
-    """내가 초대한 사용자 목록 + 보상 지급 이력 (마이페이지 초대하기 탭).
-
-    응답:
-      {
-        "code": 200,
-        "data": {
-          "invite_code": "ABC12",
-          "total": 2,
-          "invites": [
-            {"username": "...", "joined_at": "...", "reward": 10},
-            ...
-          ]
-        }
-      }
-    """
-    user_id = UUID(g.user_id)
-    user = db.session.query(User).filter(User.id == user_id).first()
-    if not user:
-        return jsonify({'code': 404, 'message': '사용자 정보를 찾을 수 없습니다.'}), 404
-
-    rows = (
-        db.session.query(InviteMap, User)
-        .join(User, User.id == InviteMap.invitee_id)
-        .filter(InviteMap.inviter_id == user_id)
-        .order_by(InviteMap.created_at.desc())
-        .all()
-    )
-
-    # 초대 성공 보상 이력 (source_id = 피초대자 id)
-    reward_by_invitee = {}
-    reward_logs = (
-        db.session.query(GemLog)
-        .filter(
-            GemLog.user_id == user_id,
-            GemLog.reason == GemReason.REFERRAL,
-            GemLog.source_id.isnot(None),
-        )
-        .all()
-    )
-    for log in reward_logs:
-        reward_by_invitee[log.source_id] = reward_by_invitee.get(log.source_id, 0) + log.amount
-
-    invites = []
-    for invite_map, invitee in rows:
-        invites.append({
-            'username': invitee.username or invitee.name or '알 수 없음',
-            'joined_at': invite_map.created_at.isoformat() if invite_map.created_at else None,
-            'reward': reward_by_invitee.get(invitee.id, 0),
-        })
-
-    return jsonify({
-        'code': 200,
-        'data': {
-            'invite_code': user.invite_code,
-            'total': len(invites),
-            'invites': invites,
-        },
-    })
-
-
-### (회원가입 시) 단어장 선택 레벨링
-@auth_bp.route('/level_book_list', methods=['GET'])
-def level_voca_list():
-    level = request.args.get('level')
-    
-    if not level:
-        return jsonify({'code': 400, 'message': '요청 데이터가 없습니다.'}), 400
-    
-    # 레벨 매핑 (클라이언트 레벨 -> 서버 폴더명 & AdminVocaBook ID)
-    # level=1(초등), 2(중등), 3(고등), 4(대학생)
-    LEVEL_MAP = {
-        "1": {"folder": "elementary", "id": 10},
-        "2": {"folder": "middle", "id": 11},
-        "3": {"folder": "high", "id": 12},
-        "4": {"folder": "university", "id": 13}
-    }
-    
-    mapping = LEVEL_MAP.get(str(level))
-    if not mapping:
-        return jsonify({'code': 404, 'message': '해당 레벨의 데이터를 찾을 수 없습니다.'}), 404
-    
-    try:
-        from app.models.models import AdminVocaBook, AdminVocaBookMap, Voca
-        from app.utils.dict_lang import use_dict_lang
-        from app.services.admin_book_refs import load_admin_book_texts
-
-        # 레벨 단어장(온보딩 소스)은 영어 고정 — 학습 언어가 ja 인 사용자/게스트 ?lang=ja 여도 영어 사전.
-        # 뜻/예문 조회(load_admin_book_texts)는 heyvoca_dict(en) 전용이라 반드시 이 블록 안에서 실행.
-        with use_dict_lang('en'):
-            # AdminVocaBook 정보 조회
-            admin_book = AdminVocaBook.query.get(mapping['id'])
-            if not admin_book:
-                return jsonify({'code': 404, 'message': '해당 레벨의 단어장 정보를 찾을 수 없습니다.'}), 404
-
-            # 해당 단어장에 연결된 단어 리스트 조회
-            admin_maps = db.session.query(AdminVocaBookMap, Voca)\
-                .join(Voca, AdminVocaBookMap.voca_id == Voca.id)\
-                .filter(AdminVocaBookMap.book_id == mapping['id'])\
-                .order_by(AdminVocaBookMap.id.asc())\
-                .all()
-
-            texts_by_map = load_admin_book_texts([amap.id for amap, _ in admin_maps])
-
-        voca_list = []
-        for amap, voca in admin_maps:
-            texts = texts_by_map.get(amap.id, {'meanings': [], 'examples': []})
-            voca_list.append({
-                "origin": voca.word,
-                "meanings": texts['meanings'],
-                "examples": texts['examples'],
-                "voca_id": voca.id
-            })
-            
-        # 프론트엔드 기대 형식에 맞게 데이터 구성
-        data = {
-            "id": admin_book.id,
-            "language": "en",
-            "title": admin_book.book_nm,
-            "color": {
-                "main": "var(--primary-main-500)",
-                "sub": "var(--primary-main-200)",
-                "background": "var(--primary-main-100)"
-            },
-            "vocaList": voca_list
-        }
-        
-        return jsonify({
-            'code': 200, 
-            'data': [data]
-        })
-        
-    except Exception as e:
-        print(f"Error in level_voca_list (Full DB): {e}")
-        return jsonify({'code': 500, 'message': '서버 오류가 발생했습니다.'}), 500
 
 
 @auth_bp.route('/login', methods=['POST'])
@@ -1179,42 +690,6 @@ def refresh():
         max_age=60*60*24*90  # 90일
     )
     return response, 200
-
-
-# 테스트용 엔드포인트 - 토큰 상태 확인
-@auth_bp.route('/test/token-status', methods=['GET'])
-@jwt_required
-def test_token_status():
-    """현재 액세스 토큰의 상태를 확인하는 테스트 엔드포인트"""
-    import jwt
-    from datetime import datetime
-    
-    # Authorization 헤더에서 토큰 추출
-    auth_header = request.headers.get('Authorization')
-    token = auth_header.split(" ")[1] if auth_header else None
-    
-    if not token:
-        return jsonify({'error': 'No token provided'}), 400
-    
-    try:
-        # 토큰 디코딩 (검증 없이)
-        decoded = jwt.decode(token, options={"verify_signature": False})
-        exp_timestamp = decoded.get('exp')
-        exp_datetime = datetime.fromtimestamp(exp_timestamp) if exp_timestamp else None
-        current_time = datetime.utcnow()
-        
-        is_expired = exp_datetime < current_time if exp_datetime else True
-        
-        return jsonify({
-            'token': token[:20] + '...',  # 토큰의 일부만 표시
-            'user_id': decoded.get('user_id'),
-            'expires_at': exp_datetime.isoformat() if exp_datetime else None,
-            'current_time': current_time.isoformat(),
-            'is_expired': is_expired,
-            'time_remaining_seconds': (exp_datetime - current_time).total_seconds() if exp_datetime and not is_expired else 0
-        })
-    except Exception as e:
-        return jsonify({'error': str(e)}), 400
 
 
 # -------------------
@@ -1463,5 +938,3 @@ def withdraw():
             'message': '회원 탈퇴 처리 중 오류가 발생했습니다.',
             'status': 'error'
         }), 500
-
-

@@ -5,7 +5,7 @@ converter.py — SM2 → FSRS 변환 7케이스 테스트.
 import pytest
 from datetime import datetime, timedelta
 
-from app.services.fsrs.converter import sm2_to_fsrs, DEFAULT_FSRS_NEW
+from app.services.fsrs.converter import sm2_to_fsrs
 
 
 # 공통 날짜 기준

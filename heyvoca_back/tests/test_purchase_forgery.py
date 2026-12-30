@@ -14,7 +14,7 @@ import pytest
 @pytest.fixture(scope='module')
 def app():
     try:
-        from app import create_app, db
+        from app import create_app
         from app.models.models import Product
         _app = create_app()
         _app.config['TESTING'] = True
@@ -81,19 +81,3 @@ def test_ios_unsigned_receipt_rejected(app, user):
         assert User.query.get(uid).gem_cnt == 0
 
 
-def test_bookstore_charged_without_flag_for_new_client(app, user):
-    """새 앱(1.2.0)이 chargeGem 없이 /vocaBooks 를 직접 불러도 서버가 차감한다 → 보석 0 이면 거절."""
-    from app.models.models import Bookstore, UserVocaBook
-    uid, headers = user
-    with app.app_context():
-        bs = Bookstore.query.filter(Bookstore.hide != 'Y').first()
-        if bs is None:
-            pytest.skip('서점 단어장 없음')
-        bid, name = bs.id, bs.name
-    h = dict(headers, **{'X-App-Version': '1.2.0'})
-    r = app.test_client().post('/vocaBooks', headers=h, json={'title': name, 'bookstoreId': bid, 'vocaList': []})
-    assert r.status_code == 400 and (r.get_json() or {}).get('reason') == 'gem_short', r.get_data(as_text=True)
-    r = app.test_client().post('/user_voca_book/create', headers=h, json={'title': name, 'color': {'main': '#000'}, 'bookstore_id': bid})
-    assert r.status_code in (400, 404)
-    with app.app_context():
-        assert UserVocaBook.query.filter_by(user_id=uid).count() == 0

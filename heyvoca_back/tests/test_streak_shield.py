@@ -313,29 +313,6 @@ def test_pause_deadline_passes_breaks(uid):
     assert s['notice']['type'] == 'broken' and s['notice']['lost_streak'] == 10
 
 
-def test_recover_legacy_endpoint_with_owned_shields(uid):
-    from app import db
-    from app.services.game.farm_v2 import streak_v2
-    setup_streak(uid, 10, T - 3 * D, shields=1)
-    state(uid, T)
-    # 정산 뒤 보호권을 따로 받은 상황(경합) — recover 는 보유분만으로 적용
-    from app.models.models import FarmItem, FarmItemReason
-    from app.services.game.farm_v2 import inventory
-    inventory.grant(uid, FarmItem.SHIELD, 1, FarmItemReason.WEEKLY_GRANT, description='t')
-    db.session.commit()
-    out = streak_v2.recover_streak(uid, now=noon(T))
-    assert out['current'] == 12 and out['shield_cnt'] == 0
-
-
-def test_recover_legacy_endpoint_short(uid):
-    from app.services.game.farm_v2 import streak_v2
-    setup_streak(uid, 10, T - 3 * D, shields=1)
-    state(uid, T)
-    with pytest.raises(PermissionError):
-        streak_v2.recover_streak(uid, now=noon(T))
-    assert shields(uid) == 1
-
-
 def test_legacy_recovery_window_is_upgraded(uid):
     """옛 코드가 연 48시간 창(current 를 내리고 recovery_from_streak 에 보관)."""
     from app import db
@@ -356,51 +333,6 @@ def test_legacy_recovery_window_is_upgraded(uid):
 # 다시 잇기 도전
 # ──────────────────────────────────────────────────────────────
 
-def test_earn_back_offer_start_success(uid):
-    from app.services.game.farm_v2 import streak_v2
-    setup_streak(uid, 34, T - 10 * D, shields=3)   # 빈 날 9
-    s = state(uid, T)
-    assert s['current'] == 0 and s['shield_cnt'] == 3
-    eb = s['earn_back']
-    assert eb['status'] == 'offered' and eb['from_streak'] == 34 and eb['days_required'] == 3
-    assert eb['offer_until'] == (T + 2 * D).isoformat() and eb['start_day'] is None
-    assert eb['result_streak'] == 37
-    assert s['notice']['type'] == 'broken' and s['notice']['earn_back']['status'] == 'offered'
-
-    s = streak_v2.start_earn_back(uid, now=noon(T))
-    assert s['earn_back']['status'] == 'active' and s['earn_back']['start_day'] == T.isoformat()
-    assert s['earn_back']['days_done'] == 0
-
-    study(uid, T)
-    s = state(uid, T)
-    assert s['earn_back']['days_done'] == 1 and s['earn_back']['today_done'] is True
-    study(uid, T + D)
-    r = study(uid, T + 2 * D)
-    assert r['streak'] == 37
-    s = state(uid, T + 2 * D)
-    assert s['current'] == 37 and s['best'] == 37 and s['earn_back'] is None
-    n = s['notice']
-    assert n['type'] == 'earn_back_success' and n['from_streak'] == 34
-    assert n['added'] == 3 and n['streak'] == 37
-    # 이후 날짜는 복구값에 +1 씩 — 되짚기가 깎지 않는다
-    study(uid, T + 3 * D)
-    assert state(uid, T + 3 * D)['current'] == 38
-    study(uid, T + 4 * D)
-    assert state(uid, T + 4 * D)['current'] == 39
-
-
-def test_earn_back_fails_on_missed_day(uid):
-    from app.services.game.farm_v2 import streak_v2
-    setup_streak(uid, 34, T - 10 * D)
-    state(uid, T)
-    streak_v2.start_earn_back(uid, now=noon(T))
-    study(uid, T)
-    s = state(uid, T + 2 * D)          # T+1 비움
-    assert s['earn_back'] is None
-    assert s['next_earn_back_on'] == (T + 30 * D).isoformat()
-    study(uid, T + 2 * D)
-    assert state(uid, T + 2 * D)['current'] < 34
-
 
 def test_earn_back_cooldown(uid):
     from app import db
@@ -416,43 +348,15 @@ def test_earn_back_cooldown(uid):
     assert s['next_earn_back_on'] == (T + 25 * D).isoformat()
 
 
-def test_earn_back_offer_expires(uid):
-    from app.services.game.farm_v2 import streak_v2
-    setup_streak(uid, 34, T - 10 * D)
-    assert state(uid, T)['earn_back']['status'] == 'offered'
-    assert state(uid, T + 2 * D)['earn_back']['status'] == 'offered'   # 마지막 시작 가능일
-    assert state(uid, T + 3 * D)['earn_back'] is None
-    with pytest.raises(ValueError):
-        streak_v2.start_earn_back(uid, now=noon(T + 3 * D))
-
-
 def test_earn_back_not_offered_below_30(uid):
     setup_streak(uid, 29, T - 10 * D)
     s = state(uid, T)
     assert s['earn_back'] is None and s['notice']['earn_back'] is None
 
 
-def test_start_without_offer_409(uid):
-    from app.services.game.farm_v2 import streak_v2
-    setup_streak(uid, 5, T - D)
-    with pytest.raises(ValueError):
-        streak_v2.start_earn_back(uid, now=noon(T))
-
-
 # ──────────────────────────────────────────────────────────────
 # notice ack / overview
 # ──────────────────────────────────────────────────────────────
-
-def test_notice_ack(uid):
-    from app.services.game.farm_v2 import streak_v2
-    setup_streak(uid, 10, T - 2 * D, shields=1)
-    n = state(uid, T)['notice']
-    assert n is not None
-    assert streak_v2.ack_notice(uid, 'wrong-id')['cleared'] is False
-    assert state(uid, T)['notice']['id'] == n['id']        # ack 전까지 계속 내려온다
-    assert streak_v2.ack_notice(uid, n['id'])['cleared'] is True
-    assert state(uid, T)['notice'] is None
-    assert streak_row(uid).pending_notice is None
 
 
 def test_overview_extras(uid):
@@ -498,13 +402,6 @@ def test_shop_gem_shortage(uid):
     assert gem_cnt(uid) == 15
 
 
-def test_routes_registered(app):
-    rules = {r.rule for r in app.url_map.iter_rules()}
-    for path in ('/farm/streak', '/farm/streak/recover', '/farm/streak/protect',
-                 '/farm/streak/earn-back/start', '/farm/streak/notice/ack'):
-        assert path in rules
-
-
 # ──────────────────────────────────────────────────────────────
 # 라우트 (HTTP 형태) — 실제 현재 시각 기준
 # ──────────────────────────────────────────────────────────────
@@ -515,48 +412,3 @@ def _client_headers(app, user_id):
     return app.test_client(), {'Authorization': 'Bearer {}'.format(token)}
 
 
-def test_route_protect_shortage_then_success(app, uid):
-    from app.services.game.farm_v2 import localday
-    today = localday.user_local_day(uid)
-    setup_streak(uid, 10, today - 3 * D, shields=1, gems=5)
-    client, h = _client_headers(app, uid)
-
-    r = client.get('/farm/streak', headers=h)
-    body = r.get_json()
-    assert r.status_code == 200 and body['data']['paused'] is True
-    notice_id = body['data']['notice']['id']
-
-    r = client.post('/farm/streak/protect', headers=h)
-    body = r.get_json()
-    assert r.status_code == 400 and body['code'] == 400
-    assert body['message'] == '보석이 5개 모자라요' and body['data'] == {'shortage': 5}
-
-    from app import db
-    from app.models.models import User
-    db.session.query(User).filter(User.id == uid).update({'gem_cnt': 30})
-    db.session.commit()
-    r = client.post('/farm/streak/protect', headers=h)
-    body = r.get_json()
-    assert r.status_code == 200
-    assert set(body['data']) == {'streak', 'shields_spent', 'shield_cnt', 'gem_cnt', 'days'}
-    assert body['data']['streak'] == 12 and body['data']['gem_cnt'] == 20
-
-    r = client.post('/farm/streak/protect', headers=h)
-    assert r.status_code == 409
-
-    r = client.post('/farm/streak/notice/ack', headers=h, json={'id': notice_id})
-    assert r.status_code == 200 and r.get_json() == {'code': 200}
-
-
-def test_route_earn_back_start(app, uid):
-    from app.services.game.farm_v2 import localday
-    today = localday.user_local_day(uid)
-    setup_streak(uid, 34, today - 10 * D)
-    client, h = _client_headers(app, uid)
-    r = client.get('/farm/streak', headers=h)
-    assert r.get_json()['data']['earn_back']['status'] == 'offered'
-    r = client.post('/farm/streak/earn-back/start', headers=h)
-    data = r.get_json()['data']
-    assert r.status_code == 200 and data['earn_back']['status'] == 'active'
-    assert 'calendar' in data and 'notice' in data
-    assert client.post('/farm/streak/earn-back/start', headers=h).status_code == 409

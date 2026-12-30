@@ -10,7 +10,6 @@
 """
 import datetime as dt
 import json
-from collections import OrderedDict
 
 from sqlalchemy import func
 
@@ -135,7 +134,7 @@ def settle_streak(user_id, now=None):
 def build_home(user_id):
     from app.services.daily_progress import get_review_due, get_today_new_done
     from app.services.game.farm_v2.query import _streak_state
-    from app.services.study_day import logical_today, logical_date, logical_day_start_utc
+    from app.services.study_day import logical_today, logical_date
 
     now = dt.datetime.utcnow()
     settle_streak(user_id, now)

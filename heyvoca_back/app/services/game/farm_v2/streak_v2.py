@@ -137,20 +137,6 @@ def _seed_from_legacy(user_id: UUID) -> UserStreak:
     return st
 
 
-def _backfill_qualified(user_id: UUID, current: int, last_day) -> None:
-    """승계한 연속 구간의 CheckIn 에 streak_qualified 를 세운다.
-
-    이게 없으면 캘린더와 이후의 되짚기 계산이 승계된 숫자와 어긋난다.
-    """
-    if not current or not last_day:
-        return
-    cursor = last_day
-    for _ in range(current):
-        checkin = _get_or_create_checkin(user_id, cursor, studied=True)
-        checkin.streak_qualified = True
-        cursor -= _DAY
-
-
 def _get_or_create_checkin(user_id: UUID, day: dt.date, studied: bool) -> CheckIn:
     """그 날짜의 출석 행. 없으면 만든다.
 
@@ -182,23 +168,6 @@ def _flag_days(user_id: UUID, since: dt.date, until: dt.date) -> dict:
         .all()
     )
     return {r[0]: (bool(r[1]), bool(r[2])) for r in rows}
-
-
-def _correct_counts(user_id: UUID, since: dt.date, until: dt.date) -> dict:
-    """{날짜: 그날 정답 완료한 서로 다른 단어 수}.
-
-    `_flag_days` 와 별도 함수로 둔 이유는 그 함수가 `(qualified, protected)` 튜플
-    시그니처로 이미 다른 곳(`_counted_days`/`_walk_back`)에 물려 있어서다. 캘린더 탭 시
-    "맞힌 단어 N개" 요약(프론트 `StreakCard.jsx`)에만 쓰는 값이라 얹지 않고 따로 뺐다.
-    """
-    rows = (
-        db.session.query(CheckIn.attendence_date, CheckIn.correct_word_cnt)
-        .filter(CheckIn.user_id == user_id,
-                CheckIn.attendence_date >= since,
-                CheckIn.attendence_date <= until)
-        .all()
-    )
-    return {r[0]: (r[1] or 0) for r in rows}
 
 
 def _counted_days(flags: dict) -> set:
@@ -314,7 +283,6 @@ def _grant_milestones(st: UserStreak, user_id: UUID) -> Optional[dict]:
         st.max_milestone_awarded = days
         granted = {'days': days, 'reward': _milestone_reward_label(kind, amount)}
     return granted
-
 
 
 def _recovery_deadline(missed_day: dt.date, tz: str) -> dt.datetime:
@@ -828,26 +796,6 @@ def record_session_complete(user_id: UUID, now: Optional[dt.datetime] = None) ->
     return {'qualified_now': qualified_now, 'streak': st.current_streak or 0, 'milestone': milestone}
 
 
-def settle_missed_days(user_id: UUID, now: Optional[dt.datetime] = None) -> dict:
-    """빈 날 정산만 따로 (운영 도구·스크립트용). 규칙은 `_settle` 참고. 멱등하다."""
-    now = now or dt.datetime.utcnow()
-    begin_user_tx(user_id)   # 첫 문장 = User 잠금 → 이후 일반 SELECT 가 최신(`db_lock` 머리말)
-    tz = localday.get_timezone(user_id)
-    today = localday.local_day(now, tz)
-
-    st = _get_or_create_streak(user_id)
-    result = _settle(st, user_id, today, tz, now)
-    db.session.commit()
-    return {
-        'current': st.current_streak or 0,
-        'best': st.best_streak or 0,
-        'protected_days': [d.isoformat() for d in result['protected_days']],
-        'shield_spent': result['shield_spent'],
-        'paused': result['paused'],
-        'recovery_until': localday.iso_utc(st.recovery_deadline) if st.recovery_deadline else None,
-    }
-
-
 def settle_on_visit(user_id: UUID, now: Optional[dt.datetime] = None) -> None:
     """화면 진입 시 주간 보호권 지급 + 빈 날 정산 (overview 라우트용). 커밋한다."""
     now = now or dt.datetime.utcnow()
@@ -883,24 +831,6 @@ def _grant_weekly_shield(st: UserStreak, user_id: UUID, today: dt.date) -> int:
                     description='주간 연속 학습 보호권 ({})'.format(week.isoformat()))
     st.shield_granted_week = week
     return 1
-
-
-def grant_weekly_shield(user_id: UUID, now: Optional[dt.datetime] = None) -> dict:
-    """그 주 첫 접속 시 보호권 1개 지급 (기획 11.3).
-
-    Returns:
-        {'granted': 지급 개수, 'week': 'YYYY-MM-DD'(그 주 월요일), 'shield_cnt': 보유량}
-    """
-    now = now or dt.datetime.utcnow()
-    begin_user_tx(user_id)   # 첫 문장 = User 잠금 → 이후 일반 SELECT 가 최신(`db_lock` 머리말)
-    today = localday.user_local_day(user_id, now)
-    st = _get_or_create_streak(user_id)
-    granted = _grant_weekly_shield(st, user_id, today)
-    db.session.commit()
-    return {'granted': granted,
-            'week': localday.week_monday(today).isoformat(),
-            'shield_cnt': inventory.get_qty(user_id, FarmItem.SHIELD)}
-
 
 
 class NotPaused(ValueError):
@@ -958,100 +888,6 @@ def protect_streak(user_id: UUID, now: Optional[dt.datetime] = None) -> dict:
             'shield_cnt': inventory.get_qty(user_id, FarmItem.SHIELD),
             'gem_cnt': gem_cnt,
             'days': [d.isoformat() for d in missed]}
-
-
-def recover_streak(user_id: UUID, now: Optional[dt.datetime] = None) -> dict:
-    """POST /farm/streak/recover — 하위호환. 보유 보호권만으로 멈춤을 푼다.
-
-    새 정책에서는 보유분이 충분하면 정산이 알아서 적용하므로, 이 경로가 실제로
-    적용까지 가는 경우는 드물다(정산 직후 경합 정도). 부족분 구매는 `protect_streak`.
-
-    Raises:
-        ValueError      — 멈춤 상태가 아님 (409)
-        PermissionError — 보호권 부족 (400)
-    """
-    now = now or dt.datetime.utcnow()
-    begin_user_tx(user_id)   # 첫 문장 = User 잠금 → 이후 일반 SELECT 가 최신(`db_lock` 머리말)
-    tz = localday.get_timezone(user_id)
-    today = localday.local_day(now, tz)
-
-    try:
-        st = _get_or_create_streak(user_id)
-        settled = _settle(st, user_id, today, tz, now)
-        if settled['shield_spent'] and not _is_paused(st):
-            # 보유분이 이미 충분해 정산이 방금 적용했다 — 구 클라이언트에는 복구 성공으로 답한다.
-            st.pending_notice = None
-            db.session.commit()
-            return {'current': st.current_streak or 0,
-                    'shield_cnt': inventory.get_qty(user_id, FarmItem.SHIELD)}
-        if not _is_paused(st):
-            db.session.commit()
-            raise NotPaused('지금은 복구할 연속 기록이 없어요.')
-        missed = _missed_days(user_id, st.last_qualified_day, today)
-        if not missed:
-            db.session.commit()
-            raise NotPaused('지금은 복구할 연속 기록이 없어요.')
-        if inventory.get_qty(user_id, FarmItem.SHIELD) < len(missed):
-            db.session.commit()
-            raise PermissionError('연속 보호권이 {}개 필요해요.'.format(len(missed)))
-        _apply_protection(st, user_id, missed, today, reason='RECOVERED')
-        st.pending_notice = None
-        db.session.commit()
-    except Exception:
-        db.session.rollback()
-        raise
-    return {'current': st.current_streak or 0,
-            'shield_cnt': inventory.get_qty(user_id, FarmItem.SHIELD)}
-
-
-def start_earn_back(user_id: UUID, now: Optional[dt.datetime] = None) -> dict:
-    """POST /farm/streak/earn-back/start — 제안된 다시 잇기 도전을 시작한다.
-
-    Raises:
-        ValueError — 제안 상태가 아니거나 시작 가능일이 지남 (409)
-    """
-    now = now or dt.datetime.utcnow()
-    begin_user_tx(user_id)   # 첫 문장 = User 잠금 → 이후 일반 SELECT 가 최신(`db_lock` 머리말)
-    tz = localday.get_timezone(user_id)
-    today = localday.local_day(now, tz)
-
-    st = _get_or_create_streak(user_id)
-    _settle(st, user_id, today, tz, now)   # 지난 제안은 여기서 정리된다
-    until = _offer_until(st)
-    if st.earn_back_status != EARN_BACK_OFFERED or until is None or today > until:
-        db.session.commit()
-        raise ValueError('지금은 시작할 수 있는 도전이 없어요.')
-    st.earn_back_status = EARN_BACK_ACTIVE
-    st.earn_back_start_day = today
-    st.earn_back_last_start_day = today
-    # 시작 전에 오늘 이미 5개를 채웠고, 시작일부터 3일이 모두 채워졌다면(이론상 불가) 바로 판정
-    _check_earn_back_success(st, user_id, today)
-    db.session.commit()
-    return get_state(user_id, now)
-
-
-def ack_notice(user_id: UUID, notice_id) -> dict:
-    """POST /farm/streak/notice/ack — 해당 notice 를 봤음으로 표시.
-
-    id 가 지금 걸린 것과 다르면(이미 새 결과로 바뀜) 아무것도 하지 않는다 —
-    사용자가 아직 못 본 새 결과를 옛 id 로 지우면 안 된다.
-    """
-    begin_user_tx(user_id)
-    st = (
-        db.session.query(UserStreak)
-        .filter(UserStreak.user_id == user_id)
-        .with_for_update()
-        .populate_existing()
-        .first()
-    )
-    cleared = False
-    if st is not None:
-        current = _get_notice(st)
-        if current is not None and notice_id and str(current.get('id')) == str(notice_id):
-            st.pending_notice = None
-            cleared = True
-    db.session.commit()
-    return {'cleared': cleared}
 
 
 def get_state(user_id: UUID, now: Optional[dt.datetime] = None) -> dict:
@@ -1137,82 +973,3 @@ def get_state(user_id: UUID, now: Optional[dt.datetime] = None) -> dict:
         'next_earn_back_on': next_on.isoformat() if show_next_on else None,
         'notice': _get_notice(st),
     }
-
-
-def get_overview_streak(user_id: UUID, now: Optional[dt.datetime] = None) -> dict:
-    """overview.streak 과 같은 모양(정산 포함). 현재 overview 는 query._streak_state 를 쓴다 —
-    이 함수는 스크립트·테스트용으로 남긴다.
-    """
-    now = now or dt.datetime.utcnow()
-    begin_user_tx(user_id)   # 첫 문장 = User 잠금 → 이후 일반 SELECT 가 최신(`db_lock` 머리말)
-    tz = localday.get_timezone(user_id)
-    today = localday.local_day(now, tz)
-
-    st = _get_or_create_streak(user_id)
-    _grant_weekly_shield(st, user_id, today)
-    _settle(st, user_id, today, tz, now)
-    db.session.commit()
-
-    rows = _flag_days(user_id, today - _DAY, today)
-    today_row = (
-        db.session.query(CheckIn.correct_word_cnt)
-        .filter(CheckIn.user_id == user_id, CheckIn.attendence_date == today)
-        .first()
-    )
-    pause = _pause_view(st, user_id, today, now)
-    return {
-        'current': st.current_streak or 0,
-        'best': st.best_streak or 0,
-        'today_done': rows.get(today, (False, False))[0],
-        'today_correct': (today_row[0] if today_row else 0) or 0,
-        'required': C.STREAK_MIN_CORRECT_WORDS,
-        'protected_yesterday': rows.get(today - _DAY, (False, False))[1],
-        'recovery_until': pause['deadline'] if pause else None,
-        'paused': pause is not None,
-        'pause': pause,
-        'earn_back': _earn_back_view(st, user_id, today),
-    }
-
-
-def migrate_from_checkin(user_id: UUID, now: Optional[dt.datetime] = None,
-                         commit: bool = True) -> dict:
-    """기존 끈기왕 숫자를 UserStreak 로 승계 (계약 6 "그대로 승계").
-
-    이미 행이 있으면 아무것도 하지 않는다 — 전환 스크립트가 두 번 돌거나, 사용자가
-    전환 중에 학습해 행이 먼저 생겼을 때 숫자를 덮어쓰면 안 된다.
-
-    판단한 것 둘.
-      1. 기준일을 **KST(끈기왕 그대로)** 로 계산한다. 승계의 목적은 사용자가 어제까지
-         보던 숫자를 그대로 잇는 것이다. 과거 CheckIn 은 KST 로 기록됐으므로 현지
-         시간으로 다시 자르면 경계 근처 사용자의 숫자가 하루씩 달라진다. 이후의 판정만
-         현지 시간을 쓴다.
-      2. `max_milestone_awarded` 를 현재 연속일 이하의 최고 마일스톤으로 채운다.
-         비워 두면 승계 다음 학습일에 3·7·14일 보상이 한꺼번에 쏟아진다 — V2 에서 하루도
-         쌓지 않고 받는 재화라 밸런싱이 무너진다. 전환 보상은 15.3 이 따로 담당한다.
-
-    승계한 연속 구간의 CheckIn 에는 `streak_qualified` 를 세워 둔다. 그래야 캘린더와
-    이후의 되짚기 계산이 승계된 숫자와 맞는다.
-    """
-    now = now or dt.datetime.utcnow()
-    exists = (
-        db.session.query(UserStreak.user_id)
-        .filter(UserStreak.user_id == user_id)
-        .first()
-    )
-    if exists is not None:
-        return {'migrated': False, 'current': None, 'best': None}
-
-    st = _seed_from_legacy(user_id)
-    db.session.add(st)
-    db.session.flush()
-    _backfill_qualified(user_id, st.current_streak, st.last_qualified_day)
-
-    # **커밋하지 않는다.** 전환 스크립트(scripts/farm_v2_migrate.py)가 한 사용자의
-    # 단계 변환·재화 지급·이행 기록을 하나의 트랜잭션으로 묶는데, 여기서 커밋해 버리면
-    # 그 뒤가 실패했을 때 단계 변환만 남고 user_farm_migration 행이 없는 상태가 된다.
-    # 그 상태로 재실행하면 전환 보상이 두 번 지급된다.
-    if commit:
-        db.session.commit()
-    return {'migrated': True, 'current': st.current_streak, 'best': st.best_streak,
-            'last_qualified_day': (st.last_qualified_day.isoformat()
-                                   if st.last_qualified_day else None)}

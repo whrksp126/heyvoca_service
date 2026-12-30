@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify
+from flask import jsonify
 from sqlalchemy import text
 import os
 import redis as redis_lib

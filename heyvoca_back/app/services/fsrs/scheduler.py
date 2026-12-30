@@ -26,9 +26,7 @@ from typing import Optional, List
 
 from app.services.fsrs.core import (
     fsrs_review as _fsrs_review,
-    DEFAULT_PARAMS,
     AGAIN, HARD, GOOD, EASY,
-    STATE_NEW, STATE_LEARNING, STATE_REVIEW, STATE_RELEARNING,
 )
 from app.services.fsrs.state import DEFAULT_FSRS_NEW
 
@@ -133,15 +131,3 @@ def review(
         )
 
     return fsrs_result
-
-
-def schedule_initial(now: datetime, params: Optional[List[float]] = None) -> dict:
-    """
-    미학습 단어의 첫 복습 처리 헬퍼.
-    GOOD(3) 기본 rating으로 첫 학습 상태를 초기화한다.
-    실제 학습 결과가 있을 경우 review()를 직접 호출할 것.
-
-    Returns:
-        첫 학습 후 FSRS state dict.
-    """
-    return review(dict(DEFAULT_FSRS_NEW), GOOD, now, params)

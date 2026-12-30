@@ -82,16 +82,6 @@ def _all_packs() -> list:
     return packs
 
 
-def list_packs() -> list:
-    """GET /farm/shop 의 packs (기획 8.2).
-
-    매 호출마다 새로 만든다. 모듈 전역에 캐시하면 운영 중 가격을 바꿨을 때
-    (기획 9.4 — 앱 업데이트 없이 서버에서 가격 변경) 워커 재시작 전까지 옛 가격이 남는다.
-    상품이 7개뿐이라 계산 비용은 무시할 수 있다.
-    """
-    return _all_packs()
-
-
 def find_pack(sku: str) -> dict:
     """sku 로 상품 1개. 없으면 LookupError (라우트가 404 로 옮긴다).
 
@@ -113,25 +103,6 @@ class GemShortage(PermissionError):
     def __init__(self, message: str, shortage: int):
         super().__init__(message)
         self.shortage = int(shortage)
-
-
-def get_wallet(user_id: UUID) -> dict:
-    """GET /farm/items — 보유 아이템과 보석 잔액.
-
-    아이템과 보석을 한 응답으로 묶는 이유는 화면이 늘 둘을 같이 쓰기 때문이다.
-    "삽이 부족해요 / 보석 3개로 5개 받기" 안내를 두 번의 요청으로 나누면 두 값이
-    서로 다른 시점의 것이 되어, 방금 산 아이템이 잔액에 안 비치는 순간이 생긴다.
-    """
-    gem_cnt = (
-        db.session.query(User.gem_cnt).filter(User.id == user_id).scalar()
-    )
-    if gem_cnt is None:
-        # 잔액 0 과 사용자 없음을 구분한다 — 후자는 토큰은 유효한데 계정이 지워진 경우다.
-        exists = db.session.query(User.id).filter(User.id == user_id).first()
-        if exists is None:
-            raise LookupError('사용자를 찾을 수 없어요.')
-        gem_cnt = 0
-    return {'items': inventory.get_counts(user_id), 'gem_cnt': int(gem_cnt)}
 
 
 @retry_on_deadlock
