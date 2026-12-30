@@ -94,24 +94,29 @@ def get_categories():
 @admin_required
 def get_bookstores():
     bookstores = Bookstore.query.order_by(Bookstore.created_at.desc()).all()
+    # 연결된 단어장의 language 미리 조회
+    avb_ids = [b.admin_voca_book_id for b in bookstores if b.admin_voca_book_id]
+    avb_lang = {}
+    if avb_ids:
+        for avb in AdminVocaBook.query.filter(AdminVocaBook.id.in_(avb_ids)).all():
+            avb_lang[avb.id] = avb.language
     data = []
     for b in bookstores:
         category_name = '-'
         if b.category_id and b.bookstore_category:
             category_name = b.bookstore_category.category
+        lang = avb_lang.get(b.admin_voca_book_id) if b.admin_voca_book_id else None
         data.append({
             'id': b.id,
             'name': b.name,
-            'downloads': b.downloads,
-            'category': b.category,
             'category_id': b.category_id,
             'category_name': category_name,
             'color': b.color,
             'gem': b.gem,
             'hide': b.hide,
-            'level_id': b.level_id,
             'book_id': b.book_id,
             'admin_voca_book_id': b.admin_voca_book_id,
+            'language': lang or 'en',
             'created_at': b.created_at.isoformat() if b.created_at else None,
             'updated_at': b.updated_at.isoformat() if b.updated_at else None,
         })
@@ -128,12 +133,11 @@ def create_bookstore():
 
     bookstore = Bookstore(
         name=data['name'],
-        downloads=data.get('order', 0),
-        category=data.get('category', ''),
+        downloads=0,
+        category='',
         color=color,
         hide='N' if data.get('is_visible', True) else 'Y',
         gem=data.get('gem', 0),
-        level_id=data.get('level_id'),
         book_id=data.get('book_id'),
         admin_voca_book_id=data.get('admin_voca_book_id'),
         category_id=data.get('category_id'),
