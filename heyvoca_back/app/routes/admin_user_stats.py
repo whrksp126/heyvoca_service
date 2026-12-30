@@ -436,13 +436,21 @@ def admin_user_stats_users():
     real = request.args.get('real')
     if real in ('real', 'pending', 'no'):
         rows = [u for u in rows if u['real'] == real]
-    if request.args.get('churned') in ('1', 'true'):
-        rows = [u for u in rows if u['churned']]
+    activity = request.args.get('activity')
+    if activity in ('active', 'at_risk', 'churned'):
+        rows = [u for u in rows if u['activity_state'] == activity]
     if request.args.get('app_deleted') in ('1', 'true'):
         rows = [u for u in rows if u['app_deleted']]
     platform = request.args.get('platform')
     if platform:
         rows = [u for u in rows if u['platform'] == platform]
+    signup_after = request.args.get('signup_after')
+    if signup_after:
+        try:
+            after_date = dt.date.fromisoformat(signup_after)
+            rows = [u for u in rows if u['signup'] and u['signup'] >= after_date]
+        except (TypeError, ValueError):
+            pass
     kw = (request.args.get('q') or '').strip().lower()
     if kw:
         rows = [u for u in rows if kw in (u['email'] or '').lower() or kw in (u['name'] or '').lower()
