@@ -11,15 +11,7 @@ services:
     image: heyvoca_front:dev
     build:
       context: ./heyvoca_front
-      dockerfile: Dockerfile.dev
-    # 개발 서버 대신 묶은 빌드를 내보낸다 — 앱이 다시 불러올 때 파일 수백 개를 받느라 10초 넘게 흰 화면이던 문제(2026-12-22 QA)
-    command: sh -c "npx vite build --mode dev && npx vite preview --mode dev"
-    environment:
-      - VITE_ENV=development
-      - NODE_OPTIONS=--max-old-space-size=1536
-    volumes:
-      - ./heyvoca_front:/app
-      - /app/node_modules
+      dockerfile: Dockerfile
     networks:
       - heyvoca_dev
       - nginx_proxy
@@ -27,9 +19,8 @@ services:
     deploy:
       resources:
         limits:
-          # 2026-11-26: three.js 추가 후 Vite 사전 번들(esbuild)이 ~800MB 써서 1g 에서 OOM → 2g
-          memory: 2g
-          cpus: "1.0"
+          memory: 128m
+          cpus: "0.5"
 
   back:
     container_name: heyvoca_back_dev

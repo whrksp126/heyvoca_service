@@ -15,10 +15,7 @@ services:
     image: whrksp126/heyvoca_front:local
     build:
       context: ./heyvoca_front
-      dockerfile: Dockerfile.local
-    volumes:
-      - ./heyvoca_front:/app
-      - /app/node_modules
+      dockerfile: Dockerfile
     networks:
       - heyvoca_local
     restart: unless-stopped

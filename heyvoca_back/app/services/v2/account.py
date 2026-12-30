@@ -1,4 +1,4 @@
-"""v2 내 정보·프로필·설정·실험실·학습 언어. 계약: design_refs/hamdoku/docs/front_data_needs.md"""
+"""v2 내 정보·프로필·설정·실험실·학습 언어. 계약: docs/V2_DATA_CONTRACT.md"""
 import datetime as dt
 from uuid import UUID
 

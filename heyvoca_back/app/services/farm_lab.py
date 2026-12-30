@@ -1,4 +1,4 @@
-"""실험실 '내 농장 꾸미기' 서비스. 계약: docs/FARM_LAB_CONTRACT.md
+"""실험실 '내 농장 꾸미기' 서비스.
 
 라우트(app/routes/farm_lab.py)는 HTTP 만 맡고 판단은 여기서 한다.
 실패는 FarmError(code, message, extra)로 알린다.

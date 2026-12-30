@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>헤이보카</title>
+  <meta name="description" content="가장 간편한 단어 학습, 헤이보카 앱에서 만나요." />
+  <link rel="icon" href="/favicon.ico?v=2" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
+  <style>
+    @font-face { font-family: 'Jua'; src: url('/assets/Jua-Regular.woff2') format('woff2'); font-display: swap; }
+    /* 기준 화면 390×780 을 같은 비율로 키우고 줄인다 */
+    :root { --u: min(calc(100vw / 390), calc(100dvh / 780)); --page: #FDF8EF; --ink: #5B3A30; --sub: #9C8574; --face: #FD9F76; --edge: #D17552; --base: #E98660; }
+    :root[data-theme=night] { --page: #1E2233; --ink: #E3C6BD; --sub: #B9A79A; }
+    * { box-sizing: border-box; margin: 0; }
+    html, body { height: 100%; background: var(--page); overflow: hidden; }
+    body { color: var(--ink); font-family: 'Jua', 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+    #pat { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    main { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; max-width: 600px; margin: 0 auto; }
+    main > * { position: relative; }
+    .sp { flex: 1; }
+    img { pointer-events: none; user-select: none; }
+    .wm { width: calc(var(--u) * 220); }
+    .hero { height: calc(var(--u) * 230); margin-top: calc(var(--u) * 18); }
+    .txt { width: calc(var(--u) * 330); margin-top: calc(var(--u) * 20); text-align: center; word-break: keep-all; }
+    h1 { font-size: calc(var(--u) * 23); line-height: 1.4; font-weight: 400; }
+    p { margin-top: calc(var(--u) * 10); font: calc(var(--u) * 14.5)/1.6 'Pretendard Variable', 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; color: var(--sub); }
+    nav { display: flex; flex-direction: column; gap: calc(var(--u) * 12); width: calc(var(--u) * 320); margin-bottom: max(calc(var(--u) * 28), calc(env(safe-area-inset-bottom) + var(--u) * 28 - 20px)); }
+    /* 두께가 있는 버튼 — 누르면 윗면만 내려간다 */
+    a { position: relative; display: block; height: calc(var(--u) * 60); border: calc(var(--u) * 2) solid var(--edge); border-top: 0; border-radius: calc(var(--u) * 18); background: var(--base); text-decoration: none; touch-action: manipulation; }
+    a span { position: absolute; inset: 0 calc(var(--u) * -2) calc(var(--u) * 3); display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 10); border: calc(var(--u) * 2) solid var(--edge); border-radius: calc(var(--u) * 18); background: var(--face); box-shadow: inset 0 calc(var(--u) * 2) 0 rgba(255, 255, 255, .55); color: #fff; font-size: calc(var(--u) * 19); transition: transform 80ms ease-out; }
+    a:active span { transform: translateY(calc(var(--u) * 4)); filter: brightness(.94); }
+    a svg { width: calc(var(--u) * 22); height: calc(var(--u) * 22); fill: currentColor; }
+  </style>
+</head>
+<body>
+  <svg id="pat" aria-hidden="true"></svg>
+  <main>
+    <div class="sp"></div>
+    <img class="wm" src="/assets/wordmark.webp" alt="HeyVoca" />
+    <img class="hero" src="/assets/hero.webp" alt="" />
+    <div class="txt">
+      <h1>헤이보카가 새로 단장했어요</h1>
+      <p id="msg">더 나은 단어 학습은 이제 헤이보카 앱에서 만날 수 있어요. 앱을 설치하고 학습을 이어 가세요.</p>
+    </div>
+    <div class="sp"></div>
+    <nav>
+      <a data-os="ios" href="https://apps.apple.com/app/id6751544570" target="_blank" rel="noopener"><span><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M128.23,30A40,40,0,0,1,167,0h1a8,8,0,0,1,0,16h-1a24,24,0,0,0-23.24,18,8,8,0,1,1-15.5-4ZM223.3,169.59a8.07,8.07,0,0,0-2.8-3.4C203.53,154.53,200,134.64,200,120c0-17.67,13.47-33.06,21.5-40.67a8,8,0,0,0,0-11.62C208.82,55.74,187.82,48,168,48a72.23,72.23,0,0,0-40,12.13,71.56,71.56,0,0,0-90.71,9.09A74.63,74.63,0,0,0,16,123.4a127,127,0,0,0,40.14,89.73A39.8,39.8,0,0,0,83.59,224h87.68a39.84,39.84,0,0,0,29.12-12.57,125,125,0,0,0,17.82-24.6C225.23,174,224.33,172,223.3,169.59Z"/></svg><b style="font-weight:400">App Store에서 받기</b></span></a>
+      <a data-os="android" href="https://play.google.com/store/apps/details?id=com.ghmate.heyvoca" target="_blank" rel="noopener"><span><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M239.82,114.18,72,18.16a16,16,0,0,0-16.12,0A15.68,15.68,0,0,0,48,31.87V224.13a15.68,15.68,0,0,0,7.92,13.67,16,16,0,0,0,16.12,0l167.78-96a15.76,15.76,0,0,0,0-27.64ZM160,139.31l18.92,18.92-88.5,50.66ZM90.4,47.1l88.53,50.67L160,116.69ZM193.31,150l-22-22,22-22,38.43,22Z"/></svg><b style="font-weight:400">Google Play에서 받기</b></span></a>
+    </nav>
+  </main>
+  <script>
+    // 1.2.0 부터 화면은 앱 안에 있다. 이 페이지는 (1) 브라우저 방문자 (2) 1.1.x 이하 웹뷰 앱 사용자에게 스토어를 안내한다.
+    // 옛 앱과의 약속: webSplashReady(로고 판 걷기) · setStatusBarStyle · openUrl(스토어 열기) · closeApp(뒤로가기).
+    var ua = navigator.userAgent, app = ua.indexOf('HeyVoca') >= 0;
+    var os = !app ? null : ua.indexOf('Android') >= 0 ? 'android' : ua.indexOf('iOS') >= 0 ? 'ios' : null;
+    function send(m) { if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(m)); }
+
+    if (app) document.getElementById('msg').textContent = '더 나은 단어 학습을 위해 새로워졌어요. 앱을 업데이트하고 이어서 학습해 주세요.';
+    document.querySelectorAll('nav a').forEach(function (a) {
+      if (os && a.dataset.os !== os) { a.remove(); return; }
+      if (!app) return;
+      a.querySelector('b').textContent = (a.dataset.os === 'ios' ? 'App Store' : 'Google Play') + '에서 업데이트';
+      a.addEventListener('click', function (e) { if (window.ReactNativeWebView) { e.preventDefault(); send({ type: 'openUrl', props: { url: a.href } }); } });
+    });
+    window.onBackPressed = function () { send({ type: 'closeApp' }); };
+
+    // 바탕 무늬(씨앗·새싹·점) — 앱의 Backdrop 과 같은 계산
+    var T = { cream: ['#FDF8EF', '#E9DCCB', '#F1E7DA', '#D6E8D9', '#EFE4D7'], blossom: ['#FDF1F3', '#F4D3DA', '#F9E3E8', '#F7D9E0', '#F6DFE4'], mint: ['#F1F8F2', '#CFE6D4', '#E0EFE3', '#C5E3CC', '#DCEDE0'], sky: ['#EFF5FC', '#D3E2F3', '#E2ECF7', '#CFE6E4', '#DDE8F4'], night: ['#1E2233', '#2C3249', '#262B3F', '#2A3A40', '#2A2F44'] };
+    var name = null;
+    try { name = localStorage.getItem('hv2_theme'); } catch (e) { /* 저장소를 못 쓰면 기본색 */ }
+    var th = T[name] || T.cream;
+    document.documentElement.style.setProperty('--page', th[0]);
+    if (th === T.night) document.documentElement.dataset.theme = 'night';
+    function draw() {
+      var w = innerWidth, h = innerHeight, k = Math.max(0.85, Math.min(w / 390, h / 780)), gx = 104 * k, gy = 74 * k, st = 20261215, out = '';
+      function rand() { st = (st + 0x6d2b79f5) >>> 0; var t = st; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+      function at(x, y, r, s) { return '<g transform="translate(' + x + ' ' + y + ') rotate(' + r + ') scale(' + s + ')"'; }
+      function seed(x, y, s, r) { return at(x, y, r, s) + '><path d="M0 -9 C6 -6 7 4 0 9 C-7 4 -6 -6 0 -9 Z" fill="' + th[1] + '"/><path d="M-1 -5 C2 -3 2 3 -1 6" stroke-width="1.6" fill="none" stroke="' + th[2] + '" stroke-linecap="round"/></g>'; }
+      function sprout(x, y, s, r) { return at(x, y, r, s) + ' fill="' + th[3] + '"><path d="M-1.3 9 L-1.3 -1 Q0 -3 1.3 -1 L1.3 9 Z"/><path d="M0 -1 C-3 -8 -10 -9 -13 -6 C-10 -1 -4 1 0 -1 Z"/><path d="M0 -1 C3 -8 10 -9 13 -6 C10 -1 4 1 0 -1 Z"/></g>'; }
+      for (var row = -1, rows = Math.ceil(h / gy) + 2; row < rows; row++) for (var col = -1, cols = Math.ceil(w / gx) + 2; col < cols; col++) {
+        var sr = row % 2 !== 0, x = (col + (sr ? 0.5 : 0) + (rand() - 0.5) * 0.42) * gx, y = (row + (rand() - 0.5) * 0.36) * gy, s = k * (0.78 + rand() * 0.42);
+        if (sr) { var p = rand(); if (p < 0.18) continue; out += (col + row) % 2 === 0 || p > 0.82 ? sprout(x, y, s * 0.95, (rand() - 0.5) * 16) : seed(x, y, s, -30 + (rand() - 0.5) * 50); }
+        else if ((col + row) % 2 === 0) out += seed(x, y, s, -28 + (rand() - 0.5) * 46);
+        else if (rand() > 0.15) out += '<circle cx="' + x + '" cy="' + y + '" r="' + 2.7 * s + '" fill="' + th[4] + '"/>';
+      }
+      var el = document.getElementById('pat'); el.setAttribute('viewBox', '0 0 ' + w + ' ' + h); el.innerHTML = out;
+    }
+    draw(); addEventListener('resize', draw);
+    send({ type: 'setStatusBarStyle', style: th === T.night ? 'light-content' : 'dark-content' });
+    requestAnimationFrame(function () { requestAnimationFrame(function () { send({ type: 'webSplashReady', props: {} }); }); });
+  </script>
+</body>
+</html>

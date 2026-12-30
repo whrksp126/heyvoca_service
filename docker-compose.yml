@@ -12,11 +12,6 @@ services:
     build:
       context: ./heyvoca_front
       dockerfile: Dockerfile
-      args:
-        VITE_BACKEND_URL: https://heyvoca-back.ghmate.com
-        VITE_DEBUG: "false"
-        VITE_ENV: production
-        NODE_ENV: production
     networks:
       - heyvoca_prod
       - nginx_proxy
@@ -24,7 +19,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 256m
+          memory: 128m
           cpus: "0.5"
 
   back:

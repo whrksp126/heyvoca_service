@@ -1,33 +1,21 @@
 .env
+.env.*
+.mcp.json
 .DS_Store
 *.log
 node_modules/
 dist/
 build/
+.vite/
 __pycache__/
+.pytest_cache/
 
-# DB 백업 파일 (git에 올리지 않음 - 개인정보 포함)
+# 작업 워크트리
+.wt/
+# DB 백업(개인정보 포함)·사전 적용 전 자동 백업
 db/backups/
 db/local-dict-archives/
-
-# 임시 작업 디렉토리 (admin 단어장 예문 강조 처리)
-db/admin_emphasis/
-
-# 툴 내부 디렉토리
-.agent/
-.claude/
-dummy_vocalist/
-db/word_renewal/
-
-.mcp.json
-# 작업용 계획/보고 문서 (로컬 참고용)
-docs/voca_*.md
-
-# 배치 작업 산출물 (용량이 크고 재생성 가능 — 로컬 보존 대상, git 추적 안 함)
-db/batches/
-db/__batches_sub/
-heyvoca_back/__batches/
-
-scripts/farm-sprites/node_modules/
-heyvoca_front/src/assets/farm2/_sheet_*
-scripts/farm-sprites/usage.log
+# 서버 비밀 파일
+ro.secrets
+# 공개 저장소에 올리지 않는 운영 자료(로컬에만 있음)
+scripts/ops/readonly_replica/

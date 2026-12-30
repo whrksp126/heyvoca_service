@@ -1,4 +1,4 @@
-"""v2 학습 세션 (/v2/study/*). 계약: design_refs/hamdoku/docs/v2_study_api.md
+"""v2 학습 세션 (/v2/study/*). 계약: docs/V2_STUDY_API.md
 
 - 단어 선정·FSRS 기록·출석/업적/미션·농장 반영은 기존 라우트 본문을 그대로 쓴다(legacy_bridge).
 - 세션 진행 상태(문제·정답·답안)는 Redis(TTL 24h). DB 스키마 추가 없음.
