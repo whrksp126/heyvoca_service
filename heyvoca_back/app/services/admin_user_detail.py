@@ -62,7 +62,7 @@ def _profile(user: User, listing: Optional[dict]) -> dict:
         'daily_new_limit': user.daily_new_limit,
         'gem_cnt': int(user.gem_cnt or 0),
         'streak_current': int(streak.current_streak or 0) if streak else 0,
-        'streak_best': int(streak.max_streak or 0) if streak else 0,
+        'streak_best': int(streak.best_streak or 0) if streak else 0,
         'timezone': localday.get_timezone(user.id),
     }
 
