@@ -37,7 +37,7 @@ from sqlalchemy import and_, case, func
 from app import cache, db
 from app.models.models import (CheckIn, FarmEvent, FarmEventLog, FarmItem, FarmItemReason,
                                GemLog, GemReason, HealthState, User, UserFarmItemLog,
-                               UserFarmMigration, UserFarmSetting, UserStreak,
+                               UserFarmSetting, UserStreak,
                                UserStudyLog, UserStudySession, UserVoca, UserVocaBook,
                                UserVocaGame, VisualStage)
 from app.services.game.farm_v2 import answer, comeback, growth, inventory, localday, streak_v2
@@ -406,7 +406,6 @@ def get_overview(user_id: UUID, now: Optional[dt.datetime] = None,
         'gem_cnt': int(gem_cnt),
         'streak': _streak_state(user_id, now),
         'comeback': comeback_state,
-        'migration_notice': _migration_notice(user_id),
         'language': lang,
     }
 
@@ -530,29 +529,6 @@ def _streak_state(user_id: UUID, now: dt.datetime) -> dict:
         'recovery_until': localday.iso_utc(deadline) if (deadline and now < deadline) else None,
         # 계약서(연속 학습 보호권 개편) §2 — 멈춤·다시 잇기. notice 는 /farm/streak 에서만 준다.
         **streak_v2.streak_extras(user_id, now),
-    }
-
-
-def _migration_notice(user_id: UUID) -> Optional[dict]:
-    """전환 결과 슬라이드용 (기획 15.3). 아직 안 본 경우에만 준다.
-
-    '봤다' 표시(seen_at)는 여기서 찍지 않는다. 조회가 곧 노출은 아니고,
-    홈을 열자마자 네트워크가 끊기면 사용자는 결과를 못 본 채 안내를 잃는다.
-    """
-    row = (
-        db.session.query(UserFarmMigration)
-        .filter(UserFarmMigration.user_id == user_id,
-                UserFarmMigration.seen_at.is_(None))
-        .first()
-    )
-    if row is None:
-        return None
-    return {
-        'auto_recovered': int(row.auto_recovered or 0),
-        'shovel': int(row.shovel_granted or 0),
-        'nutrient': int(row.nutrient_granted or 0),
-        'shield': int(row.shield_granted or 0),
-        'gem': int(row.gem_granted or 0),
     }
 
 

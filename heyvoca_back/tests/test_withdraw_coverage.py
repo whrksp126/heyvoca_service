@@ -72,7 +72,7 @@ def test_withdraw_covers_farm_and_streak_layer():
     handled = _models_queried_in_withdraw()
     regression = {
         'UserStreak', 'UserComebackMission', 'UserFarmItem', 'UserFarmItemLog',
-        'UserFarmSetting', 'UserFarmMigration', 'FarmEventLog',
+        'UserFarmSetting', 'FarmEventLog',
     }
     assert regression <= handled, f'과거 누락분 재발: {sorted(regression - handled)}'
 

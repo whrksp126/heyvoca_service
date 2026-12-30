@@ -587,23 +587,6 @@ class UserVocaBook(db.Model):
         self.updated_at = updated_at
 
 
-class UserFarmLayout(db.Model):
-    """실험실 농장 배치. layout = [{uid,item_id,x,y,flip,book_id}] (격자 24x24)."""
-    __tablename__ = 'user_farm_layout'
-    user_id = Column(BinaryUUID, ForeignKey('user.id'), primary_key=True, nullable=False)
-    layout = Column(JSON, nullable=False)
-    version = Column(Integer, nullable=False, default=0, server_default='0')
-    updated_at = Column(DateTime, nullable=True, default=datetime.utcnow, onupdate=datetime.utcnow)
-
-
-class UserFarmInventory(db.Model):
-    """실험실 농장 보유 아이템 수량(배치 수 <= qty)."""
-    __tablename__ = 'user_farm_inventory'
-    user_id = Column(BinaryUUID, ForeignKey('user.id'), primary_key=True, nullable=False)
-    item_id = Column(String(40), primary_key=True, nullable=False)
-    qty = Column(Integer, nullable=False, default=0, server_default='0')
-
-
 class CheckIn(db.Model):
     __tablename__ = 'check_in'
     user_id = Column(BinaryUUID, ForeignKey('user.id'), primary_key=True, nullable=False, default=uuid4)
@@ -635,27 +618,6 @@ class CheckIn(db.Model):
         self.correct_word_cnt = 0
         self.streak_qualified = False
         self.streak_protected = False
-
-
-class UserRecentStudy(db.Model):
-    __tablename__ = 'user_recent_study'
-    __table_args__ = (UniqueConstraint('user_id', 'type'),)
-    id = Column(BinaryUUID, primary_key=True, nullable=False, default=uuid4)
-    user_id = Column(BinaryUUID, ForeignKey('user.id'), nullable=False)
-    type = Column(Enum(RecentStudyType), nullable=False)
-    study_data = Column(LONGTEXT, nullable=True)
-    status = Column(String(36), nullable=True)
-    progress_index = Column(Integer, nullable=True)
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
-    updated_at = Column(DateTime, nullable=True, default=None)
-
-    def __init__(self, user_id, study_data, progress_index, status, type, updated_at):
-        self.user_id = user_id
-        self.study_data = study_data
-        self.progress_index = progress_index
-        self.status = status
-        self.type = type
-        self.updated_at = updated_at
 
 
 class UserGoals(db.Model):
@@ -1328,34 +1290,6 @@ class UserComebackMission(db.Model):
         self.expires_at = expires_at
 
 
-class UserFarmMigration(db.Model):
-    """V2 전환 1회성 기록 (기획 15).
-
-    이 테이블의 본 목적은 **중복 지급 방지**다. 전환은 첫 접속 때 한 번 도는데,
-    그 사이 요청이 겹치거나 배포가 롤백됐다 다시 오르면 보상이 두 번 나갈 수 있다.
-    user_id 를 PK 로 두어 두 번째 시도가 아예 들어가지 못하게 한다.
-
-    지급 내역을 남기는 두 번째 이유는 첫 접속 결과 슬라이드에서 그대로 읽어 쓰기 위해서다.
-    """
-    __tablename__ = 'user_farm_migration'
-
-    user_id      = Column(BinaryUUID, ForeignKey('user.id'), primary_key=True, nullable=False)
-    migrated_at  = Column(DateTime, nullable=False, default=datetime.utcnow)
-    words_total  = Column(Integer, nullable=False, default=0, server_default='0')
-    # 지연·죽음 상태여서 '전환 전용 영양 회복'이 자동 적용된 개수(15.2)
-    auto_recovered = Column(Integer, nullable=False, default=0, server_default='0')
-    shovel_granted   = Column(Integer, nullable=False, default=0, server_default='0')
-    nutrient_granted = Column(Integer, nullable=False, default=0, server_default='0')
-    shield_granted   = Column(Integer, nullable=False, default=0, server_default='0')
-    gem_granted      = Column(Integer, nullable=False, default=0, server_default='0')
-    # 전환 후 30일간 추가 부패 보호(15.2) — 이 시각까지는 기존 단어를 썩히지 않는다
-    protect_until = Column(DateTime, nullable=True)
-    seen_at       = Column(DateTime, nullable=True)   # 결과 슬라이드를 실제로 본 시각
-
-    def __init__(self, user_id, words_total=0, protect_until=None):
-        self.user_id = user_id
-        self.words_total = words_total
-        self.protect_until = protect_until
 ### 게임 레이어 (콤보 / 농장) ###
 
 
@@ -1444,7 +1378,6 @@ class UserVocaBookMap(db.Model):
     # 관계 정의
     user_voca_book = relationship("UserVocaBook", back_populates="voca_maps")
     user_voca = relationship("UserVoca", back_populates="book_maps")
-
 
 
 class UserVoca(db.Model):
@@ -1832,65 +1765,10 @@ class UserSkillProfile(db.Model):
 
 
 ### 온보딩 행동 기반 미션 완료 기록 (사용자 DB) ###
-class UserOnboardingMission(db.Model):
-    """온보딩 5단계 미션(ai_test/make_book/buy_book/search_word/focus_study) 완료 기록.
-
-    '완료 세션 수' 방식 대신 미션별 명시적 완료 시점을 기록한다(멱등, 1인당 1회).
-    reward_gem 지급 및 feature 해금 판정은 이 테이블의 존재 여부로 결정한다.
-    """
-    __tablename__ = 'user_onboarding_mission'
-    __table_args__ = (
-        UniqueConstraint('user_id', 'mission_key', name='uq_user_onboarding_mission'),
-    )
-
-    id           = Column(Integer, primary_key=True, autoincrement=True)
-    user_id      = Column(BinaryUUID, ForeignKey('user.id'), nullable=False, index=True)
-    mission_key  = Column(String(32), nullable=False, comment='ai_test|make_book|buy_book|search_word|focus_study')
-    completed_at = Column(DateTime, nullable=False, default=datetime.utcnow)
-
-    def __init__(self, user_id, mission_key, completed_at=None):
-        self.user_id = user_id
-        self.mission_key = mission_key
-        self.completed_at = completed_at or datetime.utcnow()
 ### 온보딩 행동 기반 미션 완료 기록 ###
 
 
 ### 글자 밭 — 사용자별 문자(히라가나/가타카나/알파벳) 숙달 ###
-class UserScriptProgress(db.Model):
-    """글자 밭 학습 진행도.
-
-    문자 데이터셋(어떤 글자가 있는지, 표시 순서 등)은 프론트 정적 JSON이 정본이다.
-    서버는 사용자별 숙달 레벨(0~5)과 간격 반복 스케줄(next_review_at)만 들고 있는다.
-    간격 테이블(레벨→다음 복습까지 일수)은 app/routes/script.py 가 단일 소스다.
-    """
-    __tablename__ = 'user_script_progress'
-    __table_args__ = (
-        UniqueConstraint('user_id', 'script', 'char', name='uq_user_script_char'),
-        Index('ix_user_script_progress_user_script', 'user_id', 'script'),
-    )
-
-    id              = Column(Integer, primary_key=True, autoincrement=True)
-    user_id         = Column(BinaryUUID, ForeignKey('user.id'), nullable=False)
-    script          = Column(String(16), nullable=False, comment='hiragana|katakana|alphabet')
-    char            = Column(String(8), nullable=False)
-    level           = Column(Integer, nullable=False, default=0, server_default='0')
-    correct_cnt     = Column(Integer, nullable=False, default=0, server_default='0')
-    wrong_cnt       = Column(Integer, nullable=False, default=0, server_default='0')
-    last_studied_at = Column(DateTime, nullable=True)
-    next_review_at  = Column(DateTime, nullable=True)
-    created_at      = Column(DateTime, nullable=False, default=datetime.utcnow)
-    updated_at      = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
-
-    def __init__(self, user_id, script, char, level=0, correct_cnt=0, wrong_cnt=0,
-                 last_studied_at=None, next_review_at=None):
-        self.user_id = user_id
-        self.script = script
-        self.char = char
-        self.level = level
-        self.correct_cnt = correct_cnt
-        self.wrong_cnt = wrong_cnt
-        self.last_studied_at = last_studied_at
-        self.next_review_at = next_review_at
 ### 글자 밭 ###
 
 

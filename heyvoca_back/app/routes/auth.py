@@ -1,7 +1,7 @@
 from flask import request, jsonify, g, make_response
 from app import db, limiter
 from app.routes import auth_bp
-from app.models.models import User, UserGoals, InviteMap, GemReason, UserHasToken, CheckIn, UserRecentStudy, UserVocaBook, Purchase, GemLog, UserVoca, UserVocaBookMap, UserCombo, UserVocaGame, UserStudySession, UserStudyLog, UserQuestionTypeStat, UserOnboardingMission, UserStreak, UserComebackMission, UserFarmItem, UserFarmItemLog, UserFarmSetting, UserFarmMigration, FarmEventLog, UserScriptProgress, UserV2Pref, UserComboLang, UserWeekGift, UserConfusedPair, GemRewardClaim, RelaunchReward
+from app.models.models import User, UserGoals, InviteMap, GemReason, UserHasToken, CheckIn, UserVocaBook, Purchase, GemLog, UserVoca, UserVocaBookMap, UserCombo, UserVocaGame, UserStudySession, UserStudyLog, UserQuestionTypeStat, UserStreak, UserComebackMission, UserFarmItem, UserFarmItemLog, UserFarmSetting, FarmEventLog, UserV2Pref, UserComboLang, UserWeekGift, UserConfusedPair, GemRewardClaim, RelaunchReward
 from app.routes.mainpage import update_user_goal
 from app.constants.user import DEFAULT_USERNAME
 from app.utils.db_lock import begin_user_tx, retry_on_deadlock
@@ -799,9 +799,6 @@ def withdraw():
             # 4. CheckIn 삭제 (출석 체크)
             db.session.query(CheckIn).filter(CheckIn.user_id == user_id).delete()
 
-            # 5. UserRecentStudy 삭제 (최근 학습)
-            db.session.query(UserRecentStudy).filter(UserRecentStudy.user_id == user_id).delete()
-
             # 6. UserGoals 삭제 (사용자 목표)
             db.session.query(UserGoals).filter(UserGoals.user_id == user_id).delete()
 
@@ -841,13 +838,6 @@ def withdraw():
             from app.models.models import UserSkillProfile
             db.session.query(UserSkillProfile).filter(UserSkillProfile.user_id == user_id).delete()
 
-            # 8-3. UserOnboardingMission 삭제 (온보딩 미션 완료 기록, user.id 참조 FK)
-            #      이걸 안 지우면 User 삭제 시 FK 제약 위반(1451)으로 탈퇴가 실패한다.
-            db.session.query(UserOnboardingMission).filter(UserOnboardingMission.user_id == user_id).delete()
-
-            # 8-3-1. UserScriptProgress 삭제 (글자 밭 문자 숙달, user.id 참조 실제 FK)
-            db.session.query(UserScriptProgress).filter(UserScriptProgress.user_id == user_id).delete()
-
             # 8-4. 당근 농장 / 스트릭 레이어 삭제.
             #      전부 user.id를 참조하는 실제 FK라 하나라도 남으면 User 삭제가 1451로 실패한다.
             #      (기능이 나중에 추가되면서 이 블록이 누락돼 실제로 탈퇴가 500 나던 구간)
@@ -856,13 +846,8 @@ def withdraw():
             db.session.query(UserFarmItem).filter(UserFarmItem.user_id == user_id).delete()
             db.session.query(FarmEventLog).filter(FarmEventLog.user_id == user_id).delete()
             db.session.query(UserFarmSetting).filter(UserFarmSetting.user_id == user_id).delete()
-            db.session.query(UserFarmMigration).filter(UserFarmMigration.user_id == user_id).delete()
             db.session.query(UserComebackMission).filter(UserComebackMission.user_id == user_id).delete()
             db.session.query(UserStreak).filter(UserStreak.user_id == user_id).delete()
-            # 실험실 농장 꾸미기(2026-11) 테이블 — 빠져 있어 실험실을 열어 본 계정은 user 삭제가 FK(1451)로 막혔다
-            from app.models.models import UserFarmLayout, UserFarmInventory
-            db.session.query(UserFarmLayout).filter(UserFarmLayout.user_id == user_id).delete()
-            db.session.query(UserFarmInventory).filter(UserFarmInventory.user_id == user_id).delete()
             # 안전망 — 위 목록에 없는(나중에 추가될) user.id 외래키 테이블도 남은 행을 지운다
             for _t in reversed(db.Model.metadata.sorted_tables):  # 자식 테이블부터
                 if _t.name == 'user':
