@@ -11,7 +11,7 @@ ENV=$1
 # ─── 서버 접속 정보 ───
 SSH_KEY="$HOME/.ssh/ghmate_server"
 SSH_USER="ghmate"
-SSH_HOST="ghmate.iptime.org"
+SSH_HOST="origin.ghmate.com"
 SSH_PORT="222"
 REMOTE_DIR="/srv/projects/heyvoca"
 
@@ -38,7 +38,7 @@ esac
 echo ">>> [$ENV] 배포를 시작합니다..."
 
 # 서버에서 git pull → 이미지 빌드 → 재시작
-ssh -i "$SSH_KEY" -p "$SSH_PORT" "${SSH_USER}@${SSH_HOST}" "
+ssh -o HostKeyAlias='[ghmate.iptime.org]:222' -i "$SSH_KEY" -p "$SSH_PORT" "${SSH_USER}@${SSH_HOST}" "
     set -e
     cd ${REMOTE_DIR}
     echo '>>> git pull...'
@@ -69,7 +69,7 @@ fi
 # SCHEMA DRIFT 발견 시 사람이 즉시 인지하도록 경고/실패 처리.
 echo ">>> [$ENV] 컨테이너 부팅 대기 (최대 60초)..."
 sleep 8
-HEALTH_OUTPUT=$(ssh -i "$SSH_KEY" -p "$SSH_PORT" "${SSH_USER}@${SSH_HOST}" \
+HEALTH_OUTPUT=$(ssh -o HostKeyAlias='[ghmate.iptime.org]:222' -i "$SSH_KEY" -p "$SSH_PORT" "${SSH_USER}@${SSH_HOST}" \
     "for i in \$(seq 1 12); do
         out=\$(docker logs heyvoca_back_${ENV} --tail 200 2>&1)
         if echo \"\$out\" | grep -q 'Starting gunicorn'; then
@@ -95,7 +95,7 @@ fi
 
 # ─── 배포 후 메모리 검사 ───
 # 기동 직후 워커 크기를 기록하고, 직전 배포보다 크게 늘었거나 한도에 가까우면 경고(+prod 알림, 되돌리기 명령 안내).
-ssh -i "$SSH_KEY" -p "$SSH_PORT" "${SSH_USER}@${SSH_HOST}" "cd ${REMOTE_DIR} && bash scripts/ops/mem_gate.sh post ${ENV}" \
+ssh -o HostKeyAlias='[ghmate.iptime.org]:222' -i "$SSH_KEY" -p "$SSH_PORT" "${SSH_USER}@${SSH_HOST}" "cd ${REMOTE_DIR} && bash scripts/ops/mem_gate.sh post ${ENV}" \
     || echo ">>> [경고] 배포 후 메모리 검사 경고. 위 [MEM CHECK] 내용을 확인하세요."
 
 echo ">>> [$ENV] 배포 완료!"

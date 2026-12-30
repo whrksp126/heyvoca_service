@@ -37,9 +37,9 @@ KEY_ID="${3:-}"
 
 TEAM_ID="BB8GGQPRRX"   # heyvoca_app/ios/heyvoca.xcodeproj (DEVELOPMENT_TEAM)
 
-SSH_OPTS="-i $HOME/.ssh/ghmate_server -p 222"
-SCP_OPTS="-i $HOME/.ssh/ghmate_server -P 222"   # scp 의 포트 옵션은 -P 다 (-p 는 타임스탬프 보존)
-SSH_HOST="ghmate@ghmate.iptime.org"
+SSH_OPTS="-o HostKeyAlias=[ghmate.iptime.org]:222 -i $HOME/.ssh/ghmate_server -p 222"
+SCP_OPTS="-o HostKeyAlias=[ghmate.iptime.org]:222 -i $HOME/.ssh/ghmate_server -P 222"   # scp 의 포트 옵션은 -P 다 (-p 는 타임스탬프 보존)
+SSH_HOST="ghmate@origin.ghmate.com"
 # 서버는 heyvoca_service 레포 자체를 /srv/projects/heyvoca 로 체크아웃해 둔다.
 # (로컬처럼 heyvoca_service/ 한 겹이 더 있지 않다 — compose 파일도 REMOTE_ROOT 바로 아래)
 REMOTE_ROOT="/srv/projects/heyvoca"
@@ -161,7 +161,7 @@ cat <<'DONE'
 다음 확인:
   1) iOS 앱에서 Apple 로그인을 한 번 새로 수행 (기존 계정은 재인증 필요)
   2) 아래로 refresh_token 이 저장됐는지 확인
-     ssh -i ~/.ssh/ghmate_server -p 222 ghmate@ghmate.iptime.org \
+     ssh -i ~/.ssh/ghmate_server -p 222 ghmate@origin.ghmate.com \
        'docker exec heyvoca_mysql_prod bash -c "mysql -u root -p\$MYSQL_ROOT_PASSWORD -N -e \
         \"SELECT COUNT(*) FROM user WHERE apple_refresh_token IS NOT NULL\" heyvoca_user"'
   3) 0 이 아니면 정상 — 이후 탈퇴 시 revoke 가 실제로 호출된다.

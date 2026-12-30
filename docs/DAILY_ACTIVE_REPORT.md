@@ -67,7 +67,7 @@ docker exec -i -w /app heyvoca_back_local python3 - --days 14 < heyvoca_back/scr
 
 # 서비스 모듈이 아직 배포되지 않은 서버 — 둘을 이어 붙인다(스크립트의 import 가드가 처리)
 cat heyvoca_back/app/services/daily_report.py heyvoca_back/scripts/daily_active_report.py \
-  | ssh -i ~/.ssh/ghmate_server -p 222 ghmate@ghmate.iptime.org \
+  | ssh -o HostKeyAlias=[ghmate.iptime.org]:222 -i ~/.ssh/ghmate_server -p 222 ghmate@origin.ghmate.com \
     'docker exec -i -w /app heyvoca_back_prod python3 - --days 14 --format both 2>/dev/null'
 ```
 
