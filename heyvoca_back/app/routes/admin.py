@@ -97,15 +97,21 @@ def get_bookstores():
     # 연결된 단어장의 language 미리 조회
     avb_ids = [b.admin_voca_book_id for b in bookstores if b.admin_voca_book_id]
     avb_lang = {}
+    avb_word_count = {}
+    avb_cover = {}
     if avb_ids:
         for avb in AdminVocaBook.query.filter(AdminVocaBook.id.in_(avb_ids)).all():
             avb_lang[avb.id] = avb.language
+            avb_word_count[avb.id] = avb.word_count or 0
+            avb_cover[avb.id] = avb.cover if hasattr(avb, 'cover') else None
     data = []
     for b in bookstores:
         category_name = '-'
         if b.category_id and b.bookstore_category:
             category_name = b.bookstore_category.category
         lang = avb_lang.get(b.admin_voca_book_id) if b.admin_voca_book_id else None
+        word_count = avb_word_count.get(b.admin_voca_book_id, 0) if b.admin_voca_book_id else 0
+        cover = avb_cover.get(b.admin_voca_book_id) if b.admin_voca_book_id else None
         data.append({
             'id': b.id,
             'name': b.name,
@@ -117,6 +123,8 @@ def get_bookstores():
             'book_id': b.book_id,
             'admin_voca_book_id': b.admin_voca_book_id,
             'language': lang or 'en',
+            'word_count': word_count,
+            'cover': cover,
             'created_at': b.created_at.isoformat() if b.created_at else None,
             'updated_at': b.updated_at.isoformat() if b.updated_at else None,
         })
