@@ -23,7 +23,14 @@ def _body():
 @auth_required
 def study_start():
     b = _body()
-    return _run(lambda uid: svc.start_session(uid, b.get('mode'), b.get('count'), bool(b.get('force')), b.get('ids'), b.get('focus')))
+    return _run(lambda uid: svc.start_session(uid, b.get('mode'), b.get('count'), bool(b.get('force')), b.get('ids'), b.get('focus'),
+                                          b.get('book_id'), b.get('scope')))
+
+
+@v2_bp.route('/study/book-options', methods=['GET'])
+@auth_required
+def study_book_options():
+    return _run(lambda uid: svc.book_options(uid, request.args.get('id')))
 
 
 @v2_bp.route('/study/new-candidates', methods=['GET'])

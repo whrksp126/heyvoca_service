@@ -206,10 +206,46 @@ def _pick_focus(user_id, ids, count):
     return data['session_id'], items
 
 
-def start_session(user_id: UUID, mode, count=None, force=False, ids=None, focus=None):
+def _pick_book(user_id, book_id, scope, count, ids):
+    """단어장 골라 학습 — (session_id, items, 상태에 더할 값). 단어가 없으면 session_id 는 None."""
+    from app.routes.study import create_session
+    from app.services.v2 import book_study
+    from app.services.v2.catalog import CatalogError
+    if scope not in book_study.SCOPES:
+        raise StudyError('invalid_scope', '어떤 단어를 학습할지 알 수 없어요.')
+    try:
+        book_id, cands = book_study.pick(user_id, str(book_id), scope, count, ids)
+    except CatalogError as e:
+        raise StudyError(e.code, e.message, e.status)
+    if not cands:
+        return None, [], {}
+    data = _bridge(create_session, path='/study/sessions', json={'test_type': 'quick', 'book_ids': [book_id]})
+    return data['session_id'], _review_items(cands), {
+        'book': book_id,
+        'practice': [it.user_voca_id for it in cands if book_study.is_practice(it.bucket)],
+        'new_ids': [it.user_voca_id for it in cands if it.bucket == 'new'],
+    }
+
+
+def book_options(user_id, book_id):
+    from app.services.v2 import book_study
+    from app.services.v2.catalog import CatalogError
+    try:
+        return book_study.options(user_id, str(book_id or 'all'))
+    except CatalogError as e:
+        raise StudyError(e.code, e.message, e.status)
+
+
+def start_session(user_id: UUID, mode, count=None, force=False, ids=None, focus=None, book_id=None, scope=None):
     if mode not in MODES:
         raise StudyError('invalid_mode', 'mode 는 review 또는 plant 여야 해요.')
     test_type, default, maximum = MODES[mode]
+    book = {}
+    if book_id:
+        from app.services.v2.book_study import MAX_WORDS
+        if mode != 'review':
+            raise StudyError('invalid_mode', '단어장 학습은 review 만 돼요.')
+        maximum = MAX_WORDS
     try:
         count = max(1, min(int(count), maximum)) if count is not None else default
     except (TypeError, ValueError):
@@ -218,7 +254,10 @@ def start_session(user_id: UUID, mode, count=None, force=False, ids=None, focus=
     level_before = _fresh_level(user_id)
     gem_before = _gem(user_id)
 
-    if mode == 'review' and (focus == 'weak' or ids):
+    if book_id:
+        ids = [int(x) for x in (ids or []) if str(x).isdigit()]
+        session_id, items, book = _pick_book(user_id, book_id, scope or 'all', count, ids)
+    elif mode == 'review' and (focus == 'weak' or ids):
         if focus == 'weak':
             from app.services.v2.stats import weak_ids
             ids = weak_ids(user_id)
@@ -244,6 +283,10 @@ def start_session(user_id: UUID, mode, count=None, force=False, ids=None, focus=
     questions, words = Q.build_questions(user_id, mode, items)
     from app.services.v2.learn_words import build_words
     learn_words = build_words(user_id, items, easy=(mode == 'plant')) if questions else []
+    if book:
+        new_ids = set(book['new_ids'])
+        for w in learn_words:
+            w['is_new'] = w['id'] in new_ids   # 처음 보는 단어는 문제 앞에 단어 카드를 먼저 보여 준다
     if not questions:
         reason = 'no_words'
         if mode == 'plant' and not force and not items:
@@ -257,10 +300,11 @@ def start_session(user_id: UUID, mode, count=None, force=False, ids=None, focus=
         'questions': questions, 'words': words, 'attempts': {}, 'logged': [],
         'combo_run': 0, 'best_run': 0, 'level_before': level_before, 'gem_before': gem_before,
         'streak_qualified_now': False, 'milestone': None, 'rewards': [], 'result': None,
-        'learn_words': learn_words, 'records': [],
+        'learn_words': learn_words, 'records': [], **book,
     }
     _save(state)
-    cache.set(_cur_key(user_id, mode), session_id, timeout=TTL)
+    if not book:
+        cache.set(_cur_key(user_id, mode), session_id, timeout=TTL)
     out = public_session(state)
     out['words'] = learn_words
     return out
@@ -468,7 +512,11 @@ def complete_session(user_id: UUID, sid):
 
         state['result'] = _build_result(user_id, state, farm)
         _save(state)
-        cache.delete(_cur_key(user_id, state['mode']))
+        if state.get('book'):
+            from app.services.v2.book_study import mark_seen
+            mark_seen(user_id, state['book'], {r['user_voca_id'] for r in state['records']})
+        else:
+            cache.delete(_cur_key(user_id, state['mode']))
         return state['result']
 
 
@@ -515,7 +563,7 @@ def _first_tries(state):
 def _perfect_gem(user_id, state):
     """단어 학습(review)을 전부 첫 시도에 맞혔을 때 보석(1.2.0). 세션당 1회, 최소 단어 수 조건."""
     from app.services import economy
-    if state.get('mode') != 'review' or not economy.v2_economy():
+    if state.get('mode') != 'review' or state.get('book') or not economy.v2_economy():
         return None
     first = _first_tries(state)
     if len(first) < economy.PERFECT_MIN_WORDS or not all(first):
@@ -618,12 +666,15 @@ def record_answer(user_id, sid, body):
         key = uv if uv in state['words'] else str(uv)
 
         res = {'correct': correct, 'word_recorded': False, 'farm': None, 'combo': None, 'streak': None}
-        if body.get('record') and key not in state['logged']:
+        practice = int(key) in (state.get('practice') or ())   # 단어장 학습의 연습 단어 — 기억 상태를 바꾸지 않는다
+        if practice:
+            pass
+        elif body.get('record') and key not in state['logged']:
             q = {'user_voca_id': key, 'type': qtype}
             log = _record_typed(state, q, correct, time_ms, hint_used)
             state['logged'].append(key)
             res['word_recorded'] = True
-            if state['mode'] == 'plant':
+            if state['mode'] == 'plant' or int(key) in (state.get('new_ids') or ()):
                 gem = _new_word_gem(user_id, int(key))
                 if gem:
                     state['rewards'].append(gem)
@@ -652,7 +703,7 @@ def record_answer(user_id, sid, body):
             except (TypeError, ValueError):
                 pass
         # 언어별 전역 콤보 — 단어 학습(review)의 단어별 첫 풀이만
-        if state['mode'] == 'review' and res['word_recorded']:
+        if state['mode'] == 'review' and not state.get('book') and res['word_recorded']:
             from app.services.v2 import combo
             res['global_combo'] = combo.apply(user_id, correct)
         if graded:

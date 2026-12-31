@@ -103,7 +103,10 @@ def _today_review_done(user_id, now):
             .filter(UserStudyLog.user_id == user_id,
                     UserStudyLog.dict_lang == get_dict_lang(),
                     UserStudyLog.created_at >= logical_day_start_utc(now),
-                    UserStudyLog.test_type == 'quick').distinct().all())
+                    UserStudyLog.test_type == 'quick',
+                    # 단어장 골라 학습에서 처음 배운 단어는 '새 단어'로만 센다(두 줄에 겹치지 않게)
+                    UserStudyLog.state_before.isnot(None),
+                    ~UserStudyLog.state_before.like('%"state": "new"%')).distinct().all())
     return len(rows)
 
 
