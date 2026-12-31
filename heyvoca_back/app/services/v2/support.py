@@ -1,5 +1,6 @@
 """v2 고객 문의 (/v2/support). 분류 코드는 어드민 API(routes/admin_support.py)도 같이 쓴다."""
 import datetime as dt
+import logging
 
 from sqlalchemy import func
 
@@ -91,3 +92,31 @@ def create(user_id, body):
     db.session.add(row)
     db.session.commit()
     return {'id': row.id}
+
+
+# ── 답변 알림 ──
+
+def _push_tokens(user_id):
+    from app.models.models import UserHasToken
+    return [r[0] for r in db.session.query(UserHasToken.token).filter(
+        UserHasToken.user_id == user_id, UserHasToken.is_message_allowed.is_(True)).all()]
+
+
+def push_reply(user_id, inquiry_id):
+    """답변이 왔다고 알린다 → {devices, sent}. 실패해도 답변 저장은 이미 끝났으므로 던지지 않는다.
+
+    알림을 꺼 두었거나 기기가 없는 사람은 앱을 열 때 홈에서 답변이 바로 뜬다(앱 SupportReply.jsx).
+    """
+    from app.routes import fcm
+    tokens = _push_tokens(user_id)
+    sent = 0
+    for token in tokens:
+        try:
+            fcm.send_push_notification('문의하신 내용에 답변이 왔어요', '눌러서 답변을 확인해 보세요.', token,
+                                       data={'type': 'support_reply', 'inquiry_id': inquiry_id})
+            sent += 1
+        except (fcm.messaging.UnregisteredError, fcm.fb_exceptions.InvalidArgumentError):
+            fcm._delete_token(token)
+        except Exception:  # noqa: BLE001
+            logging.getLogger(__name__).warning('문의 답변 알림 실패 inquiry=%s', inquiry_id, exc_info=True)
+    return {'devices': len(tokens), 'sent': sent}

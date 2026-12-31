@@ -3,7 +3,8 @@
   GET   /admin/support          — 목록 (필터: status/category/q, page, per_page). 미답변 먼저, 그 안에서 최신순
   GET   /admin/support/summary  — 상태별·분류별 건수
   GET   /admin/support/<id>     — 상세(사용자 닉네임·이메일 포함)
-  PATCH /admin/support/<id>     — {status?, reply?, replied_by?}. reply 를 저장하면 answered + replied_at
+  PATCH /admin/support/<id>     — {status?, reply?, replied_by?}. reply 를 저장하면 answered + replied_at,
+                                  처음 답할 때만 사용자에게 알림(응답 push = {devices, sent})
 """
 import datetime as dt
 
@@ -14,7 +15,7 @@ from app import db
 from app.models.models import SupportInquiry, User
 from app.routes import admin_bp
 from app.routes.admin import admin_required
-from app.services.v2.support import CATEGORIES, STATUSES
+from app.services.v2.support import CATEGORIES, STATUSES, push_reply
 
 REPLY_MAX = 2000
 
@@ -120,6 +121,7 @@ def admin_update_support(inquiry_id):
     r = SupportInquiry.query.get(inquiry_id)
     if r is None:
         return jsonify({'code': 404, 'message': '문의를 찾을 수 없습니다.'}), 404
+    first_reply = reply is not None and not r.reply
     if reply is not None:
         r.reply = reply
         r.status = 'answered'
@@ -128,4 +130,7 @@ def admin_update_support(inquiry_id):
     if status is not None:
         r.status = status
     db.session.commit()
-    return jsonify({'code': 200, 'data': _serialize(r)})
+    out = _serialize(r)
+    if first_reply:
+        out['push'] = push_reply(r.user_id, r.id)
+    return jsonify({'code': 200, 'data': out})
