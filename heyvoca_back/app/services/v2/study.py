@@ -222,7 +222,6 @@ def _pick_book(user_id, book_id, scope, count, ids):
     data = _bridge(create_session, path='/study/sessions', json={'test_type': 'quick', 'book_ids': [book_id]})
     return data['session_id'], _review_items(cands), {
         'book': book_id,
-        'practice': [it.user_voca_id for it in cands if book_study.is_practice(it.bucket)],
         'new_ids': [it.user_voca_id for it in cands if it.bucket == 'new'],
     }
 
@@ -512,10 +511,7 @@ def complete_session(user_id: UUID, sid):
 
         state['result'] = _build_result(user_id, state, farm)
         _save(state)
-        if state.get('book'):
-            from app.services.v2.book_study import mark_seen
-            mark_seen(user_id, state['book'], {r['user_voca_id'] for r in state['records']})
-        else:
+        if not state.get('book'):
             cache.delete(_cur_key(user_id, state['mode']))
         return state['result']
 
@@ -666,10 +662,7 @@ def record_answer(user_id, sid, body):
         key = uv if uv in state['words'] else str(uv)
 
         res = {'correct': correct, 'word_recorded': False, 'farm': None, 'combo': None, 'streak': None}
-        practice = int(key) in (state.get('practice') or ())   # 단어장 학습의 연습 단어 — 기억 상태를 바꾸지 않는다
-        if practice:
-            pass
-        elif body.get('record') and key not in state['logged']:
+        if body.get('record') and key not in state['logged']:
             q = {'user_voca_id': key, 'type': qtype}
             log = _record_typed(state, q, correct, time_ms, hint_used)
             state['logged'].append(key)

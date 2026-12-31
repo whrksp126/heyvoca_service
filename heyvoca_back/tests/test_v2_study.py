@@ -127,26 +127,23 @@ def _cand(uv, bucket):
     return NS(user_voca_id=uv, bucket=bucket)
 
 
-def test_book_study_choose_least_seen_then_due():
+def test_book_study_scope():
     from app.services.v2 import book_study as bs
     pool = [_cand(1, 'long'), _cand(2, 'today'), _cand(3, 'new'), _cand(4, 'overdue')]
-    assert {it.user_voca_id for it in bs.choose(pool, 2, {})} == {2, 4}
-    assert {it.user_voca_id for it in bs.choose(pool, 2, {2: 1, 4: 1})} == {1, 3}
-    assert [it.user_voca_id for it in bs.in_scope(pool, 'new', set())] == [3]
-    assert [it.user_voca_id for it in bs.in_scope(pool, 'weak', {4})] == [4]
-    assert [bs.is_practice(b) for b in ('new', 'overdue', 'today', 'short', 'long')] == [False, False, False, True, True]
+    ids = lambda scope, weak=(): [it.user_voca_id for it in bs.in_scope(pool, scope, set(weak))]
+    assert (ids('all'), ids('learned'), ids('new'), ids('weak', [4])) == ([1, 2, 3, 4], [1, 2, 4], [3], [4])
 
 
-def test_book_study_practice_word_is_not_recorded(session, monkeypatch):
+def test_book_study_records_every_word_without_combo(session, monkeypatch):
     session('review', [])
     logged = []
     monkeypatch.setattr(svc, '_record_typed', lambda st, q, *a: logged.append(q['user_voca_id']) or {})
     st = svc.cache.get(svc._key('s'))
-    st.update(learn_words=[], records=[], book='b', practice=[1], new_ids=[], words={1: {'word': 'a'}, 2: {'word': 'b'}})
+    st.update(learn_words=[], records=[], book='b', new_ids=[], words={1: {'word': 'a'}, 2: {'word': 'b'}})
     body = {'type': 'mc', 'correct': True, 'record': True}
     r1 = svc.record_answer('u', 's', {**body, 'user_voca_id': 1})
     r2 = svc.record_answer('u', 's', {**body, 'user_voca_id': 2})
-    assert logged == [2]
-    assert (r1['word_recorded'], r2['word_recorded']) == (False, True)
+    assert logged == [1, 2]
+    assert (r1['word_recorded'], r2['word_recorded']) == (True, True)
     assert 'global_combo' not in r2
     assert [x['user_voca_id'] for x in st['records']] == [1, 2]
